@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { quizzes as mockQuizzes } from '../../api/quizzes'
 import Card from '../../components/Card/Card'
+import Footer from '../../components/Footer/Footer'
 import Hero from '../../components/Hero/Hero'
 import styles from './Home.module.css'
 
@@ -74,6 +75,8 @@ export default function Home() {
           </div>
         </div>
       </MotionConfig>
+
+      <Footer />
     </div>
   )
 }
