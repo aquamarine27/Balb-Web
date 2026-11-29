@@ -143,10 +143,95 @@
   mask-image: url('../../assets/navbar/search-icon.png');
 }
 
-.moonIcon {
-  width: calc(var(--btn) * 0.54);
-  height: calc(var(--btn) * 0.54);
-  mask-image: url('../../assets/navbar/moon.png');
+
+.themeIcon {
+  --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+
+  width: calc(var(--btn) * 0.56);
+  height: calc(var(--btn) * 0.56);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  view-transition-name: theme-icon;
+
+  & path,
+  & circle {
+    stroke-dasharray: 1 1;
+  }
+}
+
+/* Светлая тема: луна рисуется, солнце стирается */
+.moon {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition:
+    stroke-dashoffset 0.6s var(--ease-out) 0.3s,
+    opacity 0s 0.3s;
+}
+
+.sunCore,
+.ray {
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.sunCore {
+  transition:
+    stroke-dashoffset 0.3s var(--ease-in),
+    opacity 0.1s 0.2s;
+}
+
+.ray {
+  transition:
+    stroke-dashoffset 0.2s var(--ease-in),
+    opacity 0.1s 0.12s;
+}
+
+:root[data-theme='dark'] {
+  & .moon {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition:
+      stroke-dashoffset 0.35s var(--ease-in),
+      opacity 0.1s 0.25s;
+  }
+
+  & .sunCore,
+  & .ray {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  & .sunCore {
+    transition:
+      stroke-dashoffset 0.5s var(--ease-out) 0.3s,
+      opacity 0s 0.3s;
+  }
+
+  & .ray {
+    transition:
+      stroke-dashoffset 0.35s var(--ease-out) calc(0.55s + var(--i) * 0.05s),
+      opacity 0s calc(0.55s + var(--i) * 0.05s);
+  }
+}
+
+
+::view-transition-old(theme-icon) {
+  display: none;
+}
+
+::view-transition-new(theme-icon) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .themeIcon * {
+    transition: none !important;
+  }
 }
 
 .avatar {

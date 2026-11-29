@@ -254,6 +254,29 @@
   }
 }
 
+.codeInput {
+  text-align: center;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-heading);
+
+  &::placeholder {
+    letter-spacing: normal;
+    text-indent: 0;
+    font-weight: var(--fw-text);
+  }
+}
+
+.submit:disabled {
+  cursor: progress;
+  filter: saturate(0.75) brightness(0.96);
+
+  &::after {
+    animation-duration: 1.6s;
+  }
+}
+
 .passwordField {
   position: relative;
 

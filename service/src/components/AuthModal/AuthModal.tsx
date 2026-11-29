@@ -1,35 +1,16 @@
-import { useContext, useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLenis } from 'lenis/react'
-import { AnimatePresence, MotionConfig, PresenceContext, motion, useAnimate } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+
 import googleIcon from '../../assets/google.png'
+import { AUTO_LINKS, CODE_LENGTH, EASE, PHRASES, SUBTITLES, TITLES, submitLabel } from './constants'
+import Collapse from './parts/Collapse'
+import { ErrorText, Field } from './parts/Field'
+import PasswordInput from './parts/PasswordInput'
+import SubmitButton from './parts/SubmitButton'
+import TextLink from './parts/TextLink'
+import { useAuthForm } from './useAuthForm'
 import styles from './AuthModal.module.css'
-
-const EASE = [0.65, 0, 0.35, 1] as const
-
-type Mode = 'login' | 'register' | 'forgot'
-type FieldName = 'email' | 'password' | 'confirm'
-type Errors = Partial<Record<FieldName, string>>
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-const PASSWORD_MIN = 4
-const PASSWORD_MAX = 25
-
-const AUTO_LINKS =
-  window.matchMedia('(hover: none)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-const TITLES: Record<Mode, string> = { login: 'Log in', register: 'Sign up', forgot: 'Reset password' }
-const SUBTITLES: Record<Mode, string> = {
-  login: "don't have an account?",
-  register: 'already have an account?',
-  forgot: 'remember your password?',
-}
-const SUBMIT_LABELS: Record<Mode, string> = { login: 'Log in', register: 'Sign up', forgot: 'Send reset link' }
-
-const PHRASES = {
-  register: ['register new account', 'create an account', 'join Balb today'],
-  login: ['log in to my account', 'welcome back', 'back to log in'],
-  forgot: ['reset my password', 'recover my access', "forgot it? no worries"],
-}
 
 interface Props {
   open: boolean;
@@ -39,29 +20,15 @@ interface Props {
 export default function AuthModal({ open, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
-  const [mode, setMode] = useState<Mode>('login')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [errors, setErrors] = useState<Errors>({})
-  const [attempt, setAttempt] = useState(0)
-  const [sent, setSent] = useState(false)
-
-  const isLogin = mode === 'login';
-  const isForgot = mode === 'forgot'
+  const form = useAuthForm(onClose)
+  const { mode, step, errors, attempt, isLogin } = form
   const autoLinks = open && AUTO_LINKS
-  const canSubmit = isForgot ? email.length > 0 && !sent : isLogin ? password.length > 0 : confirm.length > 0;
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
-      setMode('login')
-      setEmail('')
-      setPassword('')
-      setConfirm('')
-      setErrors({})
-      setSent(false)
+      form.resetAll()
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
       dialog.showModal()
     }
@@ -72,42 +39,6 @@ export default function AuthModal({ open, onClose }: Props) {
     if (open) lenis?.stop()
     else lenis?.start()
   }, [open, lenis])
-
-  const goTo = (next: Mode) => {
-    setMode(next)
-    setPassword('')
-    setConfirm('')
-    setErrors({})
-    setSent(false)
-  }
-
-  const clearError = (field: FieldName) => setErrors((prev) => ({ ...prev, [field]: undefined }))
-
-  const validate = () => {
-    const found: Errors = {}
-    if (!email.trim()) found.email = 'Enter your email'
-    else if (!EMAIL_PATTERN.test(email.trim())) found.email = 'Enter a valid email, like name@mail.com'
-    if (isForgot) return found
-    if (password.length < PASSWORD_MIN) found.password = `Password must be at least ${PASSWORD_MIN} characters`
-    else if (password.length > PASSWORD_MAX) found.password = `Password must be at most ${PASSWORD_MAX} characters`
-    if (mode === 'register' && confirm !== password) found.confirm = "Passwords don't match"
-    return found
-  }
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
-    const found = validate()
-    setErrors(found)
-    setAttempt((a) => a + 1)
-    if (Object.keys(found).length > 0) return
-    if (isForgot) {
-      // TODO(auth): POST /auth/forgot-password — send reset link to email
-      setSent(true)
-      return
-    }
-    // TODO(auth): POST /auth/login or /auth/register (src/api/auth.ts)
-    // TODO(auth): server errors → setErrors: wrong email or password (login), email already registered (register)
-  }
 
   return (
     <dialog ref={ref} className={styles.dialog} onClose={onClose} onCancel={(e) => e.preventDefault()}>
@@ -132,7 +63,7 @@ export default function AuthModal({ open, onClose }: Props) {
                   key={mode}
                   phrases={isLogin ? PHRASES.register : PHRASES.login}
                   auto={autoLinks}
-                  onClick={() => goTo(isLogin ? 'register' : 'login')}
+                  onClick={() => form.goTo(isLogin ? 'register' : 'login')}
                 >
                   {isLogin ? 'register' : 'log in'}
                 </TextLink>
@@ -140,44 +71,75 @@ export default function AuthModal({ open, onClose }: Props) {
             </motion.div>
           </AnimatePresence>
 
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <form className={styles.form} onSubmit={form.handleSubmit} noValidate>
             <Field error={errors.email} attempt={attempt}>
               <input
                 className={styles.input}
                 type="email"
                 placeholder="Email"
-                autoComplete="email"
+                autoComplete={isLogin ? 'email' : 'username'}
                 required
                 aria-invalid={!!errors.email}
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  clearError('email')
-                  setSent(false)
-                }}
+                value={form.email}
+                onChange={(e) => form.changeEmail(e.target.value)}
               />
             </Field>
 
             <AnimatePresence initial={false}>
-              {!isForgot && (
-                <Collapse key="password">
-                  <Field error={errors.password} attempt={attempt}>
-                    <PasswordInput
-                      placeholder="Password"
-                      autoComplete={isLogin ? 'current-password' : 'new-password'}
-                      required
-                      aria-invalid={!!errors.password}
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value)
-                        clearError('password')
-                      }}
+              {form.showCode && (
+                <Collapse key="code">
+                  <Field error={errors.code} attempt={attempt}>
+                    <input
+                      className={`${styles.input} ${styles.codeInput}`}
+                      type="text"
+                      inputMode="numeric"
+                      placeholder={`${CODE_LENGTH}-digit code`}
+                      autoComplete="one-time-code"
+                      autoFocus
+                      maxLength={CODE_LENGTH}
+                      aria-label="Confirmation code"
+                      aria-invalid={!!errors.code}
+                      value={form.code}
+                      onChange={(e) => form.changeCode(e.target.value)}
                     />
                   </Field>
                 </Collapse>
               )}
 
-              {mode === 'register' && (
+              {form.showUsername && (
+                <Collapse key="username">
+                  <Field error={errors.username} attempt={attempt}>
+                    <input
+                      className={styles.input}
+                      type="text"
+                      placeholder="Username"
+                      autoComplete="nickname"
+                      autoFocus
+                      maxLength={32}
+                      aria-invalid={!!errors.username}
+                      value={form.username}
+                      onChange={(e) => form.changeUsername(e.target.value)}
+                    />
+                  </Field>
+                </Collapse>
+              )}
+
+              {form.showPassword && (
+                <Collapse key="password">
+                  <Field error={errors.password} attempt={attempt}>
+                    <PasswordInput
+                      placeholder={step === 'reset' ? 'New password' : 'Password'}
+                      autoComplete={isLogin ? 'current-password' : 'new-password'}
+                      required
+                      aria-invalid={!!errors.password}
+                      value={form.password}
+                      onChange={(e) => form.changePassword(e.target.value)}
+                    />
+                  </Field>
+                </Collapse>
+              )}
+
+              {form.showConfirm && (
                 <Collapse key="confirm">
                   <Field error={errors.confirm} attempt={attempt}>
                     <PasswordInput
@@ -185,11 +147,8 @@ export default function AuthModal({ open, onClose }: Props) {
                       autoComplete="new-password"
                       required
                       aria-invalid={!!errors.confirm}
-                      value={confirm}
-                      onChange={(e) => {
-                        setConfirm(e.target.value)
-                        clearError('confirm')
-                      }}
+                      value={form.confirm}
+                      onChange={(e) => form.changeConfirm(e.target.value)}
                     />
                   </Field>
                 </Collapse>
@@ -197,21 +156,35 @@ export default function AuthModal({ open, onClose }: Props) {
 
               {isLogin && (
                 <Collapse key="forgot">
-                  <TextLink phrases={PHRASES.forgot} auto={autoLinks} onClick={() => goTo('forgot')}>
+                  <TextLink phrases={PHRASES.forgot} auto={autoLinks} onClick={() => form.goTo('forgot')}>
                     forgot password
                   </TextLink>
                 </Collapse>
               )}
 
-              {sent && (
-                <Collapse key="sent">
+              {form.notice && (
+                <Collapse key="notice">
                   <p className={styles.notice} role="status">
-                    Check your inbox — we sent a reset link to {email.trim()}
+                    {form.notice}
+                    {form.showCode && (
+                      <>
+                        {' '}
+                        <TextLink phrases={PHRASES.resend} auto={autoLinks} onClick={form.sendCode}>
+                          resend
+                        </TextLink>
+                      </>
+                    )}
                   </p>
                 </Collapse>
               )}
 
-              {canSubmit && (
+              {errors.form && (
+                <Collapse key="form-error" inner={styles.errorInner}>
+                  <ErrorText message={errors.form} />
+                </Collapse>
+              )}
+
+              {form.canSubmit && (
                 <Collapse key="submit">
                   <motion.div
                     className={styles.submitWrap}
@@ -220,7 +193,7 @@ export default function AuthModal({ open, onClose }: Props) {
                     exit={{ opacity: 0, y: 10 }}
                     transition={{ duration: 0.7, ease: EASE }}
                   >
-                    <SubmitButton>{SUBMIT_LABELS[mode]}</SubmitButton>
+                    <SubmitButton pending={form.pending}>{submitLabel(mode, step)}</SubmitButton>
                   </motion.div>
                 </Collapse>
               )}
@@ -228,7 +201,7 @@ export default function AuthModal({ open, onClose }: Props) {
           </form>
 
           <AnimatePresence initial={false}>
-            {!isForgot && (
+            {!form.isForgot && step === 'email' && (
               <Collapse key="social" inner={styles.social}>
                 {/* TODO(auth): Sign in with Apple */}
                 <button type="button" className={`${styles.socialButton} ${styles.apple}`}>
@@ -246,234 +219,5 @@ export default function AuthModal({ open, onClose }: Props) {
         </div>
       </MotionConfig>
     </dialog>
-  )
-}
-
-function SubmitButton({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    let x = 0
-    let y = 0
-    let targetX = 0
-    let targetY = 0
-    let frame = 0
-
-    const tick = () => {
-      x += (targetX - x) * 0.12
-      y += (targetY - y) * 0.12
-      el.style.setProperty('--x', `${x}px`)
-      el.style.setProperty('--y', `${y}px`)
-      frame = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.5 ? requestAnimationFrame(tick) : 0
-    }
-
-    const setTarget = (e: PointerEvent) => {
-      const rect = el.getBoundingClientRect()
-      targetX = e.clientX - rect.left
-      targetY = e.clientY - rect.top
-    }
-
-    const onEnter = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      setTarget(e)
-      x = targetX
-      y = targetY
-      tick()
-    }
-
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-      setTarget(e)
-      if (!frame) frame = requestAnimationFrame(tick)
-    }
-
-    el.addEventListener('pointerenter', onEnter)
-    el.addEventListener('pointermove', onMove)
-    return () => {
-      el.removeEventListener('pointerenter', onEnter)
-      el.removeEventListener('pointermove', onMove)
-      cancelAnimationFrame(frame)
-    }
-  }, [])
-
-  return (
-    <button ref={ref} type="submit" className={styles.submit}>
-      {children}
-    </button>
-  )
-}
-
-function TextLink({
-  children,
-  phrases,
-  auto = false,
-  onClick,
-}: {
-  children: string
-  phrases: string[]
-  auto?: boolean
-  onClick?: () => void
-}) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [active, setActive] = useState(false)
-  const [index, setIndex] = useState(0)
-  const sequence = auto ? [children, ...phrases] : phrases
-  const target = auto || active ? sequence[index % sequence.length] : children
-  const text = useTyping(target, children)
-
-  useEffect(() => {
-    if (text !== target) return
-    if (!auto && !active) {
-      if (ref.current) ref.current.style.width = ''
-      return
-    }
-    const id = setTimeout(() => setIndex((i) => (i + 1) % sequence.length), auto ? 6000 : 2000)
-    return () => clearTimeout(id)
-  }, [text, target, active, auto, sequence.length])
-
-  const on = () => {
-    if (auto) return
-    if (ref.current) ref.current.style.width = `${ref.current.offsetWidth}px`
-    setIndex(0)
-    setActive(true)
-  }
-  const off = () => setActive(false)
-
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className={styles.link}
-      aria-label={children}
-      onClick={onClick}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && on()}
-      onPointerLeave={off}
-      onFocus={on}
-      onBlur={off}
-    >
-      <Typed text={text} caret={(active && !auto) || text !== target} />
-    </button>
-  )
-}
-
-function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  const [visible, setVisible] = useState(false)
-
-  return (
-    <div className={styles.passwordField}>
-      <input {...props} className={styles.input} type={visible ? 'text' : 'password'} />
-      <button
-        type="button"
-        className={styles.eye}
-        aria-label={visible ? 'Hide password' : 'Show password'}
-        aria-pressed={visible}
-        onClick={() => setVisible((v) => !v)}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-          <circle className={styles.pupil} cx="12" cy="12" r="3" />
-          <path className={styles.slash} d="M4 4l16 16" />
-        </svg>
-      </button>
-    </div>
-  )
-}
-
-function useTyping(target: string, initial: string, speed = 65) {
-  const [text, setText] = useState(initial)
-  const wasDeleting = useRef(false)
-
-  useEffect(() => {
-    if (text === target) return
-    const deleting = !target.startsWith(text)
-    const delay = deleting ? speed * 0.55 : wasDeleting.current ? 300 : speed
-    const id = setTimeout(() => {
-      wasDeleting.current = deleting
-      setText(deleting ? text.slice(0, -1) : target.slice(0, text.length + 1))
-    }, delay)
-    return () => clearTimeout(id)
-  }, [text, target, speed])
-
-  return text
-}
-
-function Typed({ text, caret }: { text: string; caret: boolean }) {
-  return (
-    <span aria-hidden="true">
-      {[...text.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
-        /\s/.test(token) ? (
-          <span key={index}> </span>
-        ) : (
-          <span key={index} className={styles.word}>
-            {[...token].map((char, i) => (
-              <span key={i} className={styles.char}>
-                {char}
-              </span>
-            ))}
-          </span>
-        ),
-      )}
-      {caret && <span className={styles.caret} />}
-    </span>
-  )
-}
-
-function Field({ error, attempt, children }: { error?: string; attempt: number; children: ReactNode }) {
-  const [scope, animate] = useAnimate<HTMLDivElement>()
-
-  useEffect(() => {
-    if (error) animate(scope.current, { x: [0, -10, 9, -6, 5, -2, 0] }, { duration: 0.55, ease: 'easeInOut' })
-  }, [attempt, error, animate, scope])
-
-  return (
-    <div className={styles.field}>
-      <div ref={scope}>{children}</div>
-      <AnimatePresence initial={false}>
-        {error && (
-          <Collapse key="error" inner={styles.errorInner}>
-            <ErrorText message={error} />
-          </Collapse>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-function ErrorText({ message }: { message: string }) {
-  const text = useTyping(message, '', 22)
-
-  return (
-    <p className={styles.error} role="alert">
-      <span className={styles.srOnly}>{message}</span>
-      <Typed text={text} caret={text !== message} />
-    </p>
-  )
-}
-
-function Collapse({ children, inner = styles.collapseInner }: { children: ReactNode; inner?: string }) {
-  const shownWithoutAnimation = useContext(PresenceContext)?.initial === false
-  const [animating, setAnimating] = useState(!shownWithoutAnimation)
-
-  return (
-    <motion.div
-      style={{ overflow: animating ? 'hidden' : 'visible' }}
-      onAnimationStart={() => setAnimating(true)}
-      onAnimationComplete={() => setAnimating(false)}
-      initial={{ height: 0, opacity: 0 }}
-      animate={{
-        height: 'auto',
-        opacity: 1,
-        transition: { height: { duration: 0.7, ease: EASE }, opacity: { duration: 0.5, ease: EASE, delay: 0.15 } },
-      }}
-      exit={{
-        height: 0,
-        opacity: 0,
-        transition: { opacity: { duration: 0.35, ease: EASE }, height: { duration: 0.6, ease: EASE, delay: 0.1 } },
-      }}
-    >
-      <div className={inner}>{children}</div>
-    </motion.div>
   )
 }

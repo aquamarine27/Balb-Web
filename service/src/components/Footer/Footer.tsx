@@ -1,0 +1,60 @@
+import { Link } from 'react-router'
+
+import { useLogoClick } from '../../hooks/useLogoClick'
+import styles from './Footer.module.css'
+
+const NAV = [
+  { title: 'Explore', links: [{ label: 'All quizzes', to: '/' }, { label: 'Categories', to: '/' }] },
+  { title: 'Company', links: [{ label: 'About', to: '/' }, { label: 'Contact', to: '/' }] },
+]
+
+const LEGAL = [
+  { label: 'Privacy', to: '/' },
+  { label: 'Terms', to: '/' },
+]
+
+export default function Footer() {
+  const year = new Date().getFullYear()
+  const onLogoClick = useLogoClick()
+
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.main}>
+        <div className={styles.brand}>
+          <Link to="/" className={styles.logo} onClick={onLogoClick}>
+            Balb
+          </Link>
+          <p className={styles.tagline}>Fun quizzes about you and your friends.</p>
+        </div>
+
+        <nav className={styles.nav} aria-label="Footer">
+          {NAV.map((group) => (
+            <div key={group.title} className={styles.navGroup}>
+              <h3 className={styles.navTitle}>{group.title}</h3>
+              <ul className={styles.navList}>
+                {group.links.map((link) => (
+                  <li key={link.label}>
+                    <Link to={link.to} className={styles.link}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      <div className={styles.bottom}>
+        <p>© {year} Balb. All rights reserved.</p>
+        <div className={styles.legal}>
+          {LEGAL.map((link) => (
+            <Link key={link.label} to={link.to} className={styles.link}>
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </footer>
+  )
+}

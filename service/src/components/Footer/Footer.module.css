@@ -1,0 +1,133 @@
+.footer {
+  position: relative;
+  display: grid;
+  gap: clamp(2rem, 1.5rem + 2vw, 3rem);
+  margin-top: 2rem;
+  padding-block: clamp(2.5rem, 2rem + 2vw, 4rem) 2rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, var(--bg)), transparent);
+  }
+}
+
+.main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2.5rem;
+}
+
+.brand {
+  display: grid;
+  gap: 1rem;
+  max-width: 20rem;
+}
+
+.logo {
+  justify-self: start;
+  font-family: var(--font-logo);
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--text-h);
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.tagline {
+  font-size: var(--fs-small);
+}
+
+.nav {
+  display: flex;
+  gap: clamp(2.5rem, 1rem + 5vw, 6rem);
+
+  @media (max-width: 640px) {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+}
+
+.navGroup {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+.navTitle {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-h);
+}
+
+.navList {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  padding-bottom: 0.125rem;
+  color: var(--text);
+  font-size: var(--fs-small);
+  text-decoration: none;
+  transition: color 0.45s cubic-bezier(0.33, 1, 0.68, 1);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    border-radius: 1px;
+    background: var(--link-underline);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text-h);
+    }
+
+    &:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+}
+
+.logo,
+.link {
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-small);
+}
+
+.legal {
+  display: flex;
+  gap: 1.5rem;
+}
