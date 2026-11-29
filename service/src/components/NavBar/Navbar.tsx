@@ -1,20 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 
+import { useAuth } from '../../hooks/useAuth'
+import { useLogoClick } from '../../hooks/useLogoClick'
 import { useTheme } from '../../hooks/useTheme'
-import type { User } from '../../types'
 import AuthModal from '../AuthModal/AuthModal'
 import SearchModal from '../SearchModal/SearchModal'
 import styles from './Navbar.module.css'
 
-// TODO: брать текущего пользователя из API (src/api/users.ts). null — не залогинен
-const user = null as User | null
-
-
 const SHRINK_DISTANCE = 160
+
+
+const SUN_RAYS = [
+  'M12 5.5V3',
+  'M16.6 7.4l1.76-1.76',
+  'M18.5 12H21',
+  'M16.6 16.6l1.76 1.76',
+  'M12 18.5V21',
+  'M7.4 16.6l-1.76 1.76',
+  'M5.5 12H3',
+  'M7.4 7.4L5.64 5.64',
+]
 
 export default function NavBar() {
   const { theme, toggleTheme } = useTheme()
+  const { user, loading } = useAuth()
+  const onLogoClick = useLogoClick()
   const [searchOpen, setSearchOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const ref = useRef<HTMLElement>(null)
@@ -54,7 +65,7 @@ export default function NavBar() {
     <header ref={ref} className={styles.navbar}>
       <div className={styles.bar} />
 
-      <Link to="/" className={styles.logo} data-adaptive>
+      <Link to="/" className={styles.logo} onClick={onLogoClick} data-adaptive>
         Balb
       </Link>
 
@@ -68,24 +79,28 @@ export default function NavBar() {
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
 
-        {/* Смена темы готова */}
         <button
           type="button"
-          className={styles.iconButton}
+          className={`${styles.iconButton} ${styles.theme}`}
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           onClick={toggleTheme}
-          disabled
           data-adaptive
         >
-          <span className={`${styles.icon} ${styles.moonIcon}`} />
+          <svg className={styles.themeIcon} viewBox="0 0 24 24" aria-hidden="true">
+            <path className={styles.moon} pathLength={1} d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            <circle className={styles.sunCore} pathLength={1} cx="12" cy="12" r="4" />
+            {SUN_RAYS.map((d, i) => (
+              <path key={d} className={styles.ray} pathLength={1} d={d} style={{ '--i': i } as CSSProperties} />
+            ))}
+          </svg>
         </button>
 
         {user ? (
           <Link to="/profile" className={styles.avatar} aria-label="Profile">
-            {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.username[0].toUpperCase()}
+            {user.username.charAt(0).toUpperCase()}
           </Link>
         ) : (
-          <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} data-adaptive>
+          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} data-adaptive>
             Login
           </button>
         )}

@@ -5,7 +5,7 @@
     [full-start] minmax(var(--gutter), 1fr)
     [content-start] minmax(0, var(--container)) [content-end]
     minmax(var(--gutter), 1fr) [full-end];
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
 }
 
 
@@ -20,4 +20,10 @@
 
 .main > * {
   grid-column: content;
+}
+
+.footer {
+  grid-column: content;
+  grid-row: 3;
+  padding-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
 }

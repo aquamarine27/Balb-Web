@@ -95,3 +95,10 @@ button {
     }
   }
 }
+
+/* Плавная смена темы (View Transitions) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+}

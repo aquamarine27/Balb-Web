@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { useLogoClick } from '../../hooks/useLogoClick'
 import styles from './Footer.module.css'
 
 const NAV = [
@@ -14,12 +15,13 @@ const LEGAL = [
 
 export default function Footer() {
   const year = new Date().getFullYear()
+  const onLogoClick = useLogoClick()
 
   return (
     <footer className={styles.footer}>
       <div className={styles.main}>
         <div className={styles.brand}>
-          <Link to="/" className={styles.logo}>
+          <Link to="/" className={styles.logo} onClick={onLogoClick}>
             Balb
           </Link>
           <p className={styles.tagline}>Fun quizzes about you and your friends.</p>
