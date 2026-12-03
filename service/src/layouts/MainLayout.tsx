@@ -9,8 +9,7 @@ import styles from './MainLayout.module.css'
 export default function MainLayout() {
   const { pathname } = useLocation()
   const lenis = useLenis()
-
-  // каждая новая страница скроллится наверх
+  
   useEffect(() => {
     if (lenis) lenis.scrollTo(0, { immediate: true })
     else window.scrollTo(0, 0)

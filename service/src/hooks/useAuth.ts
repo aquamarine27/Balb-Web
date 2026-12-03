@@ -4,7 +4,6 @@ import type { User } from '../types'
 
 export interface AuthState {
   user: User | null;
-  // true, пока при загрузке страницы проверяем сохранённую сессию
   loading: boolean;
   signIn: (user: User) => void;
   signOut: () => Promise<void>;
