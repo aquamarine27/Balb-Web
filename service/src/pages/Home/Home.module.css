@@ -192,20 +192,20 @@
   outline: none;
 }
 
-.flash {
-  animation: filters-flash 1.6s cubic-bezier(0.33, 1, 0.68, 1);
+.wave .filter {
+  animation: filter-wave 0.9s cubic-bezier(0.33, 1, 0.68, 1);
+  animation-delay: calc(var(--i) * 70ms);
 }
 
-@keyframes filters-flash {
-  0% {
-    box-shadow: 0 0 0 0 transparent;
+@keyframes filter-wave {
+  40% {
+    translate: 0 -0.25rem;
+    background-color: var(--accent-bg);
   }
+}
 
-  30% {
-    box-shadow: 0 0 0 0.5rem var(--accent-bg);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0.75rem transparent;
+@media (prefers-reduced-motion: reduce) {
+  .wave .filter {
+    animation: none;
   }
 }

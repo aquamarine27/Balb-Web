@@ -28,10 +28,10 @@ export function useScrollToTop() {
 export function useScrollToElement() {
   const lenis = useLenis()
 
-  return (el: HTMLElement, onDone?: () => void) => {
+  return (el: HTMLElement, onDone?: () => void, gap = 1) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
     const navbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navbar-h-scrolled')) * rem
-    const offset = -(navbar + rem)
+    const offset = -(navbar + gap * rem)
     if (lenis) return lenis.scrollTo(el, { offset, duration: 0.9, onComplete: () => onDone?.() })
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: 'smooth' })
     if (onDone) setTimeout(onDone, 700)

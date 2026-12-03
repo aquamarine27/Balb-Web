@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { searchTests } from '../../api/testService/tests'
 import { CATEGORIES } from '../../constants'
 import { useScrollToElement } from '../../hooks/useLogoClick'
@@ -15,6 +15,7 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false)
   const filtersRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
+  const navigate = useNavigate()
   const scrollToElement = useScrollToElement()
   const wrapRef = useRef<HTMLDivElement>(null)
 
@@ -23,10 +24,11 @@ export default function Home() {
     if (location.hash !== '#categories' || !loaded || !el) return
     scrollToElement(el, () => {
       el.focus({ preventScroll: true })
-      el.classList.remove(styles.flash)
+      el.classList.remove(styles.wave)
       void el.offsetWidth
-      el.classList.add(styles.flash)
-    })
+      el.classList.add(styles.wave)
+      navigate('/', { replace: true, preventScrollReset: true })
+    }, 4)
   }, [location.key, loaded])
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -72,11 +74,12 @@ export default function Home() {
         role="group"
         aria-label="Filter by category"
       >
-        {categories.map((name) => (
+        {categories.map((name, i) => (
           <button
             key={name}
             type="button"
             className={styles.filter}
+            style={{ '--i': i } as CSSProperties}
             aria-pressed={name === category}
             onClick={() => setCategory(name === category ? null : name)}
           >
