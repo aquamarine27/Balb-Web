@@ -3,7 +3,15 @@ import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 
 import googleIcon from '../../assets/google.png'
-import { AUTO_LINKS, CODE_LENGTH, EASE, PHRASES, SUBTITLES, TITLES, submitLabel } from './constants'
+import {
+  AUTH_AUTO_LINKS,
+  AUTH_PHRASES,
+  AUTH_SUBTITLES,
+  AUTH_TITLES,
+  CODE_LENGTH,
+  MODAL_EASE,
+} from '../../constants'
+import type { AuthMode, AuthStep } from '../../types'
 import Collapse from './parts/Collapse'
 import { ErrorText, Field } from './parts/Field'
 import PasswordInput from './parts/PasswordInput'
@@ -12,23 +20,38 @@ import TextLink from './parts/TextLink'
 import { useAuthForm } from './useAuthForm'
 import styles from './AuthModal.module.css'
 
+// текст главной кнопки для текущего экрана
+function submitLabel(mode: AuthMode, step: AuthStep) {
+  if (mode === 'login') return 'Log in'
+  if (step === 'code') return 'Verify'
+  if (step === 'details') return 'Sign up'
+  if (step === 'reset') return 'Set new password'
+  return 'Continue'
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
+  initialMode?: AuthMode;
+  onModeChange?: (mode: AuthMode) => void;
 }
 
-export default function AuthModal({ open, onClose }: Props) {
+export default function AuthModal({ open, onClose, initialMode = 'login', onModeChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
   const form = useAuthForm(onClose)
   const { mode, step, errors, attempt, isLogin } = form
-  const autoLinks = open && AUTO_LINKS
+  const autoLinks = open && AUTH_AUTO_LINKS
+
+  useEffect(() => {
+    if (open) onModeChange?.(mode)
+  }, [mode])
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
-      form.resetAll()
+      form.resetAll(initialMode)
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
       dialog.showModal()
     }
@@ -54,14 +77,14 @@ export default function AuthModal({ open, onClose }: Props) {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: EASE }}
+              transition={{ duration: 0.35, ease: MODAL_EASE }}
             >
-              <h2 className={styles.title}>{TITLES[mode]}</h2>
+              <h2 className={styles.title}>{AUTH_TITLES[mode]}</h2>
               <p className={styles.subtitle}>
-                {SUBTITLES[mode]}{' '}
+                {AUTH_SUBTITLES[mode]}{' '}
                 <TextLink
                   key={mode}
-                  phrases={isLogin ? PHRASES.register : PHRASES.login}
+                  phrases={isLogin ? AUTH_PHRASES.register : AUTH_PHRASES.login}
                   auto={autoLinks}
                   onClick={() => form.goTo(isLogin ? 'register' : 'login')}
                 >
@@ -156,7 +179,7 @@ export default function AuthModal({ open, onClose }: Props) {
 
               {isLogin && (
                 <Collapse key="forgot">
-                  <TextLink phrases={PHRASES.forgot} auto={autoLinks} onClick={() => form.goTo('forgot')}>
+                  <TextLink phrases={AUTH_PHRASES.forgot} auto={autoLinks} onClick={() => form.goTo('forgot')}>
                     forgot password
                   </TextLink>
                 </Collapse>
@@ -169,7 +192,7 @@ export default function AuthModal({ open, onClose }: Props) {
                     {form.showCode && (
                       <>
                         {' '}
-                        <TextLink phrases={PHRASES.resend} auto={autoLinks} onClick={form.sendCode}>
+                        <TextLink phrases={AUTH_PHRASES.resend} auto={autoLinks} onClick={form.sendCode}>
                           resend
                         </TextLink>
                       </>
@@ -191,7 +214,7 @@ export default function AuthModal({ open, onClose }: Props) {
                     initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.7, ease: EASE }}
+                    transition={{ duration: 0.7, ease: MODAL_EASE }}
                   >
                     <SubmitButton pending={form.pending}>{submitLabel(mode, step)}</SubmitButton>
                   </motion.div>

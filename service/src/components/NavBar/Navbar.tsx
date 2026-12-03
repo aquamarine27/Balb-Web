@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { Link, useSearchParams } from 'react-router'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
 import { useTheme } from '../../hooks/useTheme'
 import AuthModal from '../AuthModal/AuthModal'
+import { isAuthMode } from '../../constants'
 import SearchModal from '../SearchModal/SearchModal'
 import styles from './Navbar.module.css'
 
@@ -26,8 +27,24 @@ export default function NavBar() {
   const { theme, toggleTheme } = useTheme()
   const { user, loading } = useAuth()
   const onLogoClick = useLogoClick()
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [authOpen, setAuthOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const authParam = params.get('auth')
+  const authMode = isAuthMode(authParam) ? authParam : null
+  const searchOpen = params.has('search')
+
+  const updateParams = (change: (p: URLSearchParams) => void, push = false) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        change(next)
+        return next
+      },
+      { replace: !push },
+    )
+  const setSearchOpen = (value: boolean) =>
+    updateParams((p) => (value ? p.set('search', '') : p.delete('search')), value)
+  const setAuthOpen = (value: boolean) =>
+    updateParams((p) => (value ? p.set('auth', 'login') : p.delete('auth')), value)
   const ref = useRef<HTMLElement>(null)
 
   
@@ -106,8 +123,18 @@ export default function NavBar() {
         )}
       </div>
 
-      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <SearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        initialQuery={params.get('search') ?? ''}
+        onQueryChange={(q) => updateParams((p) => p.set('search', q))}
+      />
+      <AuthModal
+        open={authMode !== null}
+        onClose={() => setAuthOpen(false)}
+        initialMode={authMode ?? 'login'}
+        onModeChange={(m) => updateParams((p) => p.set('auth', m))}
+      />
     </header>
   )
 }

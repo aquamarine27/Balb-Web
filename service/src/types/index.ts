@@ -27,6 +27,36 @@ export interface Quiz {
   id: number;
   title: string;
   imageUrl: string | null;
-  duration: number; // минуты или секунды пока хз
-  category: string;
+  duration: number | null; // placeholder: на бекенде нет, минуты
+  category: string | null; // placeholder: на бекенде нет
 }
+
+// тесты из API
+export interface ApiTestSummary {
+  id: number;
+  title: string;
+  image_url?: string;
+  locale: string;
+}
+
+export interface ApiTest extends ApiTestSummary {
+  version: number;
+  scales: { key: string; title: string }[];
+  questions: { id: number; position: number; text: string }[];
+}
+
+export interface ApiTestResult {
+  attempt_id: number;
+  test_id: number;
+  test_version: number;
+  test_title: string;
+  locale: string;
+  completed_at: string;
+  scores: { key: string; title: string; normalized_score: number }[];
+}
+
+// экраны модалки входа
+export type AuthMode = 'login' | 'register' | 'forgot'
+export type AuthStep = 'email' | 'code' | 'details' | 'reset'
+export type AuthFieldName = 'email' | 'code' | 'username' | 'password' | 'confirm' | 'form'
+export type AuthErrors = Partial<Record<AuthFieldName, string>>

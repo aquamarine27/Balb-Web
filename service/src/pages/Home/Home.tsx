@@ -1,19 +1,46 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { quizzes as mockQuizzes } from '../../api/quizzes'
+import { useLocation } from 'react-router'
+import { searchTests } from '../../api/tests'
+import { CATEGORIES } from '../../constants'
+import { useScrollToElement } from '../../hooks/useLogoClick'
 import Card from '../../components/Card/Card'
 import Hero from '../../components/Hero/Hero'
+import type { Quiz } from '../../types'
 import styles from './Home.module.css'
 
 export default function Home() {
-  // TODO: загружать с бэкенда (useState + useEffect или хук)
-  const quizzes = mockQuizzes
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
   const [category, setCategory] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const filtersRef = useRef<HTMLDivElement>(null)
+  const location = useLocation()
+  const scrollToElement = useScrollToElement()
   const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = filtersRef.current
+    if (location.hash !== '#categories' || !loaded || !el) return
+    scrollToElement(el, () => {
+      el.focus({ preventScroll: true })
+      el.classList.remove(styles.flash)
+      void el.offsetWidth
+      el.classList.add(styles.flash)
+    })
+  }, [location.key, loaded])
   const gridRef = useRef<HTMLDivElement>(null)
 
-  const categories = useMemo(() => [...new Set(quizzes.map((quiz) => quiz.category))], [quizzes])
-  // TODO: подборка для слайдера с бэкенда
+  useEffect(() => {
+    const controller = new AbortController()
+    searchTests('', 20, controller.signal)
+      .then(({ quizzes }) => setQuizzes(quizzes))
+      .catch(() => {})
+      .finally(() => !controller.signal.aborted && setLoaded(true))
+    return () => controller.abort()
+  }, [])
+
+  
+  const categories = CATEGORIES
   const featured = useMemo(() => quizzes.slice(0, 3), [quizzes])
   const visible = category ? quizzes.filter((quiz) => quiz.category === category) : quizzes
 
@@ -33,9 +60,18 @@ export default function Home() {
 
   return (
     <div className={styles.home}>
-      <Hero quizzes={featured} />
+      <title>Balb · Quizzes about you and your friends</title>
+      <h1 className={styles.srOnly}>Balb — quizzes about you and your friends</h1>
+      {featured.length > 0 && <Hero quizzes={featured} />}
 
-      <div className={styles.filters} role="group" aria-label="Filter by category">
+      <div
+        ref={filtersRef}
+        id="categories"
+        tabIndex={-1}
+        className={styles.filters}
+        role="group"
+        aria-label="Filter by category"
+      >
         {categories.map((name) => (
           <button
             key={name}
@@ -70,6 +106,32 @@ export default function Home() {
                   <Card quiz={quiz} />
                 </motion.div>
               ))}
+
+              {loaded && visible.length === 0 && (
+                <motion.div
+                  key="empty"
+                  className={styles.empty}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
+                  transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
+                >
+                  <div className={styles.ghosts} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <p className={styles.emptyTitle}>
+                    {category ? `No ${category} quizzes yet` : 'No quizzes yet'}
+                  </p>
+                  <p className={styles.emptyText}>New ones are on the way, check back soon</p>
+                  {category && (
+                    <button type="button" className={styles.showAll} onClick={() => setCategory(null)}>
+                      Show all quizzes
+                    </button>
+                  )}
+                </motion.div>
+              )}
             </AnimatePresence>
           </div>
         </div>

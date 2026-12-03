@@ -9,3 +9,10 @@ export const AUTH = {
   resetPassword: '/auth/reset-password',
   me: '/auth/me',
 } as const
+
+export const TESTS = {
+  list: '/tests',
+  one: (id: number) => `/tests/${id}`,
+  results: (id: number) => `/tests/${id}/results`,
+  myResults: '/tests/me/results',
+} as const

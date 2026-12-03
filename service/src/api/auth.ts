@@ -53,6 +53,11 @@ export async function getMe() {
 }
 
 // - logout flow
+export async function updateProfile(changes: { username?: string }) {
+  const { data } = await api.patch<ApiUser>(AUTH.me, changes)
+  return toUser(data)
+}
+
 export async function logout() {
   const refresh = tokens.refresh
   tokens.clear()
