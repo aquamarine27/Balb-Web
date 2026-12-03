@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation } from 'react-router'
-import { searchTests } from '../../api/tests'
+import { searchTests } from '../../api/testService/tests'
 import { CATEGORIES } from '../../constants'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import Card from '../../components/Card/Card'

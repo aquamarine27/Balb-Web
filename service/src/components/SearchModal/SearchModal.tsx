@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { searchTests } from '../../api/tests'
+import { searchTests } from '../../api/testService/tests'
 import { SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
 import type { Quiz } from '../../types'
 import Card from '../Card/Card'

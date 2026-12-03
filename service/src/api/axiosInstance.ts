@@ -1,7 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 
 import { AUTH } from './endpoints'
-import { tokens } from './tokens'
+import { tokens } from './authService/tokens'
 import type { TokenResponse } from '../types'
 
 export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'

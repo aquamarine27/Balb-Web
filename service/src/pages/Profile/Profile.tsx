@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
-import { getErrorCode, updateProfile } from '../../api/auth'
+import { getErrorCode, updateProfile } from '../../api/authService/auth'
 import { PROFILE_ERRORS, USERNAME_PATTERN } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
 import styles from './Profile.module.css'

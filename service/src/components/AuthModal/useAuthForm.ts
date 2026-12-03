@@ -8,7 +8,7 @@ import {
   login,
   resetPassword,
   startRegistration,
-} from '../../api/auth'
+} from '../../api/authService/auth'
 import { useAuth } from '../../hooks/useAuth'
 import {
   AUTH_ERRORS,

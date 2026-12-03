@@ -1,9 +1,9 @@
 import { isAxiosError } from 'axios'
 
-import api from './axiosInstance'
-import { AUTH } from './endpoints'
+import api from '../axiosInstance'
+import { AUTH } from '../endpoints'
 import { tokens } from './tokens'
-import type { ApiUser, TokenResponse, User } from '../types'
+import type { ApiUser, TokenResponse, User } from '../../types'
 
 function toUser(raw: ApiUser): User {
   return {

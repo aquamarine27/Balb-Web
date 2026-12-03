@@ -1,6 +1,6 @@
-import api from './axiosInstance'
-import { TESTS } from './endpoints'
-import type { ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../types'
+import api from '../axiosInstance'
+import { TESTS } from '../endpoints'
+import type { ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../../types'
 
 
 function safeImageUrl(url?: string) {
