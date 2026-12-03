@@ -66,7 +66,7 @@ export default function Footer() {
       </div>
 
       <div className={styles.bottom}>
-        <p>© {year} Balb. All rights reserved.</p>
+        <p>© {year} – 2027 Balb. All rights reserved.</p>
         <div className={styles.legal}>
           {LEGAL.map((link) => (
             <Link key={link.label} to={link.to} className={styles.link}>

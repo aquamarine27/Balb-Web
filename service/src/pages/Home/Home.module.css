@@ -10,6 +10,8 @@
 }
 
 .filter {
+  position: relative;
+  overflow: hidden;
   height: 2.5rem;
   padding: 0 1.25rem;
   border: none;
@@ -193,19 +195,44 @@
 }
 
 .wave .filter {
-  animation: filter-wave 0.9s cubic-bezier(0.33, 1, 0.68, 1);
-  animation-delay: calc(var(--i) * 70ms);
+  --delay: calc(var(--i) * 200ms);
+
+  &:not([aria-pressed='true']) {
+    animation: filter-glow 1.8s cubic-bezier(0.45, 0, 0.25, 1) var(--delay) backwards;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.14)) 50%,
+      transparent 70%
+    );
+    translate: -100% 0;
+    pointer-events: none;
+    animation: filter-sheen 1.4s cubic-bezier(0.45, 0, 0.25, 1) var(--delay) backwards;
+  }
 }
 
-@keyframes filter-wave {
-  40% {
-    translate: 0 -0.25rem;
-    background-color: var(--accent-bg);
+@keyframes filter-glow {
+  35% {
+    background-color: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+  }
+}
+
+@keyframes filter-sheen {
+  to {
+    translate: 100% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wave .filter {
+  .wave .filter,
+  .wave .filter::after {
     animation: none;
   }
 }
