@@ -26,6 +26,7 @@ export interface TokenResponse {
 export interface Quiz {
   id: number;
   title: string;
+  description: string | null;
   imageUrl: string | null;
   duration: number | null; // placeholder: на бекенде нет, минуты
   category: string | null; // placeholder: на бекенде нет
@@ -35,6 +36,7 @@ export interface Quiz {
 export interface ApiTestSummary {
   id: number;
   title: string;
+  description?: string;
   image_url?: string;
   locale: string;
 }

@@ -1,5 +1,8 @@
 import type { AuthFieldName, AuthMode } from './types'
 
+// Placeholder duration until the backend sends it, min
+export const DURATION_PLACEHOLDER = 5
+
 // Quiz categories
 export const CATEGORIES = ['politics', 'personality', 'love', 'tastes', 'spicy']
 

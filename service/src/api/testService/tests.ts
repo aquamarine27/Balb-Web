@@ -2,7 +2,6 @@ import api from '../axiosInstance'
 import { TESTS } from '../endpoints'
 import type { ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../../types'
 
-
 function safeImageUrl(url?: string) {
   if (!url) return null
   try {
@@ -17,6 +16,7 @@ function toQuiz(raw: ApiTestSummary): Quiz {
   return {
     id: raw.id,
     title: raw.title,
+    description: raw.description ?? null,
     imageUrl: safeImageUrl(raw.image_url),
     // placeholder: бекенд пока не отдаёт категорию и время прохождения
     category: null,

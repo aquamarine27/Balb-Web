@@ -1,3 +1,4 @@
+import { DURATION_PLACEHOLDER } from '../../constants'
 import type { Quiz } from '../../types'
 import styles from './Card.module.css'
 
@@ -13,12 +14,10 @@ export default function Card({ quiz }: Props) {
 
       <div className={styles.content}>
         <h3 className={styles.title}>{quiz.title}</h3>
-        {/* placeholder: время прохождения бекенд пока не отдаёт */}
-        {quiz.duration !== null && (
-          <span className={styles.duration}>
-            <span className={styles.clockIcon} />~{quiz.duration} min
-          </span>
-        )}
+        {/* placeholder: пока бекенд не отдаёт время прохождения, стоит заглушка */}
+        <span className={styles.duration}>
+          <span className={styles.clockIcon} />~{quiz.duration ?? DURATION_PLACEHOLDER} min
+        </span>
       </div>
     </article>
   )
