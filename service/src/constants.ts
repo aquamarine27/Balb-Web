@@ -81,6 +81,16 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
 // Fallback auth error
 export const AUTH_UNKNOWN_ERROR: [AuthFieldName, string] = ['form', 'Something went wrong, try again']
 
+// Skeleton cards while quizzes load
+export const SKELETON_COUNT = 8
+
+// Message when the backend doesn't answer
+export const LOAD_ERROR = {
+  title: 'Quizzes are taking a short break',
+  text: "We can't reach the server right now, try again in a moment",
+  action: 'Try again',
+}
+
 // Profile errors
 export const PROFILE_ERRORS: Record<string, string> = {
   username_taken: 'This username is already taken',

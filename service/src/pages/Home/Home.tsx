@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
-import { searchTests } from '../../api/testService/tests'
-import { CATEGORIES } from '../../constants'
+import { CATEGORIES, LOAD_ERROR, SKELETON_COUNT } from '../../constants'
+import { useQuizzes } from '../../hooks/useQuizzes'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import Card from '../../components/Card/Card'
+import CardSkeleton from '../../components/CardSkeleton/CardSkeleton'
 import Hero from '../../components/Hero/Hero'
-import type { Quiz } from '../../types'
+import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import styles from './Home.module.css'
 
 export default function Home() {
-  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const { quizzes, status, retry } = useQuizzes('', 20)
   const [category, setCategory] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(false)
+  const loaded = status !== 'loading'
   const filtersRef = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -32,16 +33,6 @@ export default function Home() {
   }, [location.key, loaded])
   const gridRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const controller = new AbortController()
-    searchTests('', 20, controller.signal)
-      .then(({ quizzes }) => setQuizzes(quizzes))
-      .catch(() => {})
-      .finally(() => !controller.signal.aborted && setLoaded(true))
-    return () => controller.abort()
-  }, [])
-
-  
   const categories = CATEGORIES
   const featured = useMemo(() => quizzes.slice(0, 3), [quizzes])
   const visible = category ? quizzes.filter((quiz) => quiz.category === category) : quizzes
@@ -90,7 +81,7 @@ export default function Home() {
 
       <MotionConfig reducedMotion="user">
         <div ref={wrapRef} className={styles.gridWrap}>
-          <div ref={gridRef} className={styles.grid}>
+          <div ref={gridRef} className={styles.grid} aria-busy={!loaded}>
             <AnimatePresence mode="popLayout">
               {visible.map((quiz, i) => (
                 <motion.div
@@ -110,30 +101,30 @@ export default function Home() {
                 </motion.div>
               ))}
 
-              {loaded && visible.length === 0 && (
-                <motion.div
+              {status === 'loading' &&
+                Array.from({ length: SKELETON_COUNT }, (_, i) => (
+                  <motion.div key={`skeleton-${i}`} exit={{ opacity: 0, transition: { duration: 0.25 } }}>
+                    <CardSkeleton index={i} />
+                  </motion.div>
+                ))}
+
+              {status === 'error' && (
+                <StatusMessage
+                  key="error"
+                  tone="error"
+                  title={LOAD_ERROR.title}
+                  text={LOAD_ERROR.text}
+                  action={{ label: LOAD_ERROR.action, onClick: retry }}
+                />
+              )}
+
+              {status === 'ready' && visible.length === 0 && (
+                <StatusMessage
                   key="empty"
-                  className={styles.empty}
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                  transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
-                >
-                  <div className={styles.ghosts} aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                  <p className={styles.emptyTitle}>
-                    {category ? `No ${category} quizzes yet` : 'No quizzes yet'}
-                  </p>
-                  <p className={styles.emptyText}>New ones are on the way, check back soon</p>
-                  {category && (
-                    <button type="button" className={styles.showAll} onClick={() => setCategory(null)}>
-                      Show all quizzes
-                    </button>
-                  )}
-                </motion.div>
+                  title={category ? `No ${category} quizzes yet` : 'No quizzes yet'}
+                  text="New ones are on the way, check back soon"
+                  action={category ? { label: 'Show all quizzes', onClick: () => setCategory(null) } : undefined}
+                />
               )}
             </AnimatePresence>
           </div>

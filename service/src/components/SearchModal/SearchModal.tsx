@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { searchTests } from '../../api/testService/tests'
-import { SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
-import type { Quiz } from '../../types'
+import { LOAD_ERROR, SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
+import { useQuizzes } from '../../hooks/useQuizzes'
 import Card from '../Card/Card'
 import Loader from '../Loader/Loader'
+import StatusMessage from '../StatusMessage/StatusMessage'
 import styles from './SearchModal.module.css'
 
 
@@ -21,24 +21,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   const lenis = useLenis()
   const [query, setQuery] = useState('')
   const [wordIndex, setWordIndex] = useState(0)
-  const [results, setResults] = useState<Quiz[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    if (!open) return
-    const controller = new AbortController()
-    const id = setTimeout(() => {
-      setIsLoading(true)
-      searchTests(query.trim(), 30, controller.signal)
-        .then(({ quizzes }) => setResults(quizzes))
-        .catch(() => !controller.signal.aborted && setResults([]))
-        .finally(() => !controller.signal.aborted && setIsLoading(false))
-    }, SEARCH_DELAY)
-    return () => {
-      clearTimeout(id)
-      controller.abort()
-    }
-  }, [query, open])
+  const { quizzes: results, status, failed, retry } = useQuizzes(query, 30, { enabled: open, delay: SEARCH_DELAY })
 
   
   useEffect(() => {
@@ -113,7 +96,14 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
 
 
       <motion.div className={styles.panel} data-lenis-prevent layoutScroll>
-        {isLoading && results.length === 0 ? (
+        {failed ? (
+          <StatusMessage
+            tone="error"
+            title={LOAD_ERROR.title}
+            text={LOAD_ERROR.text}
+            action={{ label: LOAD_ERROR.action, onClick: retry }}
+          />
+        ) : status === 'loading' && results.length === 0 ? (
           <Loader />
         ) : results.length > 0 ? (
           <MotionConfig reducedMotion="user">
