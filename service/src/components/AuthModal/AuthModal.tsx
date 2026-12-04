@@ -4,13 +4,13 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 
 import googleIcon from '../../assets/google.png'
 import {
-  AUTH_AUTO_LINKS,
   AUTH_PHRASES,
   AUTH_SUBTITLES,
   AUTH_TITLES,
   CODE_LENGTH,
   MODAL_EASE,
 } from '../../constants'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { AuthMode, AuthStep } from '../../types'
 import Collapse from './parts/Collapse'
 import { ErrorText, Field } from './parts/Field'
@@ -41,7 +41,9 @@ export default function AuthModal({ open, onClose, initialMode = 'login', onMode
   const lenis = useLenis()
   const form = useAuthForm(onClose)
   const { mode, step, errors, attempt, isLogin } = form
-  const autoLinks = open && AUTH_AUTO_LINKS
+  const isTouch = useMediaQuery('(hover: none)')
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const autoLinks = open && isTouch && !reducedMotion
 
   useEffect(() => {
     if (open) onModeChange?.(mode)

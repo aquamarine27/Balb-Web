@@ -41,10 +41,6 @@ export const isAuthMode = (value: string | null): value is AuthMode => AUTH_MODE
 // Modal animation easing
 export const MODAL_EASE = [0.65, 0, 0.35, 1] as const
 
-// Auto-typing links on touch screens
-export const AUTH_AUTO_LINKS =
-  window.matchMedia('(hover: none)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
 // Auth modal titles
 export const AUTH_TITLES: Record<AuthMode, string> = { login: 'Log in', register: 'Sign up', forgot: 'Reset password' }
 
