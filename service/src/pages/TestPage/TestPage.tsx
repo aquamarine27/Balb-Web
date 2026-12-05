@@ -7,7 +7,7 @@ import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
 import { LOAD_ERROR, TEST_INTRO } from '../../constants'
-import { useHeight } from '../../hooks/useHeight'
+import { useSize } from '../../hooks/useSize'
 import { useTestRun } from '../../hooks/useTestRun'
 import styles from './TestPage.module.css'
 
@@ -24,7 +24,7 @@ function TestRun({ id }: { id: number }) {
   const run = useTestRun(id)
   const [, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const [questionRef, questionHeight] = useHeight<HTMLDivElement>()
+  const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
 
   if (run.load === 'loading') return <Loader />
@@ -87,7 +87,7 @@ function TestRun({ id }: { id: number }) {
     <div className={styles.page}>
       {title}
 
-      <motion.div className={styles.questionBox} animate={{ height: questionHeight }} transition={{ duration: 0.5, ease: EASE }}>
+      <motion.div className={styles.questionBox} animate={{ height: questionSize?.height ?? 'auto' }} transition={{ duration: 0.5, ease: EASE }}>
         <div ref={questionRef} className={styles.questionInner}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
