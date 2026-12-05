@@ -14,7 +14,7 @@
   display: grid;
   height: 1.5em;
   color: var(--accent);
-  font-size: var(--fs-small);
+  font-size: var(--fs-text);
   font-weight: var(--fw-heading);
   white-space: nowrap;
 
