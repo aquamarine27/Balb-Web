@@ -90,6 +90,24 @@ export const LOAD_ERROR = {
   action: 'Try again',
 }
 
+// Intro screen before the first question
+export const TEST_INTRO = {
+  title: 'Drag the circle to answer.',
+  text: 'Totally agree? Kinda? Honestly not sure? Put it anywhere — every spot is a real answer.',
+}
+
+// Slider label by answer value, from -1 to 1
+export const ANSWER_LABELS: [max: number, label: string][] = [
+  [-0.6, 'Disagree'],
+  [-0.2, 'Kinda disagree'],
+  [0.2, 'Not sure'],
+  [0.6, 'Kinda agree'],
+  [1, 'Agree'],
+]
+
+// Question number from which the progress card shrinks to numbers
+export const PROGRESS_COLLAPSE_AFTER = 3
+
 // Profile errors
 export const PROFILE_ERRORS: Record<string, string> = {
   username_taken: 'This username is already taken',

@@ -59,3 +59,22 @@
   background: currentColor;
   mask: url('../../assets/card-clock.png') center / contain no-repeat;
 }
+
+
+.link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

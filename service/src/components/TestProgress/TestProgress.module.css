@@ -1,0 +1,81 @@
+.progress {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'thumb title'
+    'thumb count';
+  align-items: center;
+  column-gap: 0.75rem;
+  width: min(18rem, 100vw - 9.5rem);
+  padding: 0.5rem 1.125rem 0.5rem 0.5rem;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: default;
+  outline: none;
+
+  &[data-compact='true'] {
+    grid-template-columns: auto;
+    grid-template-areas: 'count';
+    width: auto;
+    padding: 0.75rem 1.25rem;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+
+.fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--accent) 26%, var(--surface));
+  transform-origin: left;
+}
+
+.thumb {
+  grid-area: thumb;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #000));
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.title {
+  grid-area: title;
+  align-self: end;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-h);
+  font-size: 0.9375rem;
+  font-weight: var(--fw-heading);
+  line-height: 1.25;
+}
+
+.count {
+  grid-area: count;
+  align-self: start;
+  color: var(--text-h);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  [data-compact='true'] > & {
+    align-self: center;
+    font-weight: var(--fw-heading);
+  }
+}

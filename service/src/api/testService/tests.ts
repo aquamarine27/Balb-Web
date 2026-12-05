@@ -16,7 +16,6 @@ function toQuiz(raw: ApiTestSummary): Quiz {
   return {
     id: raw.id,
     title: raw.title,
-    description: raw.description ?? null,
     imageUrl: safeImageUrl(raw.image_url),
     // placeholder: бекенд пока не отдаёт категорию и время прохождения
     category: null,
@@ -33,10 +32,9 @@ export async function searchTests(query = '', limit = 20, signal?: AbortSignal) 
   return { quizzes: data.tests.map(toQuiz), total: data.total }
 }
 
-// placeholder: для страницы прохождения теста /tests/:id (ещё не сделана)
-export async function getTest(id: number) {
-  const { data } = await api.get<ApiTest>(TESTS.one(id))
-  return data
+export async function getTest(id: number, signal?: AbortSignal) {
+  const { data } = await api.get<ApiTest>(TESTS.one(id), { signal })
+  return { ...data, image_url: safeImageUrl(data.image_url) ?? undefined }
 }
 
 // value каждого ответа: положение слайдера от -1 до 1. Нужен вход

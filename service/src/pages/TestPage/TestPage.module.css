@@ -1,0 +1,176 @@
+.page {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: clamp(2rem, 1rem + 4vh, 4.5rem);
+  min-height: calc(100svh - var(--navbar-h) - 4rem);
+  padding-bottom: 5rem;
+}
+
+.questionBox {
+  width: 100%;
+}
+
+.questionInner {
+  display: grid;
+  justify-items: center;
+}
+
+.question {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  max-width: 32rem;
+  min-height: 6.5rem;
+  align-content: start;
+  text-align: center;
+}
+
+/* плашка «Question 3 of 20» над вопросом */
+.eyebrow {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: var(--fw-heading);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
+  text-wrap: balance;
+}
+
+.hint {
+  max-width: 22rem;
+  color: var(--text-h);
+  font-size: var(--fs-small);
+  text-wrap: balance;
+}
+
+.nav {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 2.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: light-dark(#f2f2f4, var(--surface));
+  color: var(--text-h);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.4s cubic-bezier(0.33, 1, 0.68, 1),
+    opacity 0.4s cubic-bezier(0.33, 1, 0.68, 1),
+    transform 0.4s cubic-bezier(0.33, 1, 0.68, 1);
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.92);
+    transition-duration: 0.15s;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* последний вопрос — кнопка к результату */
+  &[data-last='true'] {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
+@media (hover: hover) {
+  .arrow:not(:disabled, [data-last='true']):hover {
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+}
+
+.chevron {
+  width: 0.5rem;
+  aspect-ratio: 1;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  translate: -15% 0;
+  rotate: 45deg;
+
+  &[data-dir='prev'] {
+    translate: 15% 0;
+    rotate: -135deg;
+  }
+}
+
+.bottom {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(1rem, 3vw, 2rem);
+  z-index: 5;
+  translate: -50% 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: min(var(--container) + 2 * clamp(1rem, 12vw, 10rem), 100% - 2rem);
+  pointer-events: none;
+
+  & > * {
+    pointer-events: auto;
+  }
+}
+
+.exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 1.25rem 0 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-h);
+  font-size: var(--fs-text);
+  font-weight: var(--fw-heading);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.45s cubic-bezier(0.33, 1, 0.68, 1),
+    color 0.45s cubic-bezier(0.33, 1, 0.68, 1),
+    transform 0.45s cubic-bezier(0.33, 1, 0.68, 1);
+
+  & .chevron {
+    width: 0.45rem;
+  }
+
+  &:active {
+    transform: scale(0.95);
+    transition-duration: 0.15s;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) {
+  .exit:hover {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+  }
+}

@@ -6,7 +6,7 @@ import Footer from '../components/Footer/Footer'
 import NavBar from '../components/NavBar/Navbar'
 import styles from './MainLayout.module.css'
 
-export default function MainLayout() {
+export default function MainLayout({ footer = true }: { footer?: boolean }) {
   const { pathname } = useLocation()
   const lenis = useLenis()
   
@@ -21,9 +21,11 @@ export default function MainLayout() {
       <main className={styles.main}>
         <Outlet />
       </main>
-      <div className={styles.footer}>
-        <Footer />
-      </div>
+      {footer && (
+        <div className={styles.footer}>
+          <Footer />
+        </div>
+      )}
     </div>
   )
 }
