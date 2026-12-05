@@ -2,7 +2,7 @@
   position: relative;
   width: 100%;
   max-width: var(--card-max, 15.625rem);
-  aspect-ratio: 250 / 360;
+  aspect-ratio: 250 / 390;
   overflow: hidden;
   border-radius: var(--radius-card);
   background: black;
@@ -26,7 +26,7 @@
   justify-content: flex-end;
   align-items: flex-start;
   gap: 3.2cqi; /* 8px */
-  padding: max(0.875rem, 6.4cqi) max(1rem, 8cqi); /* 16px 20px; на маленькой карточке не меньше 14px 16px */
+  padding: max(1rem, 10cqi) max(1.25rem, 12cqi) max(1rem, 10cqi) max(1rem, 9cqi);
   background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent 55%);
   color: #fff;
 }
@@ -39,6 +39,7 @@
   font-weight: var(--fw-heading);
   line-height: 1.2;
   letter-spacing: normal;
+  text-wrap: balance;
 }
 
 .duration {
@@ -57,4 +58,23 @@
   height: 1.1em;
   background: currentColor;
   mask: url('../../assets/card-clock.png') center / contain no-repeat;
+}
+
+
+.link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+.card:has(.link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

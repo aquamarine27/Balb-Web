@@ -8,34 +8,30 @@ import {
   login,
   resetPassword,
   startRegistration,
-} from '../../api/auth'
+} from '../../api/authService/auth'
 import { useAuth } from '../../hooks/useAuth'
-import type { User } from '../../types'
 import {
+  AUTH_ERRORS,
+  AUTH_UNKNOWN_ERROR,
   CODE_LENGTH,
   EMAIL_PATTERN,
   PASSWORD_MAX,
   PASSWORD_MIN,
-  SERVER_ERRORS,
-  UNKNOWN_ERROR,
   USERNAME_PATTERN,
-  type Errors,
-  type FieldName,
-  type Mode,
-  type Step,
-} from './constants'
+} from '../../constants'
+import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types'
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
 export function useAuthForm(onClose: () => void) {
   const { signIn } = useAuth()
-  const [mode, setMode] = useState<Mode>('login')
-  const [step, setStep] = useState<Step>('email')
+  const [mode, setMode] = useState<AuthMode>('login')
+  const [step, setStep] = useState<AuthStep>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [errors, setErrors] = useState<Errors>({})
+  const [errors, setErrors] = useState<AuthErrors>({})
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -72,26 +68,26 @@ export function useAuthForm(onClose: () => void) {
   }
 
   // при каждом открытии модалки
-  const resetAll = () => {
-    setMode('login')
+  const resetAll = (initial: AuthMode = 'login') => {
+    setMode(initial)
     setEmail('')
     resetFlow()
   }
 
-  const goTo = (next: Mode) => {
+  const goTo = (next: AuthMode) => {
     setMode(next)
     resetFlow()
   }
 
-  const clearError = (field: FieldName) => setErrors((prev) => ({ ...prev, [field]: undefined, form: undefined }))
+  const clearError = (field: AuthFieldName) => setErrors((prev) => ({ ...prev, [field]: undefined, form: undefined }))
 
-  const showErrors = (found: Errors) => {
+  const showErrors = (found: AuthErrors) => {
     setErrors(found)
     setAttempt((a) => a + 1)
   }
 
   const validate = () => {
-    const found: Errors = {}
+    const found: AuthErrors = {}
     if (!trimmedEmail) found.email = 'Enter your email'
     else if (!EMAIL_PATTERN.test(trimmedEmail)) found.email = 'Enter a valid email, like name@mail.com'
 
@@ -122,7 +118,7 @@ export function useAuthForm(onClose: () => void) {
         showErrors({ email: 'Confirmation expired, please verify your email again' })
         return
       }
-      const [field, message] = SERVER_ERRORS[errorCode] ?? UNKNOWN_ERROR
+      const [field, message] = AUTH_ERRORS[errorCode] ?? AUTH_UNKNOWN_ERROR
       showErrors({ [field]: message })
     } finally {
       setPending(false)

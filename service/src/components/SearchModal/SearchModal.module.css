@@ -88,13 +88,22 @@
 }
 
 .results {
+  --card-max: 13.5rem;
+
   position: relative; 
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, var(--card-max)));
+  justify-content: center;
   gap: clamp(0.75rem, 2vw, 1.5rem);
   padding: clamp(1rem, 3vw, 2.25rem);
 }
 
+
+@media (max-width: 640px) {
+  .results {
+    --card-max: 9.5rem;
+  }
+}
 
 .result {
   display: grid;

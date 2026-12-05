@@ -1,9 +1,9 @@
 import { isAxiosError } from 'axios'
 
-import api from './axiosInstance'
-import { AUTH } from './endpoints'
+import api from '../axiosInstance'
+import { AUTH } from '../endpoints'
 import { tokens } from './tokens'
-import type { ApiUser, TokenResponse, User } from '../types'
+import type { ApiUser, TokenResponse, User } from '../../types'
 
 function toUser(raw: ApiUser): User {
   return {
@@ -53,6 +53,11 @@ export async function getMe() {
 }
 
 // - logout flow
+export async function updateProfile(changes: { username?: string }) {
+  const { data } = await api.patch<ApiUser>(AUTH.me, changes)
+  return toUser(data)
+}
+
 export async function logout() {
   const refresh = tokens.refresh
   tokens.clear()

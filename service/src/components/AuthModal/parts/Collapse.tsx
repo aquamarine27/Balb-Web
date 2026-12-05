@@ -1,7 +1,7 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { PresenceContext, motion } from 'motion/react'
 
-import { EASE } from '../constants'
+import { MODAL_EASE } from '../../../constants'
 import styles from '../AuthModal.module.css'
 
 export default function Collapse({ children, inner = styles.collapseInner }: { children: ReactNode; inner?: string }) {
@@ -17,12 +17,12 @@ export default function Collapse({ children, inner = styles.collapseInner }: { c
       animate={{
         height: 'auto',
         opacity: 1,
-        transition: { height: { duration: 0.7, ease: EASE }, opacity: { duration: 0.5, ease: EASE, delay: 0.15 } },
+        transition: { height: { duration: 0.7, ease: MODAL_EASE }, opacity: { duration: 0.5, ease: MODAL_EASE, delay: 0.15 } },
       }}
       exit={{
         height: 0,
         opacity: 0,
-        transition: { opacity: { duration: 0.35, ease: EASE }, height: { duration: 0.6, ease: EASE, delay: 0.1 } },
+        transition: { opacity: { duration: 0.35, ease: MODAL_EASE }, height: { duration: 0.6, ease: MODAL_EASE, delay: 0.1 } },
       }}
     >
       <div className={inner}>{children}</div>

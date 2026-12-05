@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { flushSync } from 'react-dom'
 
+import { STORAGE_KEYS } from '../constants'
+
 type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'theme'
 
 
 function getInitialTheme(): Theme {
@@ -24,7 +25,7 @@ export function useTheme() {
     }
 
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(STORAGE_KEYS.theme, next)
     } catch {
     }
 

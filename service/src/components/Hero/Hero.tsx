@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { Link } from 'react-router'
 import type { Quiz } from '../../types'
 import styles from './Hero.module.css'
 
@@ -49,6 +50,7 @@ interface Props {
 export default function Hero({ quizzes }: Props) {
   const [[index, direction], setSlide] = useState([0, 1])
   const ref = useRef<HTMLElement>(null)
+  const dragged = useRef(false)
   const quiz = quizzes[index]
   const ready = Boolean(quiz)
 
@@ -83,6 +85,8 @@ export default function Hero({ quizzes }: Props) {
             exit="exit"
             transition={{ duration: DURATION, ease: SOFT }}
             drag="x"
+            onPointerDown={() => (dragged.current = false)}
+            onDragStart={() => (dragged.current = true)}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.2}
             onDragEnd={(_, { offset, velocity }) => {
@@ -103,6 +107,13 @@ export default function Hero({ quizzes }: Props) {
               />
             )}
             <h2 className={styles.title}>
+              <Link
+                to={`/tests/${quiz.id}`}
+                className={styles.link}
+                draggable={false}
+                // после свайпа не открываем тест
+                onClick={(e) => dragged.current && e.preventDefault()}
+              >
               {quiz.title.split(' ').map((text, i) => (
                 <span key={i}>
                   {i > 0 && ' '}
@@ -111,6 +122,7 @@ export default function Hero({ quizzes }: Props) {
                   </motion.span>
                 </span>
               ))}
+              </Link>
             </h2>
           </motion.article>
         </AnimatePresence>

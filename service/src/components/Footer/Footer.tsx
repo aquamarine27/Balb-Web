@@ -1,10 +1,11 @@
-import { Link } from 'react-router'
+import type { MouseEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 
-import { useLogoClick } from '../../hooks/useLogoClick'
+import { useLogoClick, useScrollToTop } from '../../hooks/useLogoClick'
 import styles from './Footer.module.css'
 
 const NAV = [
-  { title: 'Explore', links: [{ label: 'All quizzes', to: '/' }, { label: 'Categories', to: '/' }] },
+  { title: 'Explore', links: [{ label: 'All quizzes', to: '?search=' }, { label: 'Categories', to: '/#categories' }] },
   { title: 'Company', links: [{ label: 'About', to: '/' }, { label: 'Contact', to: '/' }] },
 ]
 
@@ -16,6 +17,19 @@ const LEGAL = [
 export default function Footer() {
   const year = new Date().getFullYear()
   const onLogoClick = useLogoClick()
+  const scrollToTop = useScrollToTop()
+  const navigate = useNavigate()
+
+  
+  const openSearch = (e: MouseEvent) => {
+    e.preventDefault()
+    scrollToTop(() => navigate('?search='))
+  }
+
+  const openCategories = (e: MouseEvent) => {
+    e.preventDefault()
+    navigate('/#categories')
+  }
 
   return (
     <footer className={styles.footer}>
@@ -34,7 +48,13 @@ export default function Footer() {
               <ul className={styles.navList}>
                 {group.links.map((link) => (
                   <li key={link.label}>
-                    <Link to={link.to} className={styles.link}>
+                    <Link
+                      to={link.to}
+                      className={styles.link}
+                      onClick={
+                        link.to.startsWith('?search') ? openSearch : link.to === '/#categories' ? openCategories : undefined
+                      }
+                    >
                       {link.label}
                     </Link>
                   </li>
@@ -46,7 +66,7 @@ export default function Footer() {
       </div>
 
       <div className={styles.bottom}>
-        <p>© {year} Balb. All rights reserved.</p>
+        <p>© {year} – {year + 1} Balb. All rights reserved.</p>
         <div className={styles.legal}>
           {LEGAL.map((link) => (
             <Link key={link.label} to={link.to} className={styles.link}>

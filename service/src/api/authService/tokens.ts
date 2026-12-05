@@ -1,8 +1,10 @@
 // TODO(security): refresh-токен в localStorage виден любому JS (XSS).
 // Нужна правка бекенда: отдавать его в HttpOnly; Secure; SameSite=Strict cookie,
 // тогда здесь храним только access-токен в памяти
-const ACCESS_KEY = 'access_token'
-const REFRESH_KEY = 'refresh_token'
+import { STORAGE_KEYS } from '../../constants'
+
+const ACCESS_KEY = STORAGE_KEYS.accessToken
+const REFRESH_KEY = STORAGE_KEYS.refreshToken
 
 function read(key: string) {
   try {

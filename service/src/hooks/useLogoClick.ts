@@ -3,14 +3,48 @@ import { useLocation } from 'react-router'
 import { useLenis } from 'lenis/react'
 
 
+export function useScrollToTop() {
+  const lenis = useLenis()
+
+  return (onDone?: () => void) => {
+    if (window.scrollY < 2) return onDone?.()
+    if (lenis) return lenis.scrollTo(0, { duration: 0.7, onComplete: () => onDone?.() })
+
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (!onDone) return
+    const done = () => {
+      clearTimeout(fallback)
+      onDone()
+    }
+    const fallback = setTimeout(() => {
+      window.removeEventListener('scrollend', done)
+      onDone()
+    }, 900)
+    window.addEventListener('scrollend', done, { once: true })
+  }
+}
+
+
+export function useScrollToElement() {
+  const lenis = useLenis()
+
+  return (el: HTMLElement, onDone?: () => void, gap = 1) => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+    const navbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navbar-h-scrolled')) * rem
+    const offset = -(navbar + gap * rem)
+    if (lenis) return lenis.scrollTo(el, { offset, duration: 0.9, onComplete: () => onDone?.() })
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + offset, behavior: 'smooth' })
+    if (onDone) setTimeout(onDone, 700)
+  }
+}
+
 export function useLogoClick() {
   const { pathname } = useLocation()
-  const lenis = useLenis()
+  const scrollToTop = useScrollToTop()
 
   return (e: MouseEvent) => {
     if (pathname !== '/') return
     e.preventDefault()
-    if (lenis) lenis.scrollTo(0)
-    else window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTop()
   }
 }

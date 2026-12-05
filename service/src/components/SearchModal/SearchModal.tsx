@@ -1,39 +1,34 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { quizzes } from '../../api/quizzes'
+import { LOAD_ERROR, SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
+import { useQuizzes } from '../../hooks/useQuizzes'
 import Card from '../Card/Card'
 import Loader from '../Loader/Loader'
+import StatusMessage from '../StatusMessage/StatusMessage'
 import styles from './SearchModal.module.css'
 
-// слова для плейсхолдера
-const PLACEHOLDER_WORDS = ['quizzes', 'politics', 'personality', 'love', 'tastes', 'spicy']
-const WORD_DURATION = 3200
 
 interface Props {
   open: boolean
   onClose: () => void
+  initialQuery?: string
+  onQueryChange?: (query: string) => void
 }
 
-export default function SearchModal({ open, onClose }: Props) {
+export default function SearchModal({ open, onClose, initialQuery = '', onQueryChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
   const [query, setQuery] = useState('')
   const [wordIndex, setWordIndex] = useState(0)
-  const isLoading = false // TODO: true, пока идёт запрос к API
-
-  const deferredQuery = useDeferredValue(query)
-
-  // TODO:искать на бэкенде
-  const words = deferredQuery.toLowerCase().split(/\s+/).filter(Boolean)
-  const results = quizzes.filter((quiz) => words.every((word) => quiz.title.toLowerCase().includes(word)))
+  const { quizzes: results, status, failed, retry } = useQuizzes(query, 30, { enabled: open, delay: SEARCH_DELAY })
 
   
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
-      setQuery(``)
+      setQuery(initialQuery)
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
       dialog.showModal()
     }
@@ -73,7 +68,10 @@ export default function SearchModal({ open, onClose }: Props) {
               className={styles.input}
               aria-label="Search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                onQueryChange?.(e.target.value)
+              }}
             />
 
             {!query && (
@@ -98,7 +96,14 @@ export default function SearchModal({ open, onClose }: Props) {
 
 
       <motion.div className={styles.panel} data-lenis-prevent layoutScroll>
-        {isLoading ? (
+        {failed ? (
+          <StatusMessage
+            tone="error"
+            title={LOAD_ERROR.title}
+            text={LOAD_ERROR.text}
+            action={{ label: LOAD_ERROR.action, onClick: retry }}
+          />
+        ) : status === 'loading' && results.length === 0 ? (
           <Loader />
         ) : results.length > 0 ? (
           <MotionConfig reducedMotion="user">

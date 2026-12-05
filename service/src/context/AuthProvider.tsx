@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { getMe, logout } from '../api/auth'
+import { getMe, logout } from '../api/authService/auth'
 import { SESSION_EXPIRED } from '../api/axiosInstance'
-import { tokens } from '../api/tokens'
+import { tokens } from '../api/authService/tokens'
 import { AuthContext } from '../hooks/useAuth'
 import type { User } from '../types'
 

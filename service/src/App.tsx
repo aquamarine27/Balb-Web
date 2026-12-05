@@ -6,6 +6,7 @@ import MainLayout from './layouts/MainLayout'
 import RequireAuth from './layouts/RequireAuth'
 import Home from './pages/Home/Home'
 import Profile from './pages/Profile/Profile'
+import TestPage from './pages/TestPage/TestPage'
 
 // для тач устройств
 const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -22,6 +23,9 @@ function App() {
               <Route path="profile" element={<Profile />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+          <Route element={<MainLayout footer={false} />}>
+            <Route path="tests/:id" element={<TestPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
