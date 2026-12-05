@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 
 import { getErrorCode, updateProfile } from '../../api/authService/auth'
-import { PROFILE_ERRORS, USERNAME_PATTERN } from '../../constants'
+import { PROFILE_ERRORS, SEO, USERNAME_PATTERN } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
+import { usePageMeta } from '../../hooks/usePageMeta'
 import styles from './Profile.module.css'
 
 export default function Profile() {
@@ -14,6 +15,7 @@ export default function Profile() {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  usePageMeta(SEO.profile)
 
   if (!user) return null
 
@@ -48,7 +50,6 @@ export default function Profile() {
 
   return (
     <section className={styles.profile}>
-      <title>Profile · Balb</title>
       <div className={styles.card}>
         <div className={styles.avatar} aria-hidden="true">
           {user.username.charAt(0).toUpperCase()}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 
-import { PROGRESS_COLLAPSE_AFTER } from '../../constants'
+import { EASE, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
 import { useSize } from '../../hooks/useSize'
 import styles from './TestProgress.module.css'
 
@@ -12,7 +12,6 @@ interface Props {
   total: number
 }
 
-const EASE = [0.22, 1, 0.36, 1] as const
 const RESIZE = { duration: 0.6, ease: [0.45, 0, 0.2, 1] as const }
 const BORDER = 2 
 const RADIUS = 24
@@ -40,7 +39,7 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
       animate={size ? { ...size, borderRadius: compact ? size.height / 2 : RADIUS } : { borderRadius: RADIUS }}
       transition={RESIZE}
       role="progressbar"
-      aria-label={`${title}, question`}
+      aria-label={TEST_TEXTS.progress(title)}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={current}

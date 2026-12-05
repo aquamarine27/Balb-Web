@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
-import { CATEGORIES, LOAD_ERROR, SKELETON_COUNT } from '../../constants'
+import { CATEGORIES, LOAD_ERROR, SEO, SKELETON_COUNT } from '../../constants'
+import { usePageMeta } from '../../hooks/usePageMeta'
 import { useQuizzes } from '../../hooks/useQuizzes'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import Card from '../../components/Card/Card'
@@ -19,6 +20,7 @@ export default function Home() {
   const navigate = useNavigate()
   const scrollToElement = useScrollToElement()
   const wrapRef = useRef<HTMLDivElement>(null)
+  usePageMeta(SEO.home)
 
   useEffect(() => {
     const el = filtersRef.current
@@ -53,7 +55,6 @@ export default function Home() {
 
   return (
     <div className={styles.home}>
-      <title>Balb · Quizzes about you and your friends</title>
       <h1 className={styles.srOnly}>Balb — quizzes about you and your friends</h1>
       {featured.length > 0 && <Hero quizzes={featured} />}
 

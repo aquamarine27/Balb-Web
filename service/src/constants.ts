@@ -114,3 +114,53 @@ export const PROFILE_ERRORS: Record<string, string> = {
   invalid_request: 'Use 3–32 latin letters or digits, no spaces',
   network: "Can't reach the server, check your connection",
 }
+
+// Default easing for motion animations: fast start, soft stop
+export const EASE = [0.22, 1, 0.36, 1] as const
+
+// Test page messages and labels
+export const TEST_TEXTS = {
+  missing: { title: "This quiz doesn't exist", text: 'It may have been removed, try another one', action: 'Back to quizzes' },
+  login: { title: 'Log in to see your result', text: "Your answers are saved, we'll show the result right after", action: 'Log in' },
+  submitError: "We couldn't count your result",
+  counting: 'Counting your result',
+  intro: 'How it works',
+  step: (step: number, total: number) => `Question ${step} of ${total}`,
+  nav: 'Questions',
+  prev: 'Previous question',
+  next: 'Next question',
+  finish: 'See your result',
+  exit: 'Exit',
+  answer: 'Your answer',
+  progress: (title: string) => `${title}, question`,
+  resultHeading: 'Your result',
+  again: 'Take again',
+  more: 'More quizzes',
+}
+
+// Page titles and descriptions for search engines and link previews
+export const SEO = {
+  home: {
+    title: 'Balb · Quizzes about you and your friends',
+    description: 'Balb — fun quizzes about you and your friends: politics, personality, love, tastes and more.',
+  },
+  profile: {
+    title: 'Profile · Balb',
+    description: 'Your Balb profile: username, account and quiz results.',
+    noindex: true,
+  },
+  quiz: {
+    title: 'Quiz · Balb',
+    description: 'Take a quiz on Balb and find out where you stand.',
+  },
+  missing: {
+    title: 'Quiz not found · Balb',
+    description: "This quiz doesn't exist or has been removed.",
+    noindex: true,
+  },
+  test: (title: string, count: number, image?: string) => ({
+    title: `${title} · Balb`,
+    description: `${title} — ${count} quick questions on Balb. Drag the slider, get your result and compare with friends.`,
+    image,
+  }),
+}

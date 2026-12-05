@@ -6,11 +6,19 @@
 }
 
 .label {
+  user-select: none;
   display: grid;
   height: 1.5em;
   color: var(--accent);
   font-size: var(--fs-small);
   font-weight: var(--fw-heading);
+  white-space: nowrap;
+
+  /* старая и новая подпись в одной клетке — плавно сменяют друг друга */
+  & > * {
+    grid-area: 1 / 1;
+    justify-self: center;
+  }
 }
 
 .field {

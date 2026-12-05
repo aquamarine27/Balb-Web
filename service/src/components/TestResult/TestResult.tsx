@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { motion } from 'motion/react'
 
+import { EASE, TEST_TEXTS } from '../../constants'
 import type { ApiTestResult } from '../../types'
 import styles from './TestResult.module.css'
 
@@ -8,8 +9,6 @@ interface Props {
   result: ApiTestResult
   onRestart: () => void
 }
-
-const EASE = [0.22, 1, 0.36, 1] as const
 
 // placeholder: экран результата ещё не задизайнен, пока простые шкалы с процентами
 export default function TestResult({ result, onRestart }: Props) {
@@ -20,7 +19,7 @@ export default function TestResult({ result, onRestart }: Props) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: EASE }}
     >
-      <h1 className={styles.heading}>Your result</h1>
+      <h1 className={styles.heading}>{TEST_TEXTS.resultHeading}</h1>
       <p className={styles.subtitle}>{result.test_title}</p>
 
       <ul className={styles.scales}>
@@ -42,10 +41,10 @@ export default function TestResult({ result, onRestart }: Props) {
 
       <div className={styles.actions}>
         <button type="button" className={styles.secondary} onClick={onRestart}>
-          Take again
+          {TEST_TEXTS.again}
         </button>
         <Link to="/" className={styles.primary}>
-          More quizzes
+          {TEST_TEXTS.more}
         </Link>
       </div>
     </motion.section>

@@ -1,7 +1,7 @@
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { ANSWER_LABELS } from '../../constants'
+import { ANSWER_LABELS, EASE, TEST_TEXTS } from '../../constants'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { buildDots, drawDots, spring, type Dot } from './dotField'
 import styles from './AnswerSlider.module.css'
@@ -17,7 +17,13 @@ const INSET = KNOB / 2 + HALO
 const STEP = 0.1
 const MAX_DPR = 2 
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
-const labelFor = (v: number) => ANSWER_LABELS.find(([max]) => v <= max)?.[1] ?? ''
+const labelIndex = (v: number) => ANSWER_LABELS.findIndex(([max]) => v <= max)
+const LABEL_SHIFT = 14
+const labelMotion = {
+  enter: (dir: number) => ({ opacity: 0, x: dir * LABEL_SHIFT, filter: 'blur(2px)' }),
+  center: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: EASE } },
+  exit: (dir: number) => ({ opacity: 0, x: -dir * LABEL_SHIFT, filter: 'blur(2px)', transition: { duration: 0.35, ease: EASE } }),
+}
 
 
 export default function AnswerSlider({ value, onChange }: Props) {
@@ -131,19 +137,16 @@ export default function AnswerSlider({ value, onChange }: Props) {
     e.preventDefault()
   }
 
-  const label = labelFor(value)
+  const index = labelIndex(value)
+  const label = ANSWER_LABELS[index]?.[1] ?? ''
+  const [shown, setShown] = useState({ index, dir: 1 })
+  if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 })
 
   return (
     <div className={styles.slider}>
       <div className={styles.label} aria-hidden="true">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.span
-            key={label}
-            initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          >
+        <AnimatePresence initial={false} custom={shown.dir}>
+          <motion.span key={label} custom={shown.dir} variants={labelMotion} initial="enter" animate="center" exit="exit">
             {label}
           </motion.span>
         </AnimatePresence>
@@ -164,7 +167,7 @@ export default function AnswerSlider({ value, onChange }: Props) {
           className={styles.knob}
           role="slider"
           tabIndex={0}
-          aria-label="Your answer"
+          aria-label={TEST_TEXTS.answer}
           aria-valuemin={-1}
           aria-valuemax={1}
           aria-valuenow={value}

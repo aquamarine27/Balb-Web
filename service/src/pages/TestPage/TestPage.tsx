@@ -6,12 +6,11 @@ import Loader from '../../components/Loader/Loader'
 import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
-import { LOAD_ERROR, TEST_INTRO } from '../../constants'
+import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
+import { usePageMeta } from '../../hooks/usePageMeta'
 import { useSize } from '../../hooks/useSize'
 import { useTestRun } from '../../hooks/useTestRun'
 import styles from './TestPage.module.css'
-
-const EASE = [0.22, 1, 0.36, 1] as const
 
 export default function TestPage() {
   const { id } = useParams()
@@ -26,14 +25,17 @@ function TestRun({ id }: { id: number }) {
   const navigate = useNavigate()
   const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
+  usePageMeta(
+    run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.quiz,
+  )
 
   if (run.load === 'loading') return <Loader />
   if (run.load === 'missing')
     return (
       <StatusMessage
-        title="This quiz doesn't exist"
-        text="It may have been removed, try another one"
-        action={{ label: 'Back to quizzes', onClick: () => navigate('/') }}
+        title={TEST_TEXTS.missing.title}
+        text={TEST_TEXTS.missing.text}
+        action={{ label: TEST_TEXTS.missing.action, onClick: () => navigate('/') }}
       />
     )
   if (run.load === 'error' || !run.test)
@@ -47,12 +49,10 @@ function TestRun({ id }: { id: number }) {
     )
 
   const { test } = run
-  const title = <title>{`${test.title} · Balb`}</title>
 
   if (run.finish === 'done' && run.result)
     return (
       <div className={styles.page}>
-        {title}
         <TestResult result={run.result} onRestart={run.restart} />
       </div>
     )
@@ -60,19 +60,18 @@ function TestRun({ id }: { id: number }) {
   if (run.finish !== 'idle')
     return (
       <div className={styles.page}>
-        {title}
-        {run.finish === 'sending' && <Loader text="Counting your result" />}
+        {run.finish === 'sending' && <Loader text={TEST_TEXTS.counting} />}
         {run.finish === 'login' && (
           <StatusMessage
-            title="Log in to see your result"
-            text="Your answers are saved, we'll show the result right after"
-            action={{ label: 'Log in', onClick: openLogin }}
+            title={TEST_TEXTS.login.title}
+            text={TEST_TEXTS.login.text}
+            action={{ label: TEST_TEXTS.login.action, onClick: openLogin }}
           />
         )}
         {run.finish === 'error' && (
           <StatusMessage
             tone="error"
-            title="We couldn't count your result"
+            title={TEST_TEXTS.submitError}
             text={LOAD_ERROR.text}
             action={{ label: LOAD_ERROR.action, onClick: run.submit }}
           />
@@ -85,7 +84,6 @@ function TestRun({ id }: { id: number }) {
 
   return (
     <div className={styles.page}>
-      {title}
 
       <motion.div className={styles.questionBox} animate={{ height: questionSize?.height ?? 'auto' }} transition={{ duration: 0.5, ease: EASE }}>
         <div ref={questionRef} className={styles.questionInner}>
@@ -99,7 +97,7 @@ function TestRun({ id }: { id: number }) {
               transition={{ duration: 0.4, ease: EASE }}
               aria-live="polite"
             >
-              <span className={styles.eyebrow}>{run.question ? `Question ${run.step} of ${run.total}` : 'How it works'}</span>
+              <span className={styles.eyebrow}>{run.question ? TEST_TEXTS.step(run.step, run.total) : TEST_TEXTS.intro}</span>
               <h1 className={styles.heading}>{heading}</h1>
               {!run.question && <p className={styles.hint}>{TEST_INTRO.text}</p>}
             </motion.div>
@@ -109,15 +107,15 @@ function TestRun({ id }: { id: number }) {
 
       <AnswerSlider value={run.value} onChange={run.setValue} />
 
-      <nav className={styles.nav} aria-label="Questions">
-        <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label="Previous question">
+      <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
+        <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>
           <span className={styles.chevron} data-dir="prev" />
         </button>
         <button
           type="button"
           className={styles.arrow}
           onClick={run.next}
-          aria-label={isLast ? 'See your result' : 'Next question'}
+          aria-label={isLast ? TEST_TEXTS.finish : TEST_TEXTS.next}
           data-last={isLast}
         >
           <span className={styles.chevron} />
@@ -127,7 +125,7 @@ function TestRun({ id }: { id: number }) {
       <div className={styles.bottom}>
         <Link to="/" className={styles.exit}>
           <span className={styles.chevron} data-dir="prev" aria-hidden="true" />
-          Exit
+          {TEST_TEXTS.exit}
         </Link>
         <TestProgress title={test.title} imageUrl={test.image_url} current={run.step} total={run.total} />
       </div>
