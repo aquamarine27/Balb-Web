@@ -8,6 +8,7 @@ import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
 import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { useSliderDemo } from '../../hooks/useSliderDemo'
 import { useSize } from '../../hooks/useSize'
 import { useTestRun } from '../../hooks/useTestRun'
 import styles from './TestPage.module.css'
@@ -25,6 +26,7 @@ function TestRun({ id }: { id: number }) {
   const navigate = useNavigate()
   const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
+  const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
   usePageMeta(
     run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.quiz,
   )
@@ -105,7 +107,16 @@ function TestRun({ id }: { id: number }) {
         </div>
       </motion.div>
 
-      <AnswerSlider value={run.value} onChange={run.setValue} />
+      {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
+      <AnswerSlider
+        key={run.step === 0 ? 'intro' : 'questions'}
+        demo={demo.active}
+        value={run.value}
+        onChange={(v) => {
+          demo.pause()
+          run.setValue(v)
+        }}
+      />
 
       <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
         <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>

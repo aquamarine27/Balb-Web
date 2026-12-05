@@ -3,12 +3,14 @@ import { AnimatePresence, motion } from 'motion/react'
 
 import { ANSWER_LABELS, EASE, TEST_TEXTS } from '../../constants'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { demoValue } from './demoPath'
 import { buildDots, drawDots, spring, type Dot } from './dotField'
 import styles from './AnswerSlider.module.css'
 
 interface Props {
   value: number
   onChange: (value: number) => void
+  demo?: boolean // ползунок сам показывает варианты, пока его не тронут
 }
 
 const KNOB = 76
@@ -26,12 +28,13 @@ const labelMotion = {
 }
 
 
-export default function AnswerSlider({ value, onChange }: Props) {
+export default function AnswerSlider({ value, onChange, demo = false }: Props) {
   const fieldRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const knobRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const anim = useRef({ pos: value, vel: 0, last: 0, target: value, dragging: false, frame: 0, dots: [] as Dot[], width: 0, height: 0 })
+  const anim = useRef({ pos: value, vel: 0, last: 0, target: value, dragging: false, frame: 0, dots: [] as Dot[], width: 0, height: 0, demo, demoStart: 0, demoFrom: value, demoIndex: labelIndex(value) })
+  const [demoIndex, setDemoIndex] = useState(() => labelIndex(value))
   const kick = useRef<() => void>(() => {})
 
   useEffect(() => {
@@ -56,7 +59,13 @@ export default function AnswerSlider({ value, onChange }: Props) {
     const tick = (now: number) => {
       const f = a.last ? Math.min(3, Math.max(0.25, (now - a.last) / 16.67)) : 1
       a.last = now
-      if (reducedMotion) {
+      if (a.demo) {
+        a.demoStart ||= now
+        a.pos = a.target = demoValue(now - a.demoStart, a.demoFrom)
+        a.vel = 0
+        const i = labelIndex(a.pos)
+        if (i !== a.demoIndex) setDemoIndex((a.demoIndex = i))
+      } else if (reducedMotion) {
         a.pos = a.target
         a.vel = 0
       } else {
@@ -67,7 +76,7 @@ export default function AnswerSlider({ value, onChange }: Props) {
         a.vel = 0
       }
       const dotsMoving = render(f)
-      a.frame = a.pos !== a.target || dotsMoving ? requestAnimationFrame(tick) : 0
+      a.frame = a.demo || a.pos !== a.target || dotsMoving ? requestAnimationFrame(tick) : 0
       if (!a.frame) a.last = 0
     }
     kick.current = () => {
@@ -106,9 +115,13 @@ export default function AnswerSlider({ value, onChange }: Props) {
   }, [reducedMotion])
 
   useEffect(() => {
-    anim.current.target = value
+    const a = anim.current
+    a.demo = demo
+    a.demoStart = 0
+    a.demoFrom = a.pos
+    if (!demo) a.target = value
     kick.current()
-  }, [value])
+  }, [demo, value])
 
   const valueAt = (clientX: number) => {
     const rect = fieldRef.current!.getBoundingClientRect()
@@ -130,14 +143,16 @@ export default function AnswerSlider({ value, onChange }: Props) {
 
   const onKeyDown = (e: KeyboardEvent) => {
     const keys: Record<string, number> = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP }
-    if (e.key in keys) onChange(Math.round(clamp(value + keys[e.key]) * 100) / 100)
+    // в демо шагаем от того места, где ползунок сейчас
+    const from = demo ? anim.current.pos : value
+    if (e.key in keys) onChange(Math.round(clamp(from + keys[e.key]) * 100) / 100)
     else if (e.key === 'Home') onChange(-1)
     else if (e.key === 'End') onChange(1)
     else return
     e.preventDefault()
   }
 
-  const index = labelIndex(value)
+  const index = demo ? demoIndex : labelIndex(value)
   const label = ANSWER_LABELS[index]?.[1] ?? ''
   const [shown, setShown] = useState({ index, dir: 1 })
   if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 })

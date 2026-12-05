@@ -93,15 +93,15 @@ export const LOAD_ERROR = {
 // Intro screen before the first question
 export const TEST_INTRO = {
   title: 'Drag the circle to answer.',
-  text: 'Totally agree? Kinda? Honestly not sure? Put it anywhere — every spot is a real answer.',
+  text: 'Totally agree? Mostly? Honestly not sure? Put it anywhere — every spot is a real answer.',
 }
 
 // Slider label by answer value, from -1 to 1
 export const ANSWER_LABELS: [max: number, label: string][] = [
   [-0.6, 'Disagree'],
-  [-0.2, 'Kinda disagree'],
+  [-0.2, 'Mostly disagree'],
   [0.2, 'Not sure'],
-  [0.6, 'Kinda agree'],
+  [0.6, 'Mostly agree'],
   [1, 'Agree'],
 ]
 
@@ -163,4 +163,14 @@ export const SEO = {
     description: `${title} — ${count} quick questions on Balb. Drag the slider, get your result and compare with friends.`,
     image,
   }),
+}
+
+// Intro demo: the knob glides through answers in an endless loop until the user touches it
+export const SLIDER_DEMO = {
+  stops: [0.45, 1, 0, -0.45, -1, 0],
+  delay: 700, // ms before the first move
+  hold: 900, // ms on each stop
+  moveBase: 450, // ms for any move
+  movePerUnit: 450, // extra ms per unit of distance
+  restartAfter: 6000, // ms of no touching before the demo starts over
 }
