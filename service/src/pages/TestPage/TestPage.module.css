@@ -219,7 +219,7 @@
     align-content: stretch;
     gap: 1rem;
     min-height: calc(100svh - var(--navbar-h));
-    padding-top: 5.25rem;
+    padding-top: 5.625rem;
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
@@ -240,7 +240,7 @@
   }
 
   .bottom {
-    top: calc(var(--navbar-h) + 1.5rem);
+    top: calc(var(--navbar-h) + 1.875rem);
     bottom: auto;
     align-items: flex-start;
   }
