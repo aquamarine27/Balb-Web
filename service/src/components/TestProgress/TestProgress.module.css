@@ -44,7 +44,7 @@
   width: 3.5rem;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-sm);
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 40%, #000));
 
   & img {
@@ -62,7 +62,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--text-h);
-  font-size: 0.9375rem;
+  font-size: var(--fs-small);
   font-weight: var(--fw-heading);
   line-height: 1.25;
 }

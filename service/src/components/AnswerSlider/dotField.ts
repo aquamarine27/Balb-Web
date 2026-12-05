@@ -23,7 +23,6 @@ const STIFF = 0.065 // жёсткость пружины
 const DAMP = 0.8 // затухание: меньше — сильнее перелёт
 const HUG = 0.5 // у краёв линии сходятся к кругу, доля от возможного
 
-
 export function buildDots(width: number, height: number): Dot[] {
   const dots: Dot[] = []
   const inner = width - R * 2
@@ -42,12 +41,12 @@ export function buildDots(width: number, height: number): Dot[] {
   return dots
 }
 
-
 export function spring(value: number, velocity: number, target: number, stiff: number, damp: number, f: number) {
   const v = (velocity + (target - value) * stiff * f) * damp ** f
   return [value + v * f, v] as const
 }
 
+const TAU = Math.PI * 2
 
 export function drawDots(
   ctx: CanvasRenderingContext2D,
@@ -63,7 +62,10 @@ export function drawDots(
   let moving = false
   const reach = radius * 1.7
   const need = radius + MARGIN
+  const lit: Dot[] = []
 
+  ctx.fillStyle = color
+  ctx.beginPath()
   for (const dot of dots) {
     const dx = knobX - dot.x
     const pull = Math.exp(-((dx / reach) ** 2))
@@ -78,7 +80,18 @@ export function drawDots(
       moving = true
     }
 
-    const glow = Math.max(0, dot.p)
+    if (dot.p > 0.02) lit.push(dot)
+    else {
+      const x = dot.x + dot.ox
+      const y = dot.y + dot.oy
+      ctx.moveTo(x + R, y)
+      ctx.arc(x, y, R, 0, TAU)
+    }
+  }
+  ctx.fill()
+
+  for (const dot of lit) {
+    const glow = dot.p
     const x = dot.x + dot.ox
     const y = dot.y + dot.oy
     const r = R + glow * 1.6
@@ -87,21 +100,19 @@ export function drawDots(
       ctx.globalAlpha = glow * 0.22
       ctx.fillStyle = accent
       ctx.beginPath()
-      ctx.arc(x, y, r + 3.5 * glow, 0, Math.PI * 2)
+      ctx.arc(x, y, r + 3.5 * glow, 0, TAU)
       ctx.fill()
     }
 
     ctx.globalAlpha = 1
     ctx.fillStyle = color
     ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.arc(x, y, r, 0, TAU)
     ctx.fill()
 
-    if (glow > 0.02) {
-      ctx.globalAlpha = Math.min(1, glow * 1.15)
-      ctx.fillStyle = accent
-      ctx.fill()
-    }
+    ctx.globalAlpha = Math.min(1, glow * 1.15)
+    ctx.fillStyle = accent
+    ctx.fill()
   }
   ctx.globalAlpha = 1
   return moving

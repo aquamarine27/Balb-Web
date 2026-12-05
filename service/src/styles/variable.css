@@ -60,6 +60,10 @@
 
   --lh-text: 1.5;
   --lh-heading: 1.2;
+
+  /* Анимации */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1); /* мягкое торможение: появления, ползунок */
+  --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1); /* короче: наведения, нажатия кнопок */
 }
 
 @media (max-width: 640px) {

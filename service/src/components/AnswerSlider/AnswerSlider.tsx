@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { ANSWER_LABELS } from '../../constants'
@@ -14,7 +14,8 @@ interface Props {
 const KNOB = 76
 const HALO = 6 
 const INSET = KNOB / 2 + HALO
-const STEP = 0.1 
+const STEP = 0.1
+const MAX_DPR = 2 
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
 const labelFor = (v: number) => ANSWER_LABELS.find(([max]) => v <= max)?.[1] ?? ''
 
@@ -34,12 +35,16 @@ export default function AnswerSlider({ value, onChange }: Props) {
     const ctx = canvas?.getContext('2d')
     if (!field || !canvas || !knob || !ctx) return
     const a = anim.current
+    let colors = { dot: '', accent: '' }
+    const readColors = () => {
+      const style = getComputedStyle(field)
+      colors = { dot: style.color, accent: style.caretColor }
+    }
 
     const render = (f = 1) => {
       const x = INSET + ((clamp(a.pos) + 1) / 2) * (a.width - INSET * 2)
       knob.style.transform = `translate(${x - KNOB / 2}px, -50%)`
-      const style = getComputedStyle(field)
-      return drawDots(ctx, a.dots, x, a.height / 2, KNOB / 2 + HALO, style.color, style.caretColor, f)
+      return drawDots(ctx, a.dots, x, a.height / 2, KNOB / 2 + HALO, colors.dot, colors.accent, f)
     }
 
     const tick = (now: number) => {
@@ -56,7 +61,7 @@ export default function AnswerSlider({ value, onChange }: Props) {
         a.vel = 0
       }
       const dotsMoving = render(f)
-      a.frame = a.pos !== a.target || a.dragging || dotsMoving ? requestAnimationFrame(tick) : 0
+      a.frame = a.pos !== a.target || dotsMoving ? requestAnimationFrame(tick) : 0
       if (!a.frame) a.last = 0
     }
     kick.current = () => {
@@ -64,23 +69,31 @@ export default function AnswerSlider({ value, onChange }: Props) {
     }
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1
+      const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1)
       a.width = field.clientWidth
       a.height = field.clientHeight
       canvas.width = a.width * dpr
       canvas.height = a.height * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       a.dots = buildDots(a.width, a.height)
+      readColors()
       kick.current()
     }
 
     const observer = new ResizeObserver(resize)
     observer.observe(field)
-    const theme = new MutationObserver(() => kick.current())
+    const onTheme = () => {
+      readColors()
+      kick.current()
+    }
+    const theme = new MutationObserver(onTheme)
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    system.addEventListener('change', onTheme)
     return () => {
       observer.disconnect()
       theme.disconnect()
+      system.removeEventListener('change', onTheme)
       cancelAnimationFrame(a.frame)
       a.frame = 0
     }
@@ -139,6 +152,7 @@ export default function AnswerSlider({ value, onChange }: Props) {
       <div
         ref={fieldRef}
         className={styles.field}
+        style={{ '--knob': `${KNOB}px` } as CSSProperties}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
