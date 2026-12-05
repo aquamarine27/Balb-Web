@@ -94,13 +94,13 @@ export function drawDots(
     const glow = dot.p
     const x = dot.x + dot.ox
     const y = dot.y + dot.oy
-    const r = R + glow * 1.6
+    const r = R + glow * 0.7
 
     if (glow > 0.05) {
-      ctx.globalAlpha = glow * 0.22
+      ctx.globalAlpha = glow * 0.1
       ctx.fillStyle = accent
       ctx.beginPath()
-      ctx.arc(x, y, r + 3.5 * glow, 0, TAU)
+      ctx.arc(x, y, r + 1.6 * glow, 0, TAU)
       ctx.fill()
     }
 
@@ -110,7 +110,7 @@ export function drawDots(
     ctx.arc(x, y, r, 0, TAU)
     ctx.fill()
 
-    ctx.globalAlpha = Math.min(1, glow * 1.15)
+    ctx.globalAlpha = glow * 0.5
     ctx.fillStyle = accent
     ctx.fill()
   }

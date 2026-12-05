@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 
-import { EASE, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
+import { EASE, PHONE_QUERY, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSize } from '../../hooks/useSize'
 import styles from './TestProgress.module.css'
 
@@ -25,7 +26,8 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
   const [openAt, setOpenAt] = useState<number | null>(null)
   const open = openAt === current
   const setOpen = (value: boolean) => setOpenAt(value ? current : null)
-  const compact = current >= PROGRESS_COLLAPSE_AFTER && !open
+  const phone = useMediaQuery(PHONE_QUERY)
+  const compact = (phone || current >= PROGRESS_COLLAPSE_AFTER) && !open
 
   const [fullRef, full] = useSize<HTMLDivElement>()
   const [miniRef, mini] = useSize<HTMLSpanElement>()

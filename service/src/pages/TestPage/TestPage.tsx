@@ -99,7 +99,7 @@ function TestRun({ id }: { id: number }) {
               transition={{ duration: 0.4, ease: EASE }}
               aria-live="polite"
             >
-              <span className={styles.eyebrow}>{run.question ? TEST_TEXTS.step(run.step, run.total) : TEST_TEXTS.intro}</span>
+              {!run.question && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
               <h1 className={styles.heading}>{heading}</h1>
               {!run.question && <p className={styles.hint}>{TEST_INTRO.text}</p>}
             </motion.div>
@@ -107,16 +107,18 @@ function TestRun({ id }: { id: number }) {
         </div>
       </motion.div>
 
-      {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
-      <AnswerSlider
-        key={run.step === 0 ? 'intro' : 'questions'}
-        demo={demo.active}
-        value={run.value}
-        onChange={(v) => {
-          demo.pause()
-          run.setValue(v)
-        }}
-      />
+      <div className={styles.answer}>
+        {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
+        <AnswerSlider
+          key={run.step === 0 ? 'intro' : 'questions'}
+          demo={demo.active}
+          value={run.value}
+          onChange={(v) => {
+            demo.pause()
+            run.setValue(v)
+          }}
+        />
+      </div>
 
       <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
         <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>

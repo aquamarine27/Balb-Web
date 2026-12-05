@@ -108,6 +108,9 @@ export const ANSWER_LABELS: [max: number, label: string][] = [
 // Question number from which the progress card shrinks to numbers
 export const PROGRESS_COLLAPSE_AFTER = 3
 
+// Media query for phones
+export const PHONE_QUERY = '(max-width: 640px)'
+
 // Profile errors
 export const PROFILE_ERRORS: Record<string, string> = {
   username_taken: 'This username is already taken',
@@ -125,7 +128,6 @@ export const TEST_TEXTS = {
   submitError: "We couldn't count your result",
   counting: 'Counting your result',
   intro: 'How it works',
-  step: (step: number, total: number) => `Question ${step} of ${total}`,
   nav: 'Questions',
   prev: 'Previous question',
   next: 'Next question',
