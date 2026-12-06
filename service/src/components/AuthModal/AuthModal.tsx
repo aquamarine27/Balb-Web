@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 
@@ -45,11 +45,14 @@ export default function AuthModal({ open, onClose, initialMode = 'login', onMode
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const autoLinks = open && isTouch && !reducedMotion
 
-  useEffect(() => {
+  const reportMode = useEffectEvent(() => {
     if (open) onModeChange?.(mode)
+  })
+  useEffect(() => {
+    reportMode()
   }, [mode])
 
-  useEffect(() => {
+  const syncDialog = useEffectEvent(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
@@ -58,6 +61,9 @@ export default function AuthModal({ open, onClose, initialMode = 'login', onMode
       dialog.showModal()
     }
     if (!open && dialog.open) dialog.close()
+  })
+  useEffect(() => {
+    syncDialog()
   }, [open])
 
   useEffect(() => {

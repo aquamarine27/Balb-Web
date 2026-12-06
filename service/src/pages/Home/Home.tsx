@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { CATEGORIES, LOAD_ERROR, SEO, SKELETON_COUNT } from '../../constants'
@@ -22,7 +22,8 @@ export default function Home() {
   const wrapRef = useRef<HTMLDivElement>(null)
   usePageMeta(SEO.home)
 
-  useEffect(() => {
+  // ссылка «#categories»: прокрутить к фильтрам и подсветить их волной
+  const scrollToCategories = useEffectEvent(() => {
     const el = filtersRef.current
     if (location.hash !== '#categories' || !loaded || !el) return
     scrollToElement(el, () => {
@@ -32,6 +33,9 @@ export default function Home() {
       el.classList.add(styles.wave)
       navigate('/', { replace: true, preventScrollReset: true })
     }, 4)
+  })
+  useEffect(() => {
+    scrollToCategories()
   }, [location.key, loaded])
   const gridRef = useRef<HTMLDivElement>(null)
 

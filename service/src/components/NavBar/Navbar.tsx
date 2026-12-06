@@ -1,13 +1,17 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
 import { useTheme } from '../../hooks/useTheme'
-import AuthModal from '../AuthModal/AuthModal'
 import { isAuthMode } from '../../constants'
-import SearchModal from '../SearchModal/SearchModal'
+import { lazyWithPreload } from '../../utils/lazyWithPreload'
 import styles from './Navbar.module.css'
+
+
+const SearchModal = lazyWithPreload(() => import('../SearchModal/SearchModal'))
+const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
+const intent = (preload: () => unknown) => ({ onPointerEnter: preload, onFocus: preload, onTouchStart: preload })
 
 const SHRINK_DISTANCE = 160
 
@@ -31,6 +35,11 @@ export default function NavBar() {
   const authParam = params.get('auth')
   const authMode = isAuthMode(authParam) ? authParam : null
   const searchOpen = params.has('search')
+
+  const [mounted, setMounted] = useState({ search: searchOpen, auth: authMode !== null })
+  if ((searchOpen && !mounted.search) || (authMode && !mounted.auth)) {
+    setMounted({ search: mounted.search || searchOpen, auth: mounted.auth || authMode !== null })
+  }
 
   const updateParams = (change: (p: URLSearchParams) => void, push = false) =>
     setParams(
@@ -92,6 +101,7 @@ export default function NavBar() {
           className={`${styles.iconButton} ${styles.search}`}
           aria-label="Search"
           onClick={() => setSearchOpen(true)}
+          {...intent(SearchModal.preload)}
         >
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
@@ -117,24 +127,32 @@ export default function NavBar() {
             {user.username.charAt(0).toUpperCase()}
           </Link>
         ) : (
-          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} data-adaptive>
+          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...intent(AuthModal.preload)} data-adaptive>
             Login
           </button>
         )}
       </div>
 
-      <SearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        initialQuery={params.get('search') ?? ''}
-        onQueryChange={(q) => updateParams((p) => p.set('search', q))}
-      />
-      <AuthModal
-        open={authMode !== null}
-        onClose={() => setAuthOpen(false)}
-        initialMode={authMode ?? 'login'}
-        onModeChange={(m) => updateParams((p) => p.set('auth', m))}
-      />
+      {mounted.search && (
+        <Suspense>
+          <SearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            initialQuery={params.get('search') ?? ''}
+            onQueryChange={(q) => updateParams((p) => p.set('search', q))}
+          />
+        </Suspense>
+      )}
+      {mounted.auth && (
+        <Suspense>
+          <AuthModal
+            open={authMode !== null}
+            onClose={() => setAuthOpen(false)}
+            initialMode={authMode ?? 'login'}
+            onModeChange={(m) => updateParams((p) => p.set('auth', m))}
+          />
+        </Suspense>
+      )}
     </header>
   )
 }

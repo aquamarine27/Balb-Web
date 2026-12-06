@@ -31,9 +31,19 @@ export const CODE_LENGTH = 6
 // localStorage keys
 export const STORAGE_KEYS = {
   theme: 'theme',
-  accessToken: 'access_token',
-  refreshToken: 'refresh_token',
+  session: 'has_session',
 } as const
+
+// Old token keys, wiped once from users who signed in before the cookie switch
+export const LEGACY_TOKEN_KEYS = ['access_token', 'refresh_token']
+
+// Session sync between tabs and timing of the silent refresh
+export const AUTH_SESSION = {
+  channel: 'balb-auth', // BroadcastChannel 
+  lock: 'balb-auth-refresh', // Web Lock name 
+  refreshAhead: 60_000, // ms before access-token expiry to refresh it
+  minDelay: 5_000, // ms, shortest gap between refreshes
+}
 
 // Auth modal screens
 export const AUTH_MODES = ['login', 'register', 'forgot'] as const

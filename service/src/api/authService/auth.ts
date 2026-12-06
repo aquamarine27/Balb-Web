@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios'
 
 import api from '../axiosInstance'
 import { AUTH } from '../endpoints'
-import { tokens } from './tokens'
+import { endSession, refreshSession, startSession } from './session'
 import type { ApiUser, TokenResponse, User } from '../../types'
 
 function toUser(raw: ApiUser): User {
@@ -15,8 +15,18 @@ function toUser(raw: ApiUser): User {
 }
 
 function saveSession(data: TokenResponse) {
-  tokens.set(data.access_token, data.refresh_token)
+  startSession(data)
   return toUser(data.user)
+}
+
+// после перезагрузки: cookie уходит сама, сервер отдаёт новый access-токен и пользователя
+export async function restoreSession() {
+  try {
+    return toUser((await refreshSession()).user)
+  } catch (error) {
+    if (isAxiosError(error) && error.response) endSession(false)
+    return null
+  }
 }
 
 // - registration flow
@@ -58,10 +68,10 @@ export async function updateProfile(changes: { username?: string }) {
   return toUser(data)
 }
 
+// сервер отзывает токен из cookie и стирает её
 export async function logout() {
-  const refresh = tokens.refresh
-  tokens.clear()
-  if (refresh) await api.post(AUTH.logout, { refresh_token: refresh }).catch(() => {})
+  endSession()
+  await api.post(AUTH.logout).catch(() => {})
 }
 
 // - forgot password flow (placeholder for future implementation)
