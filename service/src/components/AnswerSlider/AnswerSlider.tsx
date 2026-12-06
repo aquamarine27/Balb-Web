@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { ANSWER_LABELS, EASE, TEST_TEXTS } from '../../constants'
@@ -37,7 +37,7 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
   const [demoIndex, setDemoIndex] = useState(() => labelIndex(value))
   const kick = useRef<() => void>(() => {})
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const field = fieldRef.current
     const canvas = canvasRef.current
     const knob = knobRef.current
@@ -92,9 +92,11 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       a.dots = buildDots(a.width, a.height)
       readColors()
+      render()
       kick.current()
     }
 
+    resize()
     const observer = new ResizeObserver(resize)
     observer.observe(field)
     const onTheme = () => {
