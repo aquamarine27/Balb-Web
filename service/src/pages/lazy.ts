@@ -4,3 +4,4 @@ import { lazyWithPreload } from '../utils/lazyWithPreload'
 export const Profile = lazyWithPreload(() => import('./Profile/Profile'))
 export const TestPage = lazyWithPreload(() => import('./TestPage/TestPage'))
 export const NotFound = lazyWithPreload(() => import('./NotFound/NotFound'))
+export const Terms = lazyWithPreload(() => import('./Terms/Terms'))

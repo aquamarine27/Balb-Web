@@ -32,6 +32,7 @@ export const CODE_LENGTH = 6
 export const STORAGE_KEYS = {
   theme: 'theme',
   session: 'has_session',
+  cookieConsent: 'cookie_consent',
 } as const
 
 // Old token keys, wiped once from users who signed in before the cookie switch
@@ -174,6 +175,10 @@ export const SEO = {
     description: "This page doesn't exist. Find a quiz about you and your friends on Balb.",
     noindex: true,
   },
+  terms: {
+    title: 'Terms of Service & Privacy Policy · Balb',
+    description: 'Balb terms of service, privacy policy and cookie policy: rules of use, what data we collect, how we protect it and your rights.',
+  },
   test: (title: string, count: number, image?: string) => ({
     title: `${title} · Balb`,
     description: `${title} — ${count} quick questions on Balb. Drag the slider, get your result and compare with friends.`,
@@ -197,4 +202,35 @@ export const NOT_FOUND = {
   text: 'The link may be broken or the page was removed. Try a quiz instead.',
   home: 'Back to quizzes',
   search: 'Search quizzes',
+}
+
+// Terms page texts
+export const TERMS_TEXTS = {
+  eyebrow: 'Legal',
+  title: 'Terms of Service & Privacy Policy',
+  updated: 'Last updated',
+  contents: 'Contents',
+  email: 'Email',
+  phone: 'Phone',
+  hours: 'Support hours',
+  reply: 'Response time',
+}
+
+// Cookie notice texts; "link" leads to the cookies section of /terms
+export const COOKIE_NOTICE = {
+  label: 'Cookie notice',
+  before: 'We use ',
+  link: 'cookies',
+  after: ' to keep you signed in and remember your settings. By continuing to use Balb, you agree to our use of cookies.',
+  accept: 'Accept',
+  delay: 1200, 
+}
+
+// Support contacts, shown in the Contacts section of /terms
+export const CONTACTS = {
+  email: 'arturtk000@gmail.com',
+  phone: '+79016825339',
+  phoneLabel: '+7 901 682-53-39',
+  hours: 'Mon–Fri, 10:00–19:00 (Moscow time)',
+  reply: 'Within 2 business days',
 }

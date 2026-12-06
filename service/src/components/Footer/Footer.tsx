@@ -2,16 +2,18 @@ import type { MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useLogoClick, useScrollToTop } from '../../hooks/useLogoClick'
+import { Terms } from '../../pages/lazy'
+import { onIntent } from '../../utils/lazyWithPreload'
 import styles from './Footer.module.css'
 
 const NAV = [
   { title: 'Explore', links: [{ label: 'All quizzes', to: '?search=' }, { label: 'Categories', to: '/#categories' }] },
-  { title: 'Company', links: [{ label: 'About', to: '/' }, { label: 'Contact', to: '/' }] },
+  { title: 'Company', links: [{ label: 'About', to: '/' }, { label: 'Contact', to: '/terms#contact' }] },
 ]
 
 const LEGAL = [
-  { label: 'Privacy', to: '/' },
-  { label: 'Terms', to: '/' },
+  { label: 'Privacy', to: '/terms#privacy' },
+  { label: 'Terms', to: '/terms' },
 ]
 
 export default function Footer() {
@@ -51,6 +53,7 @@ export default function Footer() {
                     <Link
                       to={link.to}
                       className={styles.link}
+                      {...(link.to.startsWith('/terms') ? onIntent(Terms.preload) : {})}
                       onClick={
                         link.to.startsWith('?search') ? openSearch : link.to === '/#categories' ? openCategories : undefined
                       }
@@ -69,7 +72,7 @@ export default function Footer() {
         <p>© {year} – {year + 1} Balb. All rights reserved.</p>
         <div className={styles.legal}>
           {LEGAL.map((link) => (
-            <Link key={link.label} to={link.to} className={styles.link}>
+            <Link key={link.label} to={link.to} className={styles.link} {...onIntent(Terms.preload)}>
               {link.label}
             </Link>
           ))}

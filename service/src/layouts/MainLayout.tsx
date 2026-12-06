@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useLenis } from 'lenis/react'
 
+import CookieNotice from '../components/CookieNotice/CookieNotice'
 import Footer from '../components/Footer/Footer'
 import NavBar from '../components/NavBar/Navbar'
 import type { ShowFooter } from '../hooks/useShowFooter'
@@ -28,6 +29,7 @@ export default function MainLayout({ footer = true }: { footer?: boolean }) {
           <Footer />
         </div>
       )}
+      <CookieNotice />
     </div>
   )
 }
