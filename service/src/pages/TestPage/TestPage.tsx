@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import AnswerSlider from '../../components/AnswerSlider/AnswerSlider'
 import Loader from '../../components/Loader/Loader'
+import NotFound from '../NotFound/NotFound'
 import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
@@ -16,14 +17,13 @@ import styles from './TestPage.module.css'
 export default function TestPage() {
   const { id } = useParams()
   const testId = Number(id)
-  if (!Number.isSafeInteger(testId) || testId <= 0) return <Navigate to="/" replace />
+  if (!Number.isSafeInteger(testId) || testId <= 0) return <NotFound meta={SEO.missing} />
   return <TestRun key={testId} id={testId} />
 }
 
 function TestRun({ id }: { id: number }) {
   const run = useTestRun(id)
   const [, setParams] = useSearchParams()
-  const navigate = useNavigate()
   const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
   const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
@@ -32,14 +32,7 @@ function TestRun({ id }: { id: number }) {
   )
 
   if (run.load === 'loading') return <Loader />
-  if (run.load === 'missing')
-    return (
-      <StatusMessage
-        title={TEST_TEXTS.missing.title}
-        text={TEST_TEXTS.missing.text}
-        action={{ label: TEST_TEXTS.missing.action, onClick: () => navigate('/') }}
-      />
-    )
+  if (run.load === 'missing') return <NotFound meta={null} />
   if (run.load === 'error' || !run.test)
     return (
       <StatusMessage

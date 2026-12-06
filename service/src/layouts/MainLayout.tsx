@@ -1,14 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { useLenis } from 'lenis/react'
 
 import Footer from '../components/Footer/Footer'
 import NavBar from '../components/NavBar/Navbar'
+import type { ShowFooter } from '../hooks/useShowFooter'
 import styles from './MainLayout.module.css'
 
 export default function MainLayout({ footer = true }: { footer?: boolean }) {
   const { pathname } = useLocation()
   const lenis = useLenis()
+  const [forced, setForced] = useState(false)
   
   useEffect(() => {
     if (lenis) lenis.scrollTo(0, { immediate: true })
@@ -19,9 +21,9 @@ export default function MainLayout({ footer = true }: { footer?: boolean }) {
     <div className={styles.layout}>
       <NavBar />
       <main className={styles.main}>
-        <Outlet />
+        <Outlet context={setForced satisfies ShowFooter} />
       </main>
-      {footer && (
+      {(footer || forced) && (
         <div className={styles.footer}>
           <Footer />
         </div>

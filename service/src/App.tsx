@@ -1,15 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router'
+import { Suspense } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router'
 import { ReactLenis } from 'lenis/react'
 
 import AuthProvider from './context/AuthProvider'
 import MainLayout from './layouts/MainLayout'
 import RequireAuth from './layouts/RequireAuth'
 import Home from './pages/Home/Home'
-
-
-const Profile = lazy(() => import('./pages/Profile/Profile'))
-const TestPage = lazy(() => import('./pages/TestPage/TestPage'))
+import { NotFound, Profile, TestPage } from './pages/lazy'
 
 // для тач устройств
 const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -26,7 +23,8 @@ function App() {
               <Route element={<RequireAuth />}>
                 <Route path="profile" element={<Profile />} />
               </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="404" element={<NotFound />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
             <Route element={<MainLayout footer={false} />}>
               <Route path="tests/:id" element={<TestPage />} />

@@ -5,13 +5,13 @@ import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
 import { useTheme } from '../../hooks/useTheme'
 import { isAuthMode } from '../../constants'
-import { lazyWithPreload } from '../../utils/lazyWithPreload'
+import { Profile } from '../../pages/lazy'
+import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
 import styles from './Navbar.module.css'
 
 
 const SearchModal = lazyWithPreload(() => import('../SearchModal/SearchModal'))
 const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
-const intent = (preload: () => unknown) => ({ onPointerEnter: preload, onFocus: preload, onTouchStart: preload })
 
 const SHRINK_DISTANCE = 160
 
@@ -101,7 +101,7 @@ export default function NavBar() {
           className={`${styles.iconButton} ${styles.search}`}
           aria-label="Search"
           onClick={() => setSearchOpen(true)}
-          {...intent(SearchModal.preload)}
+          {...onIntent(SearchModal.preload)}
         >
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
@@ -123,11 +123,11 @@ export default function NavBar() {
         </button>
 
         {user ? (
-          <Link to="/profile" className={styles.avatar} aria-label="Profile">
+          <Link to="/profile" className={styles.avatar} aria-label="Profile" {...onIntent(Profile.preload)}>
             {user.username.charAt(0).toUpperCase()}
           </Link>
         ) : (
-          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...intent(AuthModal.preload)} data-adaptive>
+          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>
             Login
           </button>
         )}

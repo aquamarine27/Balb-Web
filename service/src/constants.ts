@@ -133,7 +133,6 @@ export const EASE = [0.22, 1, 0.36, 1] as const
 
 // Test page messages and labels
 export const TEST_TEXTS = {
-  missing: { title: "This quiz doesn't exist", text: 'It may have been removed, try another one', action: 'Back to quizzes' },
   login: { title: 'Log in to see your result', text: "Your answers are saved, we'll show the result right after", action: 'Log in' },
   submitError: "We couldn't count your result",
   counting: 'Counting your result',
@@ -170,6 +169,11 @@ export const SEO = {
     description: "This quiz doesn't exist or has been removed.",
     noindex: true,
   },
+  notFound: {
+    title: 'Page not found · Balb',
+    description: "This page doesn't exist. Find a quiz about you and your friends on Balb.",
+    noindex: true,
+  },
   test: (title: string, count: number, image?: string) => ({
     title: `${title} · Balb`,
     description: `${title} — ${count} quick questions on Balb. Drag the slider, get your result and compare with friends.`,
@@ -185,4 +189,12 @@ export const SLIDER_DEMO = {
   moveBase: 450, // ms for any move
   movePerUnit: 450, // extra ms per unit of distance
   restartAfter: 6000, // ms of no touching before the demo starts over
+}
+
+// 404 page texts
+export const NOT_FOUND = {
+  title: "This page doesn't exist",
+  text: 'The link may be broken or the page was removed. Try a quiz instead.',
+  home: 'Back to quizzes',
+  search: 'Search quizzes',
 }

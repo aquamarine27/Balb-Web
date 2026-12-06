@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Link } from 'react-router'
+import { TestPage } from '../../pages/lazy'
 import type { Quiz } from '../../types'
+import { onIntent } from '../../utils/lazyWithPreload'
 import styles from './Hero.module.css'
 
 const AUTOPLAY = 6000
@@ -101,6 +103,7 @@ export default function Hero({ quizzes }: Props) {
                 src={quiz.imageUrl}
                 alt=""
                 draggable={false}
+                {...onIntent(TestPage.preload)}
                 initial={{ scale: 1.15 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 2.4, ease: EASE }}

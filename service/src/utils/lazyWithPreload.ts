@@ -6,3 +6,6 @@ export function lazyWithPreload<T extends ComponentType<any>>(load: () => Promis
   const preload = () => (pending ??= load())
   return Object.assign(lazy(preload), { preload })
 }
+
+// обработчики «человек собирается нажать»: код подтягивается до клика
+export const onIntent = (preload: () => unknown) => ({ onPointerEnter: preload, onFocus: preload, onTouchStart: preload })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 
 import { EASE, PHONE_QUERY, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
@@ -34,12 +34,22 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
   const box = compact ? mini : full
   const size = box && { width: box.width + BORDER, height: box.height + BORDER }
 
+
+  const [live, setLive] = useState(false)
+  const measured = box !== null
+  useEffect(() => {
+    if (!measured || live) return
+    const frame = requestAnimationFrame(() => setLive(true))
+    return () => cancelAnimationFrame(frame)
+  }, [measured, live])
+
   return (
     <motion.div
       className={styles.progress}
       initial={false}
       animate={size ? { ...size, borderRadius: compact ? size.height / 2 : RADIUS } : { borderRadius: RADIUS }}
-      transition={RESIZE}
+      transition={live ? RESIZE : { duration: 0 }}
+      style={{ visibility: live ? undefined : 'hidden' }}
       role="progressbar"
       aria-label={TEST_TEXTS.progress(title)}
       aria-valuemin={0}
