@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { motion } from 'motion/react'
 import { Link, useLocation } from 'react-router'
 import { useLenis } from 'lenis/react'
 
-import { CONTACTS, EASE, SEO, TERMS_TEXTS } from '../../constants'
+import { CONTACTS, EASE, SEO, TERMS_ARRIVE, TERMS_TEXTS } from '../../constants'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { TERMS_INTRO, TERMS_SECTIONS, TERMS_UPDATED, type Block } from './termsContent'
@@ -47,17 +47,28 @@ export default function Terms() {
   const location = useLocation()
   const scrollToElement = useScrollToElement()
   const lenis = useLenis()
+  const arrivalKey = useRef(location.key)
 
   // ссылки вида /terms#cookies: доезжаем до раздела после того, как лейаут сбросит скролл
-  const scrollToHash = useEffectEvent(() => {
+  const scrollToHash = useEffectEvent((arrive = false) => {
     const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)))
     if (!el) return
     lenis?.resize() // страница только что сменилась, lenis ещё помнит высоту прошлой
-    scrollToElement(el)
+    scrollToElement(el, undefined, 1, arrive ? TERMS_ARRIVE : undefined)
   })
   useEffect(() => {
-    const frame = requestAnimationFrame(scrollToHash)
-    return () => cancelAnimationFrame(frame)
+    if (location.key !== arrivalKey.current) {
+      const frame = requestAnimationFrame(() => scrollToHash())
+      return () => cancelAnimationFrame(frame)
+    }
+    const id = setTimeout(() => scrollToHash(true), TERMS_ARRIVE.delay)
+    const cancel = () => clearTimeout(id)
+    const events = ['wheel', 'touchstart', 'keydown'] as const
+    events.forEach((e) => window.addEventListener(e, cancel, { once: true, passive: true }))
+    return () => {
+      cancel()
+      events.forEach((e) => window.removeEventListener(e, cancel))
+    }
   }, [location.key])
 
   return (

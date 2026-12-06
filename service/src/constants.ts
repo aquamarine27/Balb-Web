@@ -234,3 +234,10 @@ export const CONTACTS = {
   hours: 'Mon–Fri, 10:00–19:00 (Moscow time)',
   reply: 'Within 2 business days',
 }
+
+// for the Terms page 
+export const TERMS_ARRIVE = {
+  delay: 1000, // ms at the top before scrolling
+  duration: 2.6, // s of the glide 
+  easing: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+}
