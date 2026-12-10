@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { LOAD_ERROR, SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
@@ -24,7 +24,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   const { quizzes: results, status, failed, retry } = useQuizzes(query, 30, { enabled: open, delay: SEARCH_DELAY })
 
   
-  useEffect(() => {
+  const syncDialog = useEffectEvent(() => {
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
@@ -34,7 +34,10 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
     }
     if (!open && dialog.open) {
       dialog.close()
-    } 
+    }
+  })
+  useEffect(() => {
+    syncDialog()
   }, [open])
 
 

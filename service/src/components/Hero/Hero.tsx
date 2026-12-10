@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Link } from 'react-router'
+import { TestPage } from '../../pages/lazy'
 import type { Quiz } from '../../types'
+import { onIntent } from '../../utils/lazyWithPreload'
 import styles from './Hero.module.css'
 
 const AUTOPLAY = 6000
@@ -45,9 +47,10 @@ const word = {
 
 interface Props {
   quizzes: Quiz[]
+  loading?: boolean
 }
 
-export default function Hero({ quizzes }: Props) {
+export default function Hero({ quizzes, loading = false }: Props) {
   const [[index, direction], setSlide] = useState([0, 1])
   const ref = useRef<HTMLElement>(null)
   const dragged = useRef(false)
@@ -68,7 +71,7 @@ export default function Hero({ quizzes }: Props) {
     setSlide([(next + quizzes.length) % quizzes.length, dir])
   }
 
-  if (!quiz) return null
+  if (!quiz) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null
 
   return (
     <MotionConfig reducedMotion="user">
@@ -101,6 +104,7 @@ export default function Hero({ quizzes }: Props) {
                 src={quiz.imageUrl}
                 alt=""
                 draggable={false}
+                {...onIntent(TestPage.preload)}
                 initial={{ scale: 1.15 }}
                 animate={{ scale: 1 }}
                 transition={{ duration: 2.4, ease: EASE }}

@@ -1,12 +1,11 @@
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router'
+import { BrowserRouter, Routes, Route } from 'react-router'
 import { ReactLenis } from 'lenis/react'
 
 import AuthProvider from './context/AuthProvider'
 import MainLayout from './layouts/MainLayout'
 import RequireAuth from './layouts/RequireAuth'
 import Home from './pages/Home/Home'
-import Profile from './pages/Profile/Profile'
-import TestPage from './pages/TestPage/TestPage'
+import { NotFound, Profile, Terms, TestPage } from './pages/lazy'
 
 // для тач устройств
 const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -19,13 +18,13 @@ function App() {
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<Home />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="tests/:id" element={<TestPage />} />
             <Route element={<RequireAuth />}>
               <Route path="profile" element={<Profile />} />
             </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-          <Route element={<MainLayout footer={false} />}>
-            <Route path="tests/:id" element={<TestPage />} />
+            <Route path="404" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>

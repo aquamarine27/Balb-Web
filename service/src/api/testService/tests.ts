@@ -1,6 +1,6 @@
 import api from '../axiosInstance'
 import { TESTS } from '../endpoints'
-import type { ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../../types'
+import type { ApiCategory, ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../../types'
 
 function safeImageUrl(url?: string) {
   if (!url) return null
@@ -17,19 +17,32 @@ function toQuiz(raw: ApiTestSummary): Quiz {
     id: raw.id,
     title: raw.title,
     imageUrl: safeImageUrl(raw.image_url),
-    // placeholder: бекенд пока не отдаёт категорию и время прохождения
-    category: null,
     duration: null,
   }
 }
 
 // пустой query — все тесты
-export async function searchTests(query = '', limit = 20, signal?: AbortSignal) {
+export async function searchTests(query = '', limit = 20, signal?: AbortSignal, categoryId?: number) {
   const { data } = await api.get<{ tests: ApiTestSummary[]; total: number }>(TESTS.list, {
-    params: { q: query || undefined, limit },
+    params: { q: query || undefined, limit, categories: categoryId },
     signal,
   })
   return { quizzes: data.tests.map(toQuiz), total: data.total }
+}
+
+export async function getCategories(signal?: AbortSignal) {
+  const categories: ApiCategory[] = []
+  let total = 0
+  do {
+    const { data } = await api.get<{ categories: ApiCategory[]; total: number }>(TESTS.categories, {
+      params: { offset: categories.length },
+      signal,
+    })
+    if (data.categories.length === 0) break
+    categories.push(...data.categories)
+    total = data.total
+  } while (categories.length < total)
+  return categories
 }
 
 export async function getTest(id: number, signal?: AbortSignal) {

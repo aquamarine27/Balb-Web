@@ -1,0 +1,199 @@
+.card {
+  width: min(100%, 62.5rem);
+  margin: clamp(1rem, 0.5rem + 2vw, 2.5rem) auto clamp(3rem, 2rem + 4vw, 6rem);
+  padding: clamp(1.5rem, 0.75rem + 3.5vw, 4.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-size: var(--fs-text);
+  line-height: 1.7;
+}
+
+.head {
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-heading);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-h);
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 3rem);
+  line-height: var(--lh-heading);
+  text-wrap: balance;
+}
+
+.updated {
+  margin: 0.75rem 0 1.5rem;
+  font-size: var(--fs-small);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-h);
+}
+
+.toc {
+  margin: 2rem 0 1rem;
+  padding: 1.5rem 1.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+
+  & ol {
+    columns: 2 16rem;
+    column-gap: 2rem;
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: var(--fs-small);
+  }
+
+  & li {
+    break-inside: avoid;
+    padding-block: 0.2rem;
+  }
+
+  & li::marker {
+    color: var(--accent);
+  }
+}
+
+.tocTitle {
+  margin: 0 0 0.75rem;
+  color: var(--text-h);
+  font-size: var(--fs-text);
+}
+
+.tocLink {
+  color: var(--text-h);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.35s var(--ease-out-cubic), color 0.35s var(--ease-out-cubic);
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) {
+  .tocLink:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent-border);
+  }
+}
+
+.section {
+  padding-top: 2.25rem;
+  /* место под шапку, если раздел открыли по якорю без JS-прокрутки */
+  scroll-margin-top: calc(var(--navbar-h-scrolled) + 2 * var(--navbar-route-drop, 0rem) + 1rem);
+
+  & p,
+  & ul {
+    margin: 0 0 1rem;
+  }
+
+  & ul {
+    padding-left: 1.25rem;
+  }
+
+  & li + li {
+    margin-top: 0.4rem;
+  }
+
+  & li::marker {
+    color: var(--accent);
+  }
+
+  & > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  color: var(--text-h);
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  line-height: var(--lh-heading);
+}
+
+.num {
+  color: var(--accent);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.contacts {
+  margin: 0 0 1rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+  font-style: normal;
+
+  & dl {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem 2rem;
+    margin: 0;
+  }
+
+  & dt {
+    font-size: var(--fs-small);
+  }
+
+  & dd {
+    margin: 0;
+    color: var(--text-h);
+    font-weight: var(--fw-heading);
+  }
+}
+
+.contactLink {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-border);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+  transition: text-decoration-color 0.35s var(--ease-out-cubic);
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (hover: hover) {
+  .contactLink:hover {
+    text-decoration-color: var(--accent);
+  }
+}
+
+@media (max-width: 640px) {
+  article.card {
+    grid-column: full;
+    width: auto;
+    margin-inline: 0.5rem;
+    padding-inline: clamp(0.875rem, 4vw, 1.25rem);
+  }
+
+  .contacts dl {
+    grid-template-columns: 1fr;
+  }
+}

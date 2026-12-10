@@ -7,6 +7,10 @@
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 45%, #000));
 }
 
+.loading {
+  background: none;
+}
+
 .slide {
   position: absolute;
   inset: 0;

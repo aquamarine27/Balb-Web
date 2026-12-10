@@ -35,8 +35,10 @@ function meta(attr: 'name' | 'property', key: string, value?: string) {
 }
 
 
-export function usePageMeta({ title, description, image, noindex }: PageMeta) {
+export function usePageMeta(page: PageMeta | null) {
+  const { title, description, image, noindex } = page ?? {}
   useEffect(() => {
+    if (title === undefined || description === undefined) return
     const prevTitle = document.title
     document.title = title
     const url = location.origin + location.pathname

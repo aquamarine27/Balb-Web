@@ -3,6 +3,7 @@ export interface User {
   username: string;
   email: string;
   avatarIndex: number;
+  backgroundIndex: number;
 }
 
 // пользователь из API
@@ -11,6 +12,7 @@ export interface ApiUser {
   username: string | null;
   email: string | null;
   avatar_index: number;
+  background_index?: number;
   is_verified: boolean;
   created_at: string;
 }
@@ -28,10 +30,14 @@ export interface Quiz {
   title: string;
   imageUrl: string | null;
   duration: number | null; // placeholder: на бекенде нет, минуты
-  category: string | null; // placeholder: на бекенде нет
 }
 
 // тесты из API
+export interface ApiCategory {
+  id: number;
+  title: string;
+}
+
 export interface ApiTestSummary {
   id: number;
   title: string;
@@ -41,6 +47,7 @@ export interface ApiTestSummary {
 
 export interface ApiTest extends ApiTestSummary {
   version: number;
+  categories?: ApiCategory[];
   scales: { key: string; title: string }[];
   questions: { id: number; position: number; text: string }[];
 }

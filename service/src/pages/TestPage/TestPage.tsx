@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import AnswerSlider from '../../components/AnswerSlider/AnswerSlider'
 import Loader from '../../components/Loader/Loader'
+import NotFound from '../NotFound/NotFound'
 import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
 import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { useSliderDemo } from '../../hooks/useSliderDemo'
 import { useSize } from '../../hooks/useSize'
 import { useTestRun } from '../../hooks/useTestRun'
 import styles from './TestPage.module.css'
@@ -15,29 +17,22 @@ import styles from './TestPage.module.css'
 export default function TestPage() {
   const { id } = useParams()
   const testId = Number(id)
-  if (!Number.isSafeInteger(testId) || testId <= 0) return <Navigate to="/" replace />
+  if (!Number.isSafeInteger(testId) || testId <= 0) return <NotFound meta={SEO.missing} />
   return <TestRun key={testId} id={testId} />
 }
 
 function TestRun({ id }: { id: number }) {
   const run = useTestRun(id)
   const [, setParams] = useSearchParams()
-  const navigate = useNavigate()
   const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
+  const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
   usePageMeta(
     run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.quiz,
   )
 
   if (run.load === 'loading') return <Loader />
-  if (run.load === 'missing')
-    return (
-      <StatusMessage
-        title={TEST_TEXTS.missing.title}
-        text={TEST_TEXTS.missing.text}
-        action={{ label: TEST_TEXTS.missing.action, onClick: () => navigate('/') }}
-      />
-    )
+  if (run.load === 'missing') return <NotFound meta={null} />
   if (run.load === 'error' || !run.test)
     return (
       <StatusMessage
@@ -97,7 +92,7 @@ function TestRun({ id }: { id: number }) {
               transition={{ duration: 0.4, ease: EASE }}
               aria-live="polite"
             >
-              <span className={styles.eyebrow}>{run.question ? TEST_TEXTS.step(run.step, run.total) : TEST_TEXTS.intro}</span>
+              {!run.question && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
               <h1 className={styles.heading}>{heading}</h1>
               {!run.question && <p className={styles.hint}>{TEST_INTRO.text}</p>}
             </motion.div>
@@ -105,7 +100,18 @@ function TestRun({ id }: { id: number }) {
         </div>
       </motion.div>
 
-      <AnswerSlider value={run.value} onChange={run.setValue} />
+      <div className={styles.answer}>
+        {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
+        <AnswerSlider
+          key={run.step === 0 ? 'intro' : 'questions'}
+          demo={demo.active}
+          value={run.value}
+          onChange={(v) => {
+            demo.pause()
+            run.setValue(v)
+          }}
+        />
+      </div>
 
       <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
         <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>

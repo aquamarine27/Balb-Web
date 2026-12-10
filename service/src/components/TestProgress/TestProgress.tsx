@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 
-import { EASE, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
+import { EASE, PHONE_QUERY, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSize } from '../../hooks/useSize'
 import styles from './TestProgress.module.css'
 
@@ -25,19 +26,30 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
   const [openAt, setOpenAt] = useState<number | null>(null)
   const open = openAt === current
   const setOpen = (value: boolean) => setOpenAt(value ? current : null)
-  const compact = current >= PROGRESS_COLLAPSE_AFTER && !open
+  const phone = useMediaQuery(PHONE_QUERY)
+  const compact = (phone || current >= PROGRESS_COLLAPSE_AFTER) && !open
 
   const [fullRef, full] = useSize<HTMLDivElement>()
   const [miniRef, mini] = useSize<HTMLSpanElement>()
   const box = compact ? mini : full
   const size = box && { width: box.width + BORDER, height: box.height + BORDER }
 
+
+  const [live, setLive] = useState(false)
+  const measured = box !== null
+  useEffect(() => {
+    if (!measured || live) return
+    const frame = requestAnimationFrame(() => setLive(true))
+    return () => cancelAnimationFrame(frame)
+  }, [measured, live])
+
   return (
     <motion.div
       className={styles.progress}
       initial={false}
       animate={size ? { ...size, borderRadius: compact ? size.height / 2 : RADIUS } : { borderRadius: RADIUS }}
-      transition={RESIZE}
+      transition={live ? RESIZE : { duration: 0 }}
+      style={{ visibility: live ? undefined : 'hidden' }}
       role="progressbar"
       aria-label={TEST_TEXTS.progress(title)}
       aria-valuemin={0}

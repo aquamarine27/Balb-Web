@@ -7,6 +7,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.625rem;
+  min-height: 2.5rem;
 }
 
 .filter {
@@ -57,6 +58,7 @@
   overflow: clip;
   overflow-clip-margin: 1rem;
   transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: catalog-appear 0.32s var(--ease-out-cubic);
 }
 
 .grid {
@@ -68,9 +70,22 @@
   gap: clamp(0.75rem, 2vw, 2rem);
 }
 
+.loadingGrid {
+  animation: catalog-appear 0.24s var(--ease-out-cubic) 180ms both;
+}
+
+@keyframes catalog-appear {
+  from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gridWrap {
     transition: none;
+    animation: none;
+  }
+
+  .loadingGrid {
+    animation-duration: 0s;
   }
 }
 
@@ -78,11 +93,19 @@
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .loadingGrid > :nth-child(n + 4) {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .loadingGrid > :nth-child(n + 3) {
+    display: none;
   }
 }
 

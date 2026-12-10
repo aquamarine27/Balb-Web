@@ -22,9 +22,9 @@ import {
 import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types'
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
-export function useAuthForm(onClose: () => void) {
+export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
   const { signIn } = useAuth()
-  const [mode, setMode] = useState<AuthMode>('login')
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [step, setStep] = useState<AuthStep>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')

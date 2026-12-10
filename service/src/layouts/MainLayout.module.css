@@ -1,4 +1,13 @@
+@property --navbar-route-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .layout {
+  --navbar-route-drop: 0rem;
+  --navbar-route-offset: var(--navbar-route-drop);
+
   flex: 1;
   display: grid;
   grid-template-columns:
@@ -6,9 +15,22 @@
     [content-start] minmax(0, var(--container)) [content-end]
     minmax(var(--gutter), 1fr) [full-end];
   grid-template-rows: auto 1fr auto;
+  transition: --navbar-route-offset 0.5s var(--ease-out-quint);
 }
 
+.layout[data-profile] {
+  --navbar-route-drop: 0.375rem;
 
+  @media (max-width: 640px) {
+    --navbar-route-drop: 0.75rem;
+  }
+}
+
+.layout[data-terms] {
+  @media (max-width: 640px) {
+    --navbar-route-drop: 1rem;
+  }
+}
 
 .main {
   grid-column: full;
@@ -26,4 +48,10 @@
   grid-column: content;
   grid-row: 3;
   padding-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout {
+    transition: none;
+  }
 }

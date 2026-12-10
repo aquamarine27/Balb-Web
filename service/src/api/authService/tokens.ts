@@ -1,39 +1,32 @@
-// TODO(security): refresh-токен в localStorage виден любому JS (XSS).
-// Нужна правка бекенда: отдавать его в HttpOnly; Secure; SameSite=Strict cookie,
-// тогда здесь храним только access-токен в памяти
-import { STORAGE_KEYS } from '../../constants'
 
-const ACCESS_KEY = STORAGE_KEYS.accessToken
-const REFRESH_KEY = STORAGE_KEYS.refreshToken
+import { LEGACY_TOKEN_KEYS, STORAGE_KEYS } from '../../constants'
 
-function read(key: string) {
+let access: string | null = null
+
+function store(fn: (s: Storage) => void) {
   try {
-    return localStorage.getItem(key)
+    fn(localStorage)
   } catch {
-    return null
   }
 }
 
+store((s) => LEGACY_TOKEN_KEYS.forEach((key) => s.removeItem(key)))
+
 export const tokens = {
   get access() {
-    return read(ACCESS_KEY)
+    return access
   },
-  get refresh() {
-    return read(REFRESH_KEY)
+  get hasSession() {
+    let on = false
+    store((s) => (on = s.getItem(STORAGE_KEYS.session) === '1'))
+    return on
   },
-  set(access: string, refresh: string) {
-    try {
-      localStorage.setItem(ACCESS_KEY, access)
-      localStorage.setItem(REFRESH_KEY, refresh) // TODO(security): перенести в HttpOnly cookie на бекенде
-    } catch {
-    }
+  set(token: string) {
+    access = token
+    store((s) => s.setItem(STORAGE_KEYS.session, '1'))
   },
   clear() {
-    try {
-      localStorage.removeItem(ACCESS_KEY)
-      localStorage.removeItem(REFRESH_KEY)
-    } catch {
-      
-    }
+    access = null
+    store((s) => s.removeItem(STORAGE_KEYS.session))
   },
 }

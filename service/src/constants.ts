@@ -3,11 +3,8 @@ import type { AuthFieldName, AuthMode } from './types'
 // Placeholder duration until the backend sends it, min
 export const DURATION_PLACEHOLDER = 5
 
-// Quiz categories
-export const CATEGORIES = ['politics', 'personality', 'love', 'tastes', 'spicy']
-
 // Search placeholder words
-export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', ...CATEGORIES]
+export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', 'by title']
 
 // Placeholder word time, ms
 export const SEARCH_WORD_DURATION = 3200
@@ -31,9 +28,20 @@ export const CODE_LENGTH = 6
 // localStorage keys
 export const STORAGE_KEYS = {
   theme: 'theme',
-  accessToken: 'access_token',
-  refreshToken: 'refresh_token',
+  session: 'has_session',
+  cookieConsent: 'cookie_consent',
 } as const
+
+// Old token keys, wiped once from users who signed in before the cookie switch
+export const LEGACY_TOKEN_KEYS = ['access_token', 'refresh_token']
+
+// Session sync between tabs and timing of the silent refresh
+export const AUTH_SESSION = {
+  channel: 'balb-auth', // BroadcastChannel 
+  lock: 'balb-auth-refresh', // Web Lock name 
+  refreshAhead: 60_000, // ms before access-token expiry to refresh it
+  minDelay: 5_000, // ms, shortest gap between refreshes
+}
 
 // Auth modal screens
 export const AUTH_MODES = ['login', 'register', 'forgot'] as const
@@ -80,8 +88,8 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
 // Fallback auth error
 export const AUTH_UNKNOWN_ERROR: [AuthFieldName, string] = ['form', 'Something went wrong, try again']
 
-// Skeleton cards while quizzes load
-export const SKELETON_COUNT = 8
+// One row of skeleton cards while the catalog loads
+export const SKELETON_COUNT = 4
 
 // Message when the backend doesn't answer
 export const LOAD_ERROR = {
@@ -93,20 +101,23 @@ export const LOAD_ERROR = {
 // Intro screen before the first question
 export const TEST_INTRO = {
   title: 'Drag the circle to answer.',
-  text: 'Totally agree? Kinda? Honestly not sure? Put it anywhere — every spot is a real answer.',
+  text: 'Totally agree? Mostly? Honestly not sure? Put it anywhere — every spot is a real answer.',
 }
 
 // Slider label by answer value, from -1 to 1
 export const ANSWER_LABELS: [max: number, label: string][] = [
   [-0.6, 'Disagree'],
-  [-0.2, 'Kinda disagree'],
+  [-0.2, 'Mostly disagree'],
   [0.2, 'Not sure'],
-  [0.6, 'Kinda agree'],
+  [0.6, 'Mostly agree'],
   [1, 'Agree'],
 ]
 
 // Question number from which the progress card shrinks to numbers
 export const PROGRESS_COLLAPSE_AFTER = 3
+
+// Media query for phones
+export const PHONE_QUERY = '(max-width: 640px)'
 
 // Profile errors
 export const PROFILE_ERRORS: Record<string, string> = {
@@ -115,17 +126,34 @@ export const PROFILE_ERRORS: Record<string, string> = {
   network: "Can't reach the server, check your connection",
 }
 
+export const PROFILE_TEXTS = {
+  title: 'Profile',
+  changeAvatar: 'change',
+  chooseAvatar: 'Choose an avatar',
+  chooseBackground: 'Choose a background',
+  avatarPicker: 'Customize avatar',
+  avatarControls: 'Swipe or use up and down to choose an avatar, left and right to choose a background. Changes save automatically. Press Escape to close.',
+  retryAvatar: 'Try again',
+  name: 'Name',
+  email: 'Email',
+  resetPassword: 'Reset password',
+  saved: 'Saved',
+  savedUnavailable: 'Saved quizzes are coming later',
+  exit: 'Log out',
+  save: 'Save',
+  cancel: 'Cancel',
+  saveError: 'Something went wrong, try again',
+}
+
 // Default easing for motion animations: fast start, soft stop
 export const EASE = [0.22, 1, 0.36, 1] as const
 
 // Test page messages and labels
 export const TEST_TEXTS = {
-  missing: { title: "This quiz doesn't exist", text: 'It may have been removed, try another one', action: 'Back to quizzes' },
   login: { title: 'Log in to see your result', text: "Your answers are saved, we'll show the result right after", action: 'Log in' },
   submitError: "We couldn't count your result",
   counting: 'Counting your result',
   intro: 'How it works',
-  step: (step: number, total: number) => `Question ${step} of ${total}`,
   nav: 'Questions',
   prev: 'Previous question',
   next: 'Next question',
@@ -158,9 +186,74 @@ export const SEO = {
     description: "This quiz doesn't exist or has been removed.",
     noindex: true,
   },
+  notFound: {
+    title: 'Page not found · Balb',
+    description: "This page doesn't exist. Find a quiz about you and your friends on Balb.",
+    noindex: true,
+  },
+  terms: {
+    title: 'Terms of Service & Privacy Policy · Balb',
+    description: 'Balb terms of service, privacy policy and cookie policy: rules of use, what data we collect, how we protect it and your rights.',
+  },
   test: (title: string, count: number, image?: string) => ({
     title: `${title} · Balb`,
     description: `${title} — ${count} quick questions on Balb. Drag the slider, get your result and compare with friends.`,
     image,
   }),
+}
+
+// Intro demo: the knob glides through answers in an endless loop until the user touches it
+export const SLIDER_DEMO = {
+  stops: [0.45, 1, 0, -0.45, -1, 0],
+  delay: 700, // ms before the first move
+  hold: 900, // ms on each stop
+  moveBase: 450, // ms for any move
+  movePerUnit: 450, // extra ms per unit of distance
+  restartAfter: 6000, // ms of no touching before the demo starts over
+}
+
+// 404 page texts
+export const NOT_FOUND = {
+  title: "This page doesn't exist",
+  text: 'The link may be broken or the page was removed. Try a quiz instead.',
+  home: 'Back to quizzes',
+  search: 'Search quizzes',
+}
+
+// Terms page texts
+export const TERMS_TEXTS = {
+  eyebrow: 'Legal',
+  title: 'Terms of Service & Privacy Policy',
+  updated: 'Last updated',
+  contents: 'Contents',
+  email: 'Email',
+  phone: 'Phone',
+  hours: 'Support hours',
+  reply: 'Response time',
+}
+
+// Cookie notice texts; "link" leads to the cookies section of /terms
+export const COOKIE_NOTICE = {
+  label: 'Cookie notice',
+  before: 'We use ',
+  link: 'cookies',
+  after: ' to keep you signed in and remember your settings. By continuing to use Balb, you agree to our use of cookies.',
+  accept: 'Accept',
+  delay: 1200, 
+}
+
+// Support contacts, shown in the Contacts section of /terms
+export const CONTACTS = {
+  email: 'arturtk000@gmail.com',
+  phone: '+79016825339',
+  phoneLabel: '+7 901 682-53-39',
+  hours: 'Mon–Fri, 10:00–19:00 (Moscow time)',
+  reply: 'Within 2 business days',
+}
+
+// for the Terms page 
+export const TERMS_ARRIVE = {
+  delay: 1000, // ms at the top before scrolling
+  duration: 2.6, // s of the glide 
+  easing: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
 }

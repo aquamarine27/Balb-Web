@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 
 import { DURATION_PLACEHOLDER } from '../../constants'
+import { TestPage } from '../../pages/lazy'
+import { onIntent } from '../../utils/lazyWithPreload'
 import type { Quiz } from '../../types'
 import styles from './Card.module.css'
 
@@ -15,7 +17,7 @@ export default function Card({ quiz }: Props) {
 
       <div className={styles.content}>
         <h3 className={styles.title}>
-          <Link to={`/tests/${quiz.id}`} className={styles.link}>
+          <Link to={`/tests/${quiz.id}`} className={styles.link} {...onIntent(TestPage.preload)}>
             {quiz.title}
           </Link>
         </h3>

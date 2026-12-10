@@ -1,13 +1,18 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
 import { useTheme } from '../../hooks/useTheme'
-import AuthModal from '../AuthModal/AuthModal'
 import { isAuthMode } from '../../constants'
-import SearchModal from '../SearchModal/SearchModal'
+import { Profile } from '../../pages/lazy'
+import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
+import Avatar from '../Avatar/Avatar'
 import styles from './Navbar.module.css'
+
+
+const SearchModal = lazyWithPreload(() => import('../SearchModal/SearchModal'))
+const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
 
 const SHRINK_DISTANCE = 160
 
@@ -23,7 +28,7 @@ const SUN_RAYS = [
   'M7.4 7.4L5.64 5.64',
 ]
 
-export default function NavBar() {
+export default function NavBar({ profile }: { profile: boolean }) {
   const { theme, toggleTheme } = useTheme()
   const { user, loading } = useAuth()
   const onLogoClick = useLogoClick()
@@ -31,6 +36,11 @@ export default function NavBar() {
   const authParam = params.get('auth')
   const authMode = isAuthMode(authParam) ? authParam : null
   const searchOpen = params.has('search')
+
+  const [mounted, setMounted] = useState({ search: searchOpen, auth: authMode !== null })
+  if ((searchOpen && !mounted.search) || (authMode && !mounted.auth)) {
+    setMounted({ search: mounted.search || searchOpen, auth: mounted.auth || authMode !== null })
+  }
 
   const updateParams = (change: (p: URLSearchParams) => void, push = false) =>
     setParams(
@@ -79,7 +89,7 @@ export default function NavBar() {
   }, [])
 
   return (
-    <header ref={ref} className={styles.navbar}>
+    <header ref={ref} className={styles.navbar} data-profile={profile || undefined}>
       <div className={styles.bar} />
 
       <Link to="/" className={styles.logo} onClick={onLogoClick} data-adaptive>
@@ -92,6 +102,7 @@ export default function NavBar() {
           className={`${styles.iconButton} ${styles.search}`}
           aria-label="Search"
           onClick={() => setSearchOpen(true)}
+          {...onIntent(SearchModal.preload)}
         >
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
@@ -113,28 +124,36 @@ export default function NavBar() {
         </button>
 
         {user ? (
-          <Link to="/profile" className={styles.avatar} aria-label="Profile">
-            {user.username.charAt(0).toUpperCase()}
+          <Link to="/profile" className={styles.avatar} aria-label="Profile" {...onIntent(Profile.preload)}>
+            <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
           </Link>
         ) : (
-          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} data-adaptive>
+          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>
             Login
           </button>
         )}
       </div>
 
-      <SearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        initialQuery={params.get('search') ?? ''}
-        onQueryChange={(q) => updateParams((p) => p.set('search', q))}
-      />
-      <AuthModal
-        open={authMode !== null}
-        onClose={() => setAuthOpen(false)}
-        initialMode={authMode ?? 'login'}
-        onModeChange={(m) => updateParams((p) => p.set('auth', m))}
-      />
+      {mounted.search && (
+        <Suspense>
+          <SearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            initialQuery={params.get('search') ?? ''}
+            onQueryChange={(q) => updateParams((p) => p.set('search', q))}
+          />
+        </Suspense>
+      )}
+      {mounted.auth && (
+        <Suspense>
+          <AuthModal
+            open={authMode !== null}
+            onClose={() => setAuthOpen(false)}
+            initialMode={authMode ?? 'login'}
+            onModeChange={(m) => updateParams((p) => p.set('auth', m))}
+          />
+        </Suspense>
+      )}
     </header>
   )
 }
