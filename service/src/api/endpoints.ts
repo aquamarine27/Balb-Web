@@ -14,6 +14,7 @@ export const AUTH = {
 
 export const TESTS = {
   list: '/tests',
+  categories: '/tests/categories',
   one: (id: number) => `/tests/${id}`,
   results: (id: number) => `/tests/${id}/results`,
   myResults: '/tests/me/results',

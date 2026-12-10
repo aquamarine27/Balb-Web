@@ -1,4 +1,3 @@
-import { Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router'
 import { ReactLenis } from 'lenis/react'
 
@@ -16,22 +15,18 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         {SMOOTH_SCROLL && <ReactLenis root options={{ lerp: 0.07 }} />}
-        <Suspense>
-          <Routes>
-            <Route element={<MainLayout />}>
-              <Route index element={<Home />} />
-              <Route element={<RequireAuth />}>
-                <Route path="profile" element={<Profile />} />
-              </Route>
-              <Route path="terms" element={<Terms />} />
-              <Route path="404" element={<NotFound />} />
-              <Route path="*" element={<NotFound />} />
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route index element={<Home />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="tests/:id" element={<TestPage />} />
+            <Route element={<RequireAuth />}>
+              <Route path="profile" element={<Profile />} />
             </Route>
-            <Route element={<MainLayout footer={false} />}>
-              <Route path="tests/:id" element={<TestPage />} />
-            </Route>
-          </Routes>
-        </Suspense>
+            <Route path="404" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
       </BrowserRouter>
     </AuthProvider>
   )

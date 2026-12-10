@@ -7,6 +7,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { isAuthMode } from '../../constants'
 import { Profile } from '../../pages/lazy'
 import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
+import Avatar from '../Avatar/Avatar'
 import styles from './Navbar.module.css'
 
 
@@ -27,7 +28,7 @@ const SUN_RAYS = [
   'M7.4 7.4L5.64 5.64',
 ]
 
-export default function NavBar() {
+export default function NavBar({ profile }: { profile: boolean }) {
   const { theme, toggleTheme } = useTheme()
   const { user, loading } = useAuth()
   const onLogoClick = useLogoClick()
@@ -88,7 +89,7 @@ export default function NavBar() {
   }, [])
 
   return (
-    <header ref={ref} className={styles.navbar}>
+    <header ref={ref} className={styles.navbar} data-profile={profile || undefined}>
       <div className={styles.bar} />
 
       <Link to="/" className={styles.logo} onClick={onLogoClick} data-adaptive>
@@ -124,7 +125,7 @@ export default function NavBar() {
 
         {user ? (
           <Link to="/profile" className={styles.avatar} aria-label="Profile" {...onIntent(Profile.preload)}>
-            {user.username.charAt(0).toUpperCase()}
+            <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
           </Link>
         ) : (
           !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>

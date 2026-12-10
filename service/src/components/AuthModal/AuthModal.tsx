@@ -39,7 +39,7 @@ interface Props {
 export default function AuthModal({ open, onClose, initialMode = 'login', onModeChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
-  const form = useAuthForm(onClose)
+  const form = useAuthForm(onClose, initialMode)
   const { mode, step, errors, attempt, isLogin } = form
   const isTouch = useMediaQuery('(hover: none)')
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')

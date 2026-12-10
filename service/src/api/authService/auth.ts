@@ -11,6 +11,7 @@ function toUser(raw: ApiUser): User {
     username: raw.username ?? '',
     email: raw.email ?? '',
     avatarIndex: raw.avatar_index,
+    backgroundIndex: raw.background_index ?? 0,
   }
 }
 
@@ -63,7 +64,7 @@ export async function getMe() {
 }
 
 // - logout flow
-export async function updateProfile(changes: { username?: string }) {
+export async function updateProfile(changes: { username?: string; avatar_index?: number; background_index?: number }) {
   const { data } = await api.patch<ApiUser>(AUTH.me, changes)
   return toUser(data)
 }

@@ -3,11 +3,8 @@ import type { AuthFieldName, AuthMode } from './types'
 // Placeholder duration until the backend sends it, min
 export const DURATION_PLACEHOLDER = 5
 
-// Quiz categories
-export const CATEGORIES = ['politics', 'personality', 'love', 'tastes', 'spicy']
-
 // Search placeholder words
-export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', ...CATEGORIES]
+export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', 'by title']
 
 // Placeholder word time, ms
 export const SEARCH_WORD_DURATION = 3200
@@ -91,8 +88,8 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
 // Fallback auth error
 export const AUTH_UNKNOWN_ERROR: [AuthFieldName, string] = ['form', 'Something went wrong, try again']
 
-// Skeleton cards while quizzes load
-export const SKELETON_COUNT = 8
+// One row of skeleton cards while the catalog loads
+export const SKELETON_COUNT = 4
 
 // Message when the backend doesn't answer
 export const LOAD_ERROR = {
@@ -127,6 +124,25 @@ export const PROFILE_ERRORS: Record<string, string> = {
   username_taken: 'This username is already taken',
   invalid_request: 'Use 3–32 latin letters or digits, no spaces',
   network: "Can't reach the server, check your connection",
+}
+
+export const PROFILE_TEXTS = {
+  title: 'Profile',
+  changeAvatar: 'change',
+  chooseAvatar: 'Choose an avatar',
+  chooseBackground: 'Choose a background',
+  avatarPicker: 'Customize avatar',
+  avatarControls: 'Swipe or use up and down to choose an avatar, left and right to choose a background. Changes save automatically. Press Escape to close.',
+  retryAvatar: 'Try again',
+  name: 'Name',
+  email: 'Email',
+  resetPassword: 'Reset password',
+  saved: 'Saved',
+  savedUnavailable: 'Saved quizzes are coming later',
+  exit: 'Log out',
+  save: 'Save',
+  cancel: 'Cancel',
+  saveError: 'Something went wrong, try again',
 }
 
 // Default easing for motion animations: fast start, soft stop

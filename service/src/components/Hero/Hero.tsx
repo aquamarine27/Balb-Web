@@ -47,9 +47,10 @@ const word = {
 
 interface Props {
   quizzes: Quiz[]
+  loading?: boolean
 }
 
-export default function Hero({ quizzes }: Props) {
+export default function Hero({ quizzes, loading = false }: Props) {
   const [[index, direction], setSlide] = useState([0, 1])
   const ref = useRef<HTMLElement>(null)
   const dragged = useRef(false)
@@ -70,7 +71,7 @@ export default function Hero({ quizzes }: Props) {
     setSlide([(next + quizzes.length) % quizzes.length, dir])
   }
 
-  if (!quiz) return null
+  if (!quiz) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null
 
   return (
     <MotionConfig reducedMotion="user">

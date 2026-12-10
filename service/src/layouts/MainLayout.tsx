@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Suspense, useEffect, useState } from 'react'
+import { Outlet, useLocation, useMatch } from 'react-router'
 import { useLenis } from 'lenis/react'
 
 import CookieNotice from '../components/CookieNotice/CookieNotice'
@@ -8,8 +8,11 @@ import NavBar from '../components/NavBar/Navbar'
 import type { ShowFooter } from '../hooks/useShowFooter'
 import styles from './MainLayout.module.css'
 
-export default function MainLayout({ footer = true }: { footer?: boolean }) {
+export default function MainLayout() {
   const { pathname } = useLocation()
+  const profile = Boolean(useMatch('/profile'))
+  const terms = Boolean(useMatch('/terms'))
+  const test = Boolean(useMatch('/tests/:id'))
   const lenis = useLenis()
   const [forced, setForced] = useState(false)
   
@@ -19,12 +22,14 @@ export default function MainLayout({ footer = true }: { footer?: boolean }) {
   }, [pathname, lenis])
 
   return (
-    <div className={styles.layout}>
-      <NavBar />
+    <div className={styles.layout} data-profile={profile || undefined} data-terms={terms || undefined}>
+      <NavBar profile={profile} />
       <main className={styles.main}>
-        <Outlet context={setForced satisfies ShowFooter} />
+        <Suspense>
+          <Outlet context={setForced satisfies ShowFooter} />
+        </Suspense>
       </main>
-      {(footer || forced) && (
+      {(forced || (!profile && !test)) && (
         <div className={styles.footer}>
           <Footer />
         </div>

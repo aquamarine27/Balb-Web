@@ -98,7 +98,7 @@
 .section {
   padding-top: 2.25rem;
   /* место под шапку, если раздел открыли по якорю без JS-прокрутки */
-  scroll-margin-top: calc(var(--navbar-h-scrolled) + 1rem);
+  scroll-margin-top: calc(var(--navbar-h-scrolled) + 2 * var(--navbar-route-drop, 0rem) + 1rem);
 
   & p,
   & ul {
@@ -186,6 +186,13 @@
 }
 
 @media (max-width: 640px) {
+  article.card {
+    grid-column: full;
+    width: auto;
+    margin-inline: 0.5rem;
+    padding-inline: clamp(0.875rem, 4vw, 1.25rem);
+  }
+
   .contacts dl {
     grid-template-columns: 1fr;
   }
