@@ -51,7 +51,7 @@
   --avatar-step-base: clamp(3rem, 15svh, 8rem);
   --color-step-base: clamp(5rem, 15vw, 11rem);
   --avatar-size-base: clamp(5rem, min(22svh, 17vw), 10rem);
-  --avatar-step: min(calc(var(--avatar-step-base) * var(--picker-scale, 1)), calc((100svh - var(--avatar-size) - 2rem) / 4));
+  --avatar-step: min(calc(var(--avatar-step-base) * var(--picker-scale, 1) + 0.375rem), calc((100svh - var(--avatar-size) - 2rem) / 4)); /*шаг выбор аватарки */
   --color-step: calc(var(--color-step-base) * var(--picker-scale, 1));
   --avatar-size: calc(var(--avatar-size-base) * var(--picker-scale, 1));
 
@@ -67,6 +67,7 @@
   &:focus {
     outline: none;
   }
+
 }
 
 .avatarTrack,
