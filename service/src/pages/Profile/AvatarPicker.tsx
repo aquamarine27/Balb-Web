@@ -46,28 +46,6 @@ function itemStep(rail: HTMLDivElement, axis: Axis) {
   return Math.max(1, (width - diameter) / 2)
 }
 
-function BackgroundLayer({ index, scroll }: { index: number; scroll: MotionValue<number> }) {
-  const color = AVATAR_BACKGROUNDS[index]
-  const opacity = useTransform(scroll, (position) => {
-    const count = AVATAR_BACKGROUNDS.length
-    const whole = Math.floor(position)
-    const from = wrap(whole, count)
-    const to = wrap(from + 1, count)
-    const mix = position - whole
-    // Нижний слой целиком закрывает фон, верхний задаёт долю смешивания.
-    if (index === from) return from < to ? 1 : 1 - mix
-    if (index === to && mix > 0) return to < from ? 1 : mix
-    return 0
-  })
-  return (
-    <motion.span
-      className={`${styles.figureColor} ${avatarStyles.swatch} ${avatarStyles.shimmer}`}
-      style={{ opacity }}
-      data-color={color.color}
-    />
-  )
-}
-
 function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
   index: number
   current: number
@@ -78,8 +56,8 @@ function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
   const item = BACKGROUND_TRACK[index]
   const offset = useTransform(scroll, (position) => offsetFrom(index, position, BACKGROUND_TRACK.length))
   const distance = useTransform(offset, Math.abs)
-  const scale = useTransform(distance, [0, 1, 1.95], [0.83, 0.72, 0.55])
-  const opacity = useTransform(distance, [0, 0.06, 0.28, 1.14, 1.95], [0, 0, 0.78, 0.78, 0])
+  const scale = useTransform(distance, [0, 0.5, 1, 1.95], [1, 0.98, 0.72, 0.55])
+  const opacity = useTransform(distance, [0, 0.5, 1.14, 1.95], [1, 0.94, 0.78, 0])
   const blur = useTransform(distance, [0, 1, 1.95], [0, 0.55, 1.8])
   const pointerEvents = useTransform(distance, (value) => value > 0.28 && value < 1.55 ? 'auto' : 'none')
   const x = useMotionTemplate`calc(-50% + ${offset} * var(--color-step))`
@@ -368,11 +346,6 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
                 disabled={closing}
                 onSelect={() => selectItem('x', index)}
               />
-            ))}
-          </div>
-          <div className={styles.centerBackground} aria-hidden="true">
-            {AVATAR_BACKGROUNDS.map((color, index) => (
-              <BackgroundLayer key={color.index} index={index} scroll={scrolls.x} />
             ))}
           </div>
           <div role="group" aria-label={PROFILE_TEXTS.chooseAvatar}>

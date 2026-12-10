@@ -113,25 +113,6 @@
   background: transparent;
 }
 
-.centerBackground {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--avatar-size);
-  height: var(--avatar-size);
-  translate: -50% -50%;
-  border-radius: 50%;
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px color-mix(in srgb, var(--text-h) 12%, transparent);
-  pointer-events: none;
-}
-
-.figureColor {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
 .retry {
   min-height: 2.25rem;
   padding: 0.25rem 0.875rem;
