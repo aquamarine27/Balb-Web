@@ -23,12 +23,65 @@
   }
 }
 
+.frame,
 .badge {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.badge {
   overflow: hidden;
+}
+
+/* For New Year */
+.santaHat,
+.newYearStars {
+  display: none;
+}
+
+:global([data-season='new-year']) .santaHat {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  top: -26%;
+  left: 15%;
+  width: 72%;
+  height: auto;
+  rotate: -9deg;
+  filter: drop-shadow(0 2px 2px rgb(55 22 42 / 24%));
+  pointer-events: none;
+}
+
+:global([data-season='new-year']) .newYearStars {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+
+  & > span {
+    position: absolute;
+    top: 12%;
+    left: -16%;
+    width: 11.2%;
+    aspect-ratio: 1;
+    background: var(--new-year-gold);
+    clip-path: var(--new-year-sparkle);
+  }
+
+  & > span:nth-child(2) {
+    top: 33%;
+    right: -17%;
+    left: auto;
+    scale: 0.75;
+  }
+
+  & > span:last-child {
+    top: 66%;
+    left: -12%;
+    scale: 0.82;
+  }
 }
 
 .art {

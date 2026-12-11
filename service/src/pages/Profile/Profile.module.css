@@ -20,9 +20,9 @@
 .avatar {
   --profile-avatar-size: calc(clamp(4.5rem, 9vw, 6rem) * var(--profile-avatar-scale, 1.08));
 
+  position: relative;
   width: var(--profile-avatar-size);
   height: var(--profile-avatar-size);
-  overflow: hidden;
   border-radius: 50%;
   box-shadow: var(--shadow-sm);
   user-select: none;
@@ -30,6 +30,11 @@
   @media (max-width: 640px), (max-height: 480px) and (pointer: coarse) {
     --profile-avatar-scale: 1.21;
   }
+}
+
+/* For New Year */
+:global([data-season='new-year']) .avatar {
+  margin-block-start: 0.65rem;
 }
 
 .cancel {

@@ -11,6 +11,34 @@
   background: none;
 }
 
+/* For New Year */
+:global([data-season='new-year']) .hero:not(.loading) {
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    width: clamp(0.7rem, 2.2vw, 1.25rem);
+    aspect-ratio: 1;
+    background: color-mix(in srgb, var(--new-year-gold) 56%, #fff3d4);
+    clip-path: var(--new-year-sparkle);
+    pointer-events: none;
+  }
+
+  &::before {
+    top: 10%;
+    right: 7%;
+    rotate: 10deg;
+  }
+
+  &::after {
+    top: 22%;
+    right: 4.5%;
+    scale: 0.6;
+    opacity: 0.8;
+  }
+}
+
 .slide {
   position: absolute;
   inset: 0;
