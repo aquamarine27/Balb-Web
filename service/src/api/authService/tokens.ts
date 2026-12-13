@@ -1,4 +1,3 @@
-
 import { LEGACY_TOKEN_KEYS, STORAGE_KEYS } from '../../constants'
 
 let access: string | null = null

@@ -96,7 +96,7 @@ button {
   }
 }
 
-/* Плавная смена темы (View Transitions) */
+/* Плавная смена темы dark/white */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.45s;

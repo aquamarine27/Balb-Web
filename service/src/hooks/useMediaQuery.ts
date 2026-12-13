@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// следит за media-запросом; на сервере всегда false
+// следит за media-запросом
 export function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {

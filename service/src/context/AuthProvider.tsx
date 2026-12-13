@@ -10,7 +10,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => tokens.hasSession)
 
-  // при загрузке: если вход был, восстанавливаем сессию по cookie
+  // восстанавливаем сессию по cookie
   useEffect(() => {
     if (!tokens.hasSession) return
     let cancelled = false
@@ -25,7 +25,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onExpired = () => setUser(null)
     window.addEventListener(SESSION_EXPIRED, onExpired)
-    // вход или выход в другой вкладке
     const off = onSessionChange((event) => {
       if (event === 'logout') setUser(null)
       else void restoreSession().then(setUser)

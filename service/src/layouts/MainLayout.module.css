@@ -32,7 +32,7 @@
   }
 }
 
-/* For New Year */
+/* For New Year Context */
 .layout[data-season='new-year'] {
   --new-year-gold: light-dark(#c98a2b, #ffdb8a);
   --new-year-wire: color-mix(in srgb, var(--new-year-gold) 48%, var(--border));

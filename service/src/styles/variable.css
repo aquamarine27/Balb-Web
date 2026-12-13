@@ -40,9 +40,9 @@
   --navbar-h-scrolled: 5.5rem;
 
   /* Скругление */
-  --radius: 2.25rem; /* 36px */
-  --radius-sm: 0.875rem; /* 14px — поля ввода, небольшие кнопки */
-  --radius-card: 2.25rem; /* 36px, на телефонах 32px */
+  --radius: 2.25rem;
+  --radius-sm: 0.875rem; 
+  --radius-card: 2.25rem; /* 36px для компьютера, на телефонах 32px */
 
   /* Шрифты */
   --font-text: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;

@@ -36,7 +36,7 @@ function restoreTest(id: number, key: string, owner?: string) {
   }
 }
 
-// прохождение теста: загрузка, шаги, ответы и отправка результата
+// весь workflow прохождения теста
 export function useTestRun(id: number) {
   const { user } = useAuth()
   const { key } = useLocation()

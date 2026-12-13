@@ -20,7 +20,7 @@ function saveSession(data: TokenResponse) {
   return toUser(data.user)
 }
 
-// после перезагрузки: cookie уходит сама, сервер отдаёт новый access-токен и пользователя
+// acces-token
 export async function restoreSession() {
   try {
     return toUser((await refreshSession()).user)

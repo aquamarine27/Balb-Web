@@ -17,7 +17,7 @@ export default function MainLayout() {
   const lenis = useLenis()
   const [forced, setForced] = useState(false)
 
-  // For New Year
+  // For New Year Context 
   const season = useSeason()
   const newYear = season === 'new-year'
   
