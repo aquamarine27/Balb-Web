@@ -1,24 +1,67 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router'
 import { isAxiosError } from 'axios'
 
-import { getTest, submitResult } from '../api/testService/tests'
+import { getTest, previewResult, submitResult } from '../api/testService/tests'
+import { STORAGE_KEYS } from '../constants'
 import { useAuth } from './useAuth'
-import type { ApiTest, ApiTestResult } from '../types'
+import type { ApiTest, ApiTestPreview, ApiTestReview } from '../types'
 
 export type TestLoad = 'loading' | 'ready' | 'error' | 'missing'
-export type TestFinish = 'idle' | 'login' | 'sending' | 'error' | 'done'
+export type TestFinish = 'idle' | 'sending' | 'error' | 'updated' | 'done'
+
+export interface TestRunResult extends ApiTestPreview {
+  completed_at: string
+  saved?: { owner: string; attemptId: number }
+  review?: ApiTestReview
+}
+
+interface CompletedTest {
+  key: string
+  result: TestRunResult
+  answers?: Record<number, number>
+}
+
+function restoreTest(id: number, key: string, owner?: string) {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEYS.testResult)
+    if (!raw) return null
+    const entry: CompletedTest = JSON.parse(raw)
+    const { result } = entry
+    if (entry.key !== key || result.test_id !== id || result.saved?.owner !== owner) return null
+    if (!Array.isArray(result.scores) || !Number.isFinite(Date.parse(result.completed_at))) return null
+    return entry
+  } catch {
+    return null
+  }
+}
 
 // прохождение теста: загрузка, шаги, ответы и отправка результата
 export function useTestRun(id: number) {
   const { user } = useAuth()
+  const { key } = useLocation()
+  const [restored] = useState(() => restoreTest(id, key, user?.id))
   const [test, setTest] = useState<ApiTest | null>(null)
   const [load, setLoad] = useState<TestLoad>('loading')
   const [attempt, setAttempt] = useState(0)
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [answers, setAnswers] = useState<Record<number, number>>(restored?.answers ?? {})
   const [practice, setPractice] = useState(0)
-  const [finish, setFinish] = useState<TestFinish>('idle')
-  const [result, setResult] = useState<ApiTestResult | null>(null)
+  const [finish, setFinish] = useState<TestFinish>(restored ? 'done' : 'idle')
+  const [result, setResult] = useState<TestRunResult | null>(restored?.result ?? null)
+
+  useEffect(() => {
+    try {
+      if (!result || finish === 'updated' || (result.saved && result.saved.owner !== user?.id)) {
+        sessionStorage.removeItem(STORAGE_KEYS.testResult)
+        return
+      }
+      const entry: CompletedTest = { key, result, answers: result.saved ? undefined : answers }
+      sessionStorage.setItem(STORAGE_KEYS.testResult, JSON.stringify(entry))
+    } catch {
+      // Прохождение доступно и при отключённом хранилище.
+    }
+  }, [key, result, finish, answers, user?.id])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -44,31 +87,48 @@ export function useTestRun(id: number) {
     else setPractice(next)
   }
 
-  const submit = useCallback(() => {
-    if (!user) return setFinish('login')
+  const submit = useCallback(async () => {
+    if (!test) return
+    if (result && result.test_version !== test.version) return setFinish('updated')
     setFinish('sending')
-    submitResult(id, questions.map((q) => ({ question_id: q.id, value: answers[q.id] ?? 0 })))
-      .then((data) => {
-        setResult(data)
-        setFinish('done')
-      })
-      .catch(() => setFinish('error'))
-  }, [user, id, questions, answers])
+    const body = {
+      test_version: test.version,
+      answers: questions.map((q) => ({ question_id: q.id, value: answers[q.id] ?? 0 })),
+    }
+    try {
+      if (user) {
+        const data = await submitResult(id, body)
+        setResult({ ...data, saved: { owner: user.id, attemptId: data.attempt_id } })
+      } else {
+        const data = await previewResult(id, body)
+        setResult({ ...data, completed_at: new Date().toISOString() })
+      }
+      setFinish('done')
+    } catch (error) {
+      setFinish(isAxiosError(error) && error.response?.status === 409 ? 'updated' : 'error')
+    }
+  }, [user, id, test, questions, answers, result])
 
   useEffect(() => {
-    if (finish !== 'login' || !user) return
-    const id = setTimeout(submit)
-    return () => clearTimeout(id)
-  }, [finish, user, submit])
+    if (finish !== 'done' || !user || !result || result.saved || !test) return
+    const timer = window.setTimeout(submit)
+    return () => window.clearTimeout(timer)
+  }, [finish, result, user, submit, test])
 
   const next = () => (step < total ? setStep(step + 1) : submit())
   const prev = () => setStep((s) => Math.max(0, s - 1))
 
   const restart = () => {
+    window.scrollTo(0, 0)
     setAnswers({})
+    setPractice(0)
     setStep(0)
     setResult(null)
     setFinish('idle')
+    if (finish === 'updated') {
+      setLoad('loading')
+      setAttempt((a) => a + 1)
+    }
   }
 
   return {
@@ -87,6 +147,7 @@ export function useTestRun(id: number) {
     prev,
     finish,
     result,
+    setReview: (review: ApiTestReview) => setResult((current) => current && current === result ? { ...current, review } : current),
     submit,
     restart,
   }

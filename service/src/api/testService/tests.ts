@@ -1,6 +1,7 @@
+import axios from 'axios'
 import api from '../axiosInstance'
-import { TESTS } from '../endpoints'
-import type { ApiCategory, ApiTest, ApiTestResult, ApiTestSummary, Quiz } from '../../types'
+import { BASE_URL, TESTS } from '../endpoints'
+import type { ApiCategory, ApiTest, ApiTestPreview, ApiTestResult, ApiTestReview, ApiTestSummary, Quiz } from '../../types'
 
 function safeImageUrl(url?: string) {
   if (!url) return null
@@ -50,9 +51,23 @@ export async function getTest(id: number, signal?: AbortSignal) {
   return { ...data, image_url: safeImageUrl(data.image_url) ?? undefined }
 }
 
-// value каждого ответа: положение слайдера от -1 до 1. Нужен вход
-export async function submitResult(id: number, answers: { question_id: number; value: number }[]) {
-  const { data } = await api.post<ApiTestResult>(TESTS.results(id), { answers })
+interface Submission {
+  test_version: number
+  answers: { question_id: number; value: number }[]
+}
+
+export async function previewResult(id: number, body: Submission) {
+  const { data } = await axios.post<ApiTestPreview>(TESTS.preview(id), body, { baseURL: BASE_URL })
+  return data
+}
+
+export async function submitResult(id: number, body: Submission) {
+  const { data } = await api.post<ApiTestResult>(TESTS.results(id), body)
+  return data
+}
+
+export async function getTestReview(attemptId: number, locale: string) {
+  const { data } = await api.post<ApiTestReview>(TESTS.review(attemptId), null, { params: { locale } })
   return data
 }
 

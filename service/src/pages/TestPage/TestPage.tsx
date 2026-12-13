@@ -8,6 +8,7 @@ import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
 import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
+import { useAuth } from '../../hooks/useAuth'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useSliderDemo } from '../../hooks/useSliderDemo'
 import { useSize } from '../../hooks/useSize'
@@ -16,6 +17,8 @@ import styles from './TestPage.module.css'
 
 export default function TestPage() {
   const { id } = useParams()
+  const { loading } = useAuth()
+  if (loading) return <Loader />
   const testId = Number(id)
   if (!Number.isSafeInteger(testId) || testId <= 0) return <NotFound meta={SEO.missing} />
   return <TestRun key={testId} id={testId} />
@@ -45,22 +48,28 @@ function TestRun({ id }: { id: number }) {
 
   const { test } = run
 
-  if (run.finish === 'done' && run.result)
+  if (run.result && run.finish !== 'updated')
     return (
-      <div className={styles.page}>
-        <TestResult result={run.result} onRestart={run.restart} />
-      </div>
+      <TestResult
+        result={run.result}
+        onReview={run.setReview}
+        saving={run.finish === 'sending'}
+        failed={run.finish === 'error'}
+        onLogin={openLogin}
+        onSave={run.submit}
+        onRestart={run.restart}
+      />
     )
 
   if (run.finish !== 'idle')
     return (
       <div className={styles.page}>
         {run.finish === 'sending' && <Loader text={TEST_TEXTS.counting} />}
-        {run.finish === 'login' && (
+        {run.finish === 'updated' && (
           <StatusMessage
-            title={TEST_TEXTS.login.title}
-            text={TEST_TEXTS.login.text}
-            action={{ label: TEST_TEXTS.login.action, onClick: openLogin }}
+            title={TEST_TEXTS.updated}
+            text={TEST_TEXTS.updatedHint}
+            action={{ label: TEST_TEXTS.again, onClick: run.restart }}
           />
         )}
         {run.finish === 'error' && (

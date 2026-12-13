@@ -52,14 +52,28 @@ export interface ApiTest extends ApiTestSummary {
   questions: { id: number; position: number; text: string }[];
 }
 
-export interface ApiTestResult {
-  attempt_id: number;
+export interface ApiTestPreview {
   test_id: number;
   test_version: number;
   test_title: string;
   locale: string;
-  completed_at: string;
   scores: { key: string; title: string; normalized_score: number }[];
+}
+
+export interface ApiTestResult extends ApiTestPreview {
+  attempt_id: number;
+  completed_at: string;
+}
+
+interface ReviewAnswer {
+  question_id: number;
+  question: string;
+  agreement_hundredths: number;
+}
+
+export interface ApiTestReview {
+  summary: string;
+  observations: (ReviewAnswer & { contrast?: ReviewAnswer })[];
 }
 
 // экраны модалки входа

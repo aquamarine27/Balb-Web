@@ -16,6 +16,8 @@ export const TESTS = {
   list: '/tests',
   categories: '/tests/categories',
   one: (id: number) => `/tests/${id}`,
+  preview: (id: number) => `/tests/${id}/preview`,
+  review: (attemptId: number) => `/tests/me/results/${attemptId}/review`,
   results: (id: number) => `/tests/${id}/results`,
   myResults: '/tests/me/results',
 } as const
