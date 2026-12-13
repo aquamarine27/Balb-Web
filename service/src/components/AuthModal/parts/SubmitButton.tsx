@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 import styles from '../AuthModal.module.css'
 
-// кнопка с подсветкой, которая плавно следует за курсором
+// кнопка которая плавно следует за курсором
 export default function SubmitButton({ children, pending = false }: { children: ReactNode; pending?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
 

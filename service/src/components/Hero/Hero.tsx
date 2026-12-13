@@ -12,7 +12,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
 const SOFT = [0.45, 0, 0.55, 1] as const
 const DURATION = 2
 
-// TODO: плейсхолдер — оттенки фона слайдов, пока у квизов нет картинок
+// if image doesn`t load at HeroBanner
 const PLACEHOLDER_HUES = [300, 350, 250]
 
 const slide = {

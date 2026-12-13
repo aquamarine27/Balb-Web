@@ -46,7 +46,6 @@
 
 .heading {
   margin: 0;
-  /* телефон 18px, ноутбук ~26px, большой монитор 30px */
   font-size: clamp(1.375rem, 0.9rem + 0.9vw, 1.875rem);
   text-wrap: balance;
 }

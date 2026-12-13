@@ -16,8 +16,6 @@ export default function Loader({ text = 'Loading, please wait' }: Props) {
         <span />
         <span />
       </div>
-
-      {/*каждая буква это отдельный span бтв */}
       <p className={styles.text} aria-hidden="true" style={{ '--n': letters.length } as CSSProperties}>
         {letters.map((char, i) => (
           <span key={i} style={{ '--i': i } as CSSProperties}>

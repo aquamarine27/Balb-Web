@@ -1,7 +1,6 @@
-/* Появляется с задержкой 0.3s: если ответ пришёл быстро, лоадер не мелькнёт */
 .loader {
   --cycle: 2s;
-  --ease: cubic-bezier(0.37, 0, 0.63, 1); /* плавный синус */
+  --ease: cubic-bezier(0.37, 0, 0.63, 1); 
 
   display: flex;
   flex-direction: column;
@@ -12,7 +11,7 @@
   animation: appear 0.6s var(--ease) 0.3s backwards;
 }
 
-/* Точки и буквы — одна волна слева направо */
+
 .dots {
   display: flex;
   gap: 0.5rem;
@@ -35,9 +34,6 @@
   }
 }
 
-/* Волна проходит по всей фразе за 1.2s, какой бы длины она ни была.
-   will-change выносит буквы на отдельный слой: без него браузер на каждом кадре
-   перерисовывает текст с привязкой к пикселям, и движение получается рваным */
 .text {
   font-size: var(--fs-text);
   color: var(--text);
@@ -46,7 +42,7 @@
     display: inline-block;
     will-change: transform;
     animation: letter var(--cycle) var(--ease) infinite;
-    animation-delay: calc(var(--i) / var(--n) * 1.2s - var(--cycle)); /* минус цикл — волна идёт сразу, без паузы на старте */
+    animation-delay: calc(var(--i) / var(--n) * 1.2s - var(--cycle)); 
   }
 }
 
@@ -68,7 +64,6 @@
   }
 }
 
-/* Буква двигается только 30% цикла (0.6s) — одновременно поднята лишь пара соседних */
 @keyframes letter {
   0%, 30%, 100% {
     color: var(--text);

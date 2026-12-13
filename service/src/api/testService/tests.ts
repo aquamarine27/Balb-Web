@@ -93,7 +93,7 @@ export async function getSavedReview(attemptId: number, signal: AbortSignal) {
   return data.reviews?.find((item) => item.attempt_id === attemptId)?.result
 }
 
-// placeholder: для последних результатов в профиле (ещё не сделано)
+// placeholder: для последних результатов в профиле
 export async function getMyResults(limit = 20) {
   const { data } = await api.get<{ results: ApiTestResult[]; total: number }>(TESTS.myResults, { params: { limit, locale } })
   return data

@@ -69,7 +69,7 @@ export async function updateProfile(changes: { username?: string; avatar_index?:
   return toUser(data)
 }
 
-// сервер отзывает токен из cookie и стирает её
+// resete cookie
 export async function logout() {
   endSession()
   await api.post(AUTH.logout).catch(() => {})
