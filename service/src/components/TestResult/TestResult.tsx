@@ -3,16 +3,15 @@ import { Link } from 'react-router'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 
 import { getErrorCode } from '../../api/authService/auth'
-import { getTestReview } from '../../api/testService/tests'
+import { getReviewAccess, getSavedReview, getTestReview } from '../../api/testService/tests'
 import { EASE, LOAD_ERROR, TEST_TEXTS } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
 import type { TestRunResult } from '../../hooks/useTestRun'
-import type { ApiTestReview } from '../../types'
+import type { ApiReviewAccess, ApiTestReview } from '../../types'
 import styles from './TestResult.module.css'
 
 interface Props {
   result: TestRunResult
-  onReview: (review: ApiTestReview) => void
   saving: boolean
   failed: boolean
   onLogin: () => void
@@ -67,40 +66,113 @@ function Score({ title, value, index }: { title: string; value: number; index?: 
   )
 }
 
-function Analysis({ attemptId, result, onReview }: Pick<Props, 'result' | 'onReview'> & { attemptId: number }) {
-  const { review, locale } = result
+function ReviewLoader({ generating }: { generating: boolean }) {
+  return (
+    <div className={styles.loader} role="status">
+      <span className={styles.pulse} aria-hidden="true">
+        <i /><i /><i /><i /><i />
+      </span>
+      {generating && TEST_TEXTS.generating}
+    </div>
+  )
+}
+
+function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) {
+  const [review, setReview] = useState<ApiTestReview>()
+  const [access, setAccess] = useState<ApiReviewAccess>()
+  const [checking, setChecking] = useState(true)
+  const [checkAttempt, setCheckAttempt] = useState(0)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.allSettled([getReviewAccess(signal), getSavedReview(attemptId, signal)]).then(([profile, saved]) => {
+      if (signal.aborted) return
+      if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value)
+      else setError(TEST_TEXTS.unavailable)
+      if (saved.status === 'fulfilled') setReview(saved.value)
+      setChecking(false)
+    })
+    return () => controller.abort()
+  }, [attemptId, checkAttempt])
+
+  const retryCheck = () => {
+    setChecking(true)
+    setError('')
+    setCheckAttempt((count) => count + 1)
+  }
 
   const generate = async () => {
     setPending(true)
     setError('')
     try {
-      onReview(await getTestReview(attemptId, locale))
+      setReview(await getTestReview(attemptId))
     } catch (err) {
       const code = getErrorCode(err)
       if (code === 'monthly_limit') setError(TEST_TEXTS.monthlyLimit)
       else if (code === 'generation_in_progress') setError(TEST_TEXTS.busy)
+      else if (code === 'subscription_required') setError(TEST_TEXTS.reviewSubscription)
+      else if (code === 'generation_limit') setError(TEST_TEXTS.reviewQuota)
+      else if (code === 'version_conflict' || code === 'missing_attempt') setError(TEST_TEXTS.outdatedReview)
       else setError(TEST_TEXTS.unavailable)
     } finally {
       setPending(false)
     }
   }
 
+  if (checking || pending) return <ReviewLoader generating={pending} />
+
+  const allowance = access?.free_monthly?.features.reviews
+  const free = access && !access.subscribed
+  const reserved = free && allowance?.remaining === 0 && allowance.reserved > 0
+  const monthlyLimit = error === TEST_TEXTS.monthlyLimit || (free && allowance?.remaining === 0 && !reserved)
+  if (!review && monthlyLimit)
+    return (
+      <p className={styles.prompt}>
+        {TEST_TEXTS.monthlyLimit}
+        {access?.free_monthly && <> {TEST_TEXTS.resets} {dateFormat.format(new Date(access.free_monthly.resets_at))}</>}
+      </p>
+    )
   if (!review)
     return (
-      <>
-        {error && <p>{error}</p>}
-        {error !== TEST_TEXTS.monthlyLimit && (
-          <button type="button" className={styles.action} onClick={generate} disabled={pending}>
-            {pending ? TEST_TEXTS.generating : error ? LOAD_ERROR.action : TEST_TEXTS.generate}
+      <div className={styles.prompt}>
+        {error || reserved ? <p>{error || TEST_TEXTS.busy}</p> : allowance && free && (
+          <div className={styles.allowance}>
+            <span className={styles.credits} aria-hidden="true">
+              {Array.from({ length: allowance.limit }, (_, i) => (
+                <i key={i} data-available={i < allowance.remaining} />
+              ))}
+            </span>
+            <p>{TEST_TEXTS.reviewsLeft(allowance.remaining, allowance.limit)}</p>
+          </div>
+        )}
+        {error !== TEST_TEXTS.outdatedReview && error !== TEST_TEXTS.reviewSubscription && (
+          <button
+            type="button"
+            className={styles.action}
+            data-comic={!error && !reserved || undefined}
+            onClick={!access || reserved ? retryCheck : generate}
+          >
+            {!error && !reserved && (
+              <svg className={styles.ink} viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
+                <path pathLength="1" d="M24 3 Q95 0 175 2 C205 2 206 47 176 48 Q97 50 24 47 C-5 47 -7 5 26 3 L45 2" />
+                <path pathLength="1" d="M24 2 Q103 4 175 1.5 C206 1 204 46 177 47 Q94 48 23 48 C-6 47 -5 3 26 2 L40 2.5" />
+                <path pathLength="1" d="M23 3 Q109 0 176 3 C204 4 206 46 176 47 Q86 50 23 46 C-5 46 -6 4 26 3 L43 2" />
+              </svg>
+            )}
+            <svg className={styles.glint} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19.5 4.5 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4.5 19 0" />
+            </svg>
+            {error || reserved ? LOAD_ERROR.action : TEST_TEXTS.generate}
           </button>
         )}
-      </>
+      </div>
     )
 
   return (
-    <div className={styles.review} lang={locale}>
+    <div className={styles.review} lang={review.locale ?? locale}>
       <p>{review.summary}</p>
       {!!review.observations?.length && (
         <details>
@@ -117,13 +189,19 @@ function Analysis({ attemptId, result, onReview }: Pick<Props, 'result' | 'onRev
   )
 }
 
-export default function TestResult({ result, onReview, saving, failed, onLogin, onSave, onRestart }: Props) {
+export default function TestResult({ result, saving, failed, onLogin, onSave, onRestart }: Props) {
   const { saved, scores } = result
   const overall = scores.find((score) => score.key === 'overall')
   const scales = scores.filter((score) => score !== overall)
-  const average = scales.reduce((sum, score) => sum + score.normalized_score, 0) / (scales.length || 1)
   const { user } = useAuth()
   const reduced = useReducedMotion()
+  if (saved && saved.owner !== user?.id)
+    return (
+      <div className={styles.result}>
+        <p>{TEST_TEXTS.otherAccount}</p>
+        <Link to="/">{TEST_TEXTS.resultExit}</Link>
+      </div>
+    )
   return (
     <section className={styles.result}>
       <motion.div
@@ -134,9 +212,7 @@ export default function TestResult({ result, onReview, saving, failed, onLogin, 
       >
         <h1>{result.test_title}</h1>
         <time dateTime={result.completed_at}>{dateFormat.format(new Date(result.completed_at))}</time>
-        {scores.length > 0 && (
-          <Score title={overall?.title ?? TEST_TEXTS.average} value={overall?.normalized_score ?? average} />
-        )}
+        {overall && <Score title={overall.title} value={overall.normalized_score} />}
         {scales.length > 0 && (
           <ul className={styles.scales}>
             {scales.map((score, i) => (
@@ -149,13 +225,19 @@ export default function TestResult({ result, onReview, saving, failed, onLogin, 
         <div className={styles.analysis} aria-live="polite">
           {!user ? (
             <button type="button" className={styles.locked} onClick={onLogin}>
-              <span className={styles.lock} aria-hidden="true" />
+              <span className={styles.halo} aria-hidden="true">
+                <span className={styles.lock} />
+              </span>
               <span>{TEST_TEXTS.unlock}</span>
+              <span className={styles.unlock}>
+                {TEST_TEXTS.unlockAction}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
+                </svg>
+              </span>
             </button>
-          ) : saved && saved.owner !== user.id ? (
-            <p>{TEST_TEXTS.otherAccount}</p>
           ) : saved ? (
-            <Analysis key={saved.attemptId} attemptId={saved.attemptId} result={result} onReview={onReview} />
+            <Analysis key={saved.attemptId} attemptId={saved.attemptId} locale={result.locale} />
           ) : (
             <>
               {failed && <p>{TEST_TEXTS.saveError}</p>}

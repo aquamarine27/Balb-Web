@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 
-import { DURATION_PLACEHOLDER } from '../../constants'
 import { TestPage } from '../../pages/lazy'
 import { onIntent } from '../../utils/lazyWithPreload'
 import type { Quiz } from '../../types'
@@ -21,10 +20,11 @@ export default function Card({ quiz }: Props) {
             {quiz.title}
           </Link>
         </h3>
-        {/* placeholder: пока бекенд не отдаёт время прохождения, стоит заглушка */}
-        <span className={styles.duration}>
-          <span className={styles.clockIcon} />~{quiz.duration ?? DURATION_PLACEHOLDER} min
-        </span>
+        {quiz.duration != null && (
+          <span className={styles.duration}>
+            <span className={styles.clockIcon} />~{quiz.duration} min
+          </span>
+        )}
       </div>
     </article>
   )

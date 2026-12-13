@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { isAxiosError } from 'axios'
 
-import { getTest, previewResult, submitResult } from '../api/testService/tests'
+import { getLatestResult, getTest, previewResult, submitResult } from '../api/testService/tests'
 import { STORAGE_KEYS } from '../constants'
 import { useAuth } from './useAuth'
-import type { ApiTest, ApiTestPreview, ApiTestReview } from '../types'
+import type { ApiTest, ApiTestPreview, ApiTestResult } from '../types'
 
 export type TestLoad = 'loading' | 'ready' | 'error' | 'missing'
 export type TestFinish = 'idle' | 'sending' | 'error' | 'updated' | 'done'
@@ -13,7 +13,10 @@ export type TestFinish = 'idle' | 'sending' | 'error' | 'updated' | 'done'
 export interface TestRunResult extends ApiTestPreview {
   completed_at: string
   saved?: { owner: string; attemptId: number }
-  review?: ApiTestReview
+}
+
+function savedResult(data: ApiTestResult, owner: string): TestRunResult {
+  return { ...data, saved: { owner, attemptId: data.attempt_id } }
 }
 
 interface CompletedTest {
@@ -22,13 +25,13 @@ interface CompletedTest {
   answers?: Record<number, number>
 }
 
-function restoreTest(id: number, key: string, owner?: string) {
+function restorePreview(id: number, key: string) {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEYS.testResult)
     if (!raw) return null
     const entry: CompletedTest = JSON.parse(raw)
     const { result } = entry
-    if (entry.key !== key || result.test_id !== id || result.saved?.owner !== owner) return null
+    if (entry.key !== key || result.test_id !== id || result.saved || !entry.answers) return null
     if (!Array.isArray(result.scores) || !Number.isFinite(Date.parse(result.completed_at))) return null
     return entry
   } catch {
@@ -40,10 +43,10 @@ function restoreTest(id: number, key: string, owner?: string) {
 export function useTestRun(id: number) {
   const { user } = useAuth()
   const { key } = useLocation()
-  const [restored] = useState(() => restoreTest(id, key, user?.id))
+  const [restored] = useState(() => user ? null : restorePreview(id, key))
   const [test, setTest] = useState<ApiTest | null>(null)
   const [load, setLoad] = useState<TestLoad>('loading')
-  const [attempt, setAttempt] = useState(0)
+  const [retaking, setRetaking] = useState(false)
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>(restored?.answers ?? {})
   const [practice, setPractice] = useState(0)
@@ -52,22 +55,32 @@ export function useTestRun(id: number) {
 
   useEffect(() => {
     try {
-      if (!result || finish === 'updated' || (result.saved && result.saved.owner !== user?.id)) {
+      if (!result || finish === 'updated' || result.saved) {
         sessionStorage.removeItem(STORAGE_KEYS.testResult)
         return
       }
-      const entry: CompletedTest = { key, result, answers: result.saved ? undefined : answers }
+      const entry: CompletedTest = { key, result, answers }
       sessionStorage.setItem(STORAGE_KEYS.testResult, JSON.stringify(entry))
     } catch {
       // Прохождение доступно и при отключённом хранилище.
     }
-  }, [key, result, finish, answers, user?.id])
+  }, [key, result, finish, answers])
 
   useEffect(() => {
+    if (load !== 'loading') return
     const controller = new AbortController()
-    getTest(id, controller.signal)
-      .then((data) => {
+    const owner = user?.id
+    Promise.all([
+      getTest(id, controller.signal),
+      owner && !retaking ? getLatestResult(id, controller.signal) : null,
+    ])
+      .then(([data, latest]) => {
+        if (controller.signal.aborted) return
         setTest(data)
+        if (latest && owner) {
+          setResult(savedResult(latest, owner))
+          setFinish('done')
+        }
         setLoad('ready')
       })
       .catch((err) => {
@@ -75,7 +88,7 @@ export function useTestRun(id: number) {
         setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : 'error')
       })
     return () => controller.abort()
-  }, [id, attempt])
+  }, [id, load, retaking, user?.id])
 
   const questions = useMemo(() => [...(test?.questions ?? [])].sort((a, b) => a.position - b.position), [test])
   const total = questions.length
@@ -98,7 +111,7 @@ export function useTestRun(id: number) {
     try {
       if (user) {
         const data = await submitResult(id, body)
-        setResult({ ...data, saved: { owner: user.id, attemptId: data.attempt_id } })
+        setResult(savedResult(data, user.id))
       } else {
         const data = await previewResult(id, body)
         setResult({ ...data, completed_at: new Date().toISOString() })
@@ -124,20 +137,17 @@ export function useTestRun(id: number) {
     setPractice(0)
     setStep(0)
     setResult(null)
+    setRetaking(true)
     setFinish('idle')
     if (finish === 'updated') {
       setLoad('loading')
-      setAttempt((a) => a + 1)
     }
   }
 
   return {
     test,
     load,
-    reload: () => {
-      setLoad('loading')
-      setAttempt((a) => a + 1)
-    },
+    reload: () => setLoad('loading'),
     step,
     total,
     question,
@@ -147,7 +157,6 @@ export function useTestRun(id: number) {
     prev,
     finish,
     result,
-    setReview: (review: ApiTestReview) => setResult((current) => current && current === result ? { ...current, review } : current),
     submit,
     restart,
   }

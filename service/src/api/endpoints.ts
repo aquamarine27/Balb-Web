@@ -20,4 +20,6 @@ export const TESTS = {
   review: (attemptId: number) => `/tests/me/results/${attemptId}/review`,
   results: (id: number) => `/tests/${id}/results`,
   myResults: '/tests/me/results',
+  profile: '/tests/me/profile',
+  reviews: '/tests/me/profile/reviews',
 } as const

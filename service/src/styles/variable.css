@@ -25,6 +25,11 @@
   --danger: light-dark(#ef4444, #f87171);
   --nav-on-accent: #fff;
   --nav-on-dark: #c9b0f5;
+  --score-blue: #c8dfff;
+  --score-lilac: #c9b0da;
+  --score-green: #cdd8b3;
+  --score-sand: #c7a576;
+  --score-yellow: #f4dc73;
   --scrollbar-track: #08060d;
   --scrollbar: color-mix(in srgb, var(--accent) 65%, #fff);
   --scrollbar-hover: color-mix(in srgb, var(--accent) 40%, #fff);

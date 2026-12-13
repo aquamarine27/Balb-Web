@@ -75,10 +75,9 @@ export async function logout() {
   await api.post(AUTH.logout).catch(() => {})
 }
 
-// - forgot password flow (placeholder for future implementation)
+// The one-time token is delivered by email.
 export async function forgotPassword(email: string) {
-  const { data } = await api.post<{ reset_token?: string }>(AUTH.forgotPassword, { email })
-  return data.reset_token ?? null
+  await api.post(AUTH.forgotPassword, { email })
 }
 
 // - reset password flow

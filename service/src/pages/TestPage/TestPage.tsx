@@ -52,7 +52,6 @@ function TestRun({ id }: { id: number }) {
     return (
       <TestResult
         result={run.result}
-        onReview={run.setReview}
         saving={run.finish === 'sending'}
         failed={run.finish === 'error'}
         onLogin={openLogin}

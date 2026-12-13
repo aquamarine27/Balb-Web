@@ -29,7 +29,7 @@ export interface Quiz {
   id: number;
   title: string;
   imageUrl: string | null;
-  duration: number | null; // placeholder: на бекенде нет, минуты
+  duration: number | null;
 }
 
 // тесты из API
@@ -39,6 +39,7 @@ export interface ApiCategory {
 }
 
 export interface ApiTestSummary {
+  estimated_minutes?: number | null;
   id: number;
   title: string;
   image_url?: string;
@@ -72,8 +73,17 @@ interface ReviewAnswer {
 }
 
 export interface ApiTestReview {
+  locale: string;
   summary: string;
   observations: (ReviewAnswer & { contrast?: ReviewAnswer })[];
+}
+
+export interface ApiReviewAccess {
+  subscribed: boolean;
+  free_monthly: {
+    resets_at: string;
+    features: { reviews: { remaining: number; limit: number; reserved: number } };
+  };
 }
 
 // экраны модалки входа

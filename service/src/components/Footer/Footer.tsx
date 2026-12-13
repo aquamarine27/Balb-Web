@@ -8,7 +8,7 @@ import styles from './Footer.module.css'
 
 const NAV = [
   { title: 'Explore', links: [{ label: 'All quizzes', to: '?search=' }, { label: 'Categories', to: '/#categories' }] },
-  { title: 'Company', links: [{ label: 'About', to: '/' }, { label: 'Contact', to: '/terms#contact' }] },
+  { title: 'Company', links: [{ label: 'Subscription', to: '/terms#subscription' }, { label: 'Contact', to: '/terms#contact' }] },
 ]
 
 const LEGAL = [
