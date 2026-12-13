@@ -1,6 +1,6 @@
 import { SLIDER_DEMO } from '../../constants'
 
-// плавный разгон и торможение, как у руки
+// плавный разгон и торможение
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 const { stops, delay, hold, moveBase, movePerUnit } = SLIDER_DEMO

@@ -18,6 +18,7 @@ function App() {
         <Routes>
           <Route element={<MainLayout />}>
             <Route index element={<Home />} />
+            <Route path="reset-password" element={<Home />} />
             <Route path="terms" element={<Terms />} />
             <Route path="tests/:id" element={<TestPage />} />
             <Route element={<RequireAuth />}>

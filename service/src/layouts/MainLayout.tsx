@@ -17,9 +17,8 @@ export default function MainLayout() {
   const lenis = useLenis()
   const [forced, setForced] = useState(false)
 
-  // For New Year
+  // For New Year Context 
   const season = useSeason()
-  const newYear = season === 'new-year'
   
   useEffect(() => {
     if (lenis) lenis.scrollTo(0, { immediate: true })
@@ -28,7 +27,7 @@ export default function MainLayout() {
 
   return (
     <div className={styles.layout} data-profile={profile || undefined} data-terms={terms || undefined} data-season={season ?? undefined}>
-      <NavBar profile={profile} newYear={newYear} />
+      <NavBar profile={profile} />
       <main className={styles.main}>
         <Suspense>
           <Outlet context={setForced satisfies ShowFooter} />

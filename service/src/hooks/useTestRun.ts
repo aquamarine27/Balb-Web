@@ -1,30 +1,86 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router'
 import { isAxiosError } from 'axios'
 
-import { getTest, submitResult } from '../api/testService/tests'
+import { getLatestResult, getTest, previewResult, submitResult } from '../api/testService/tests'
+import { STORAGE_KEYS } from '../constants'
 import { useAuth } from './useAuth'
-import type { ApiTest, ApiTestResult } from '../types'
+import type { ApiTest, ApiTestPreview, ApiTestResult } from '../types'
 
 export type TestLoad = 'loading' | 'ready' | 'error' | 'missing'
-export type TestFinish = 'idle' | 'login' | 'sending' | 'error' | 'done'
+export type TestFinish = 'idle' | 'sending' | 'error' | 'updated' | 'done'
 
-// прохождение теста: загрузка, шаги, ответы и отправка результата
+export interface TestRunResult extends ApiTestPreview {
+  completed_at: string
+  saved?: { owner: string; attemptId: number }
+}
+
+function savedResult(data: ApiTestResult, owner: string): TestRunResult {
+  return { ...data, saved: { owner, attemptId: data.attempt_id } }
+}
+
+interface CompletedTest {
+  key: string
+  result: TestRunResult
+  answers?: Record<number, number>
+}
+
+function restorePreview(id: number, key: string) {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEYS.testResult)
+    if (!raw) return null
+    const entry: CompletedTest = JSON.parse(raw)
+    const { result } = entry
+    if (entry.key !== key || result.test_id !== id || result.saved || !entry.answers) return null
+    if (!Array.isArray(result.scores) || !Number.isFinite(Date.parse(result.completed_at))) return null
+    return entry
+  } catch {
+    return null
+  }
+}
+
+// весь workflow прохождения теста
 export function useTestRun(id: number) {
   const { user } = useAuth()
+  const { key } = useLocation()
+  const [restored] = useState(() => user ? null : restorePreview(id, key))
   const [test, setTest] = useState<ApiTest | null>(null)
   const [load, setLoad] = useState<TestLoad>('loading')
-  const [attempt, setAttempt] = useState(0)
+  const [retaking, setRetaking] = useState(false)
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [answers, setAnswers] = useState<Record<number, number>>(restored?.answers ?? {})
   const [practice, setPractice] = useState(0)
-  const [finish, setFinish] = useState<TestFinish>('idle')
-  const [result, setResult] = useState<ApiTestResult | null>(null)
+  const [finish, setFinish] = useState<TestFinish>(restored ? 'done' : 'idle')
+  const [result, setResult] = useState<TestRunResult | null>(restored?.result ?? null)
 
   useEffect(() => {
+    try {
+      if (!result || finish === 'updated' || result.saved) {
+        sessionStorage.removeItem(STORAGE_KEYS.testResult)
+        return
+      }
+      const entry: CompletedTest = { key, result, answers }
+      sessionStorage.setItem(STORAGE_KEYS.testResult, JSON.stringify(entry))
+    } catch {
+      // Прохождение доступно и при отключённом хранилище.
+    }
+  }, [key, result, finish, answers])
+
+  useEffect(() => {
+    if (load !== 'loading') return
     const controller = new AbortController()
-    getTest(id, controller.signal)
-      .then((data) => {
+    const owner = user?.id
+    Promise.all([
+      getTest(id, controller.signal),
+      owner && !retaking ? getLatestResult(id, controller.signal) : null,
+    ])
+      .then(([data, latest]) => {
+        if (controller.signal.aborted) return
         setTest(data)
+        if (latest && owner) {
+          setResult(savedResult(latest, owner))
+          setFinish('done')
+        }
         setLoad('ready')
       })
       .catch((err) => {
@@ -32,7 +88,7 @@ export function useTestRun(id: number) {
         setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : 'error')
       })
     return () => controller.abort()
-  }, [id, attempt])
+  }, [id, load, retaking, user?.id])
 
   const questions = useMemo(() => [...(test?.questions ?? [])].sort((a, b) => a.position - b.position), [test])
   const total = questions.length
@@ -44,40 +100,54 @@ export function useTestRun(id: number) {
     else setPractice(next)
   }
 
-  const submit = useCallback(() => {
-    if (!user) return setFinish('login')
+  const submit = useCallback(async () => {
+    if (!test) return
+    if (result && result.test_version !== test.version) return setFinish('updated')
     setFinish('sending')
-    submitResult(id, questions.map((q) => ({ question_id: q.id, value: answers[q.id] ?? 0 })))
-      .then((data) => {
-        setResult(data)
-        setFinish('done')
-      })
-      .catch(() => setFinish('error'))
-  }, [user, id, questions, answers])
+    const body = {
+      test_version: test.version,
+      answers: questions.map((q) => ({ question_id: q.id, value: answers[q.id] ?? 0 })),
+    }
+    try {
+      if (user) {
+        const data = await submitResult(id, body)
+        setResult(savedResult(data, user.id))
+      } else {
+        const data = await previewResult(id, body)
+        setResult({ ...data, completed_at: new Date().toISOString() })
+      }
+      setFinish('done')
+    } catch (error) {
+      setFinish(isAxiosError(error) && error.response?.status === 409 ? 'updated' : 'error')
+    }
+  }, [user, id, test, questions, answers, result])
 
   useEffect(() => {
-    if (finish !== 'login' || !user) return
-    const id = setTimeout(submit)
-    return () => clearTimeout(id)
-  }, [finish, user, submit])
+    if (finish !== 'done' || !user || !result || result.saved || !test) return
+    const timer = window.setTimeout(submit)
+    return () => window.clearTimeout(timer)
+  }, [finish, result, user, submit, test])
 
   const next = () => (step < total ? setStep(step + 1) : submit())
   const prev = () => setStep((s) => Math.max(0, s - 1))
 
   const restart = () => {
+    window.scrollTo(0, 0)
     setAnswers({})
+    setPractice(0)
     setStep(0)
     setResult(null)
+    setRetaking(true)
     setFinish('idle')
+    if (finish === 'updated') {
+      setLoad('loading')
+    }
   }
 
   return {
     test,
     load,
-    reload: () => {
-      setLoad('loading')
-      setAttempt((a) => a + 1)
-    },
+    reload: () => setLoad('loading'),
     step,
     total,
     question,

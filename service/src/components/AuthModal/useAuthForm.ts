@@ -23,7 +23,7 @@ import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
 export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
-  const { signIn } = useAuth()
+  const { user, loading, signIn, signOut } = useAuth()
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [step, setStep] = useState<AuthStep>('email')
   const [email, setEmail] = useState('')
@@ -68,10 +68,16 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
   }
 
   // при каждом открытии модалки
-  const resetAll = (initial: AuthMode = 'login') => {
+  const resetAll = (initial: AuthMode, token?: string) => {
     setMode(initial)
     setEmail('')
     resetFlow()
+    if (token) {
+      resetToken.current = token
+      setStep('reset')
+    } else if (token === '') {
+      setErrors({ email: AUTH_ERRORS.invalid_reset_token[1] })
+    }
   }
 
   const goTo = (next: AuthMode) => {
@@ -88,8 +94,10 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
 
   const validate = () => {
     const found: AuthErrors = {}
-    if (!trimmedEmail) found.email = 'Enter your email'
-    else if (!EMAIL_PATTERN.test(trimmedEmail)) found.email = 'Enter a valid email, like name@mail.com'
+    if (step !== 'reset') {
+      if (!trimmedEmail) found.email = 'Enter your email'
+      else if (!EMAIL_PATTERN.test(trimmedEmail)) found.email = 'Enter a valid email, like name@mail.com'
+    }
 
     if (isLogin) {
       if (!password) found.password = 'Enter your password'
@@ -113,6 +121,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
       await action()
     } catch (err) {
       const errorCode = getErrorCode(err)
+      if (errorCode === 'invalid_reset_token') resetFlow()
       if (errorCode === 'invalid_setup_token') {
         resetFlow()
         showErrors({ email: 'Confirmation expired, please verify your email again' })
@@ -159,18 +168,13 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
       else run(async () => finish(await completeRegistration(setupToken.current, username, password)))
     } else if (step === 'email') {
       run(async () => {
-        const token = await forgotPassword(trimmedEmail)
-        if (!token) {
-          setNotice(`If ${trimmedEmail} has an account, we sent a reset link`)
-          return
-        }
-        resetToken.current = token
-        setStep('reset')
-        setNotice(`Choose a new password for ${trimmedEmail}`)
+        await forgotPassword(trimmedEmail)
+        setNotice(`If ${trimmedEmail} has an account, we sent a reset link`)
       })
     } else {
       run(async () => {
         await resetPassword(resetToken.current, password)
+        if (user) await signOut()
         goTo('login')
         setNotice('Password updated, log in with your new password')
       })
@@ -221,6 +225,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     pending,
     isLogin,
     isForgot,
+    showModeSwitch: !isForgot || (!loading && !user),
     showCode,
     showUsername,
     showPassword,

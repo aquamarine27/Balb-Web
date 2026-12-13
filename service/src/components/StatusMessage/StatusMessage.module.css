@@ -37,7 +37,7 @@
   }
 }
 
-/* сервер не отвечает — карточки «гаснут» */
+/* сервер не отвечает  */
 .error .ghosts span {
   filter: grayscale(1) brightness(0.9);
 }

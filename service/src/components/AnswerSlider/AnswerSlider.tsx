@@ -135,7 +135,6 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
     e.currentTarget.setPointerCapture(e.pointerId)
     anim.current.dragging = true
     onChange(valueAt(e.clientX))
-    // фокус для стрелок, но без рамки — она нужна только при управлении с клавиатуры
     knobRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
   }
   const onPointerMove = (e: PointerEvent) => anim.current.dragging && onChange(valueAt(e.clientX))
@@ -145,7 +144,6 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
 
   const onKeyDown = (e: KeyboardEvent) => {
     const keys: Record<string, number> = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP }
-    // в демо шагаем от того места, где ползунок сейчас
     const from = demo ? anim.current.pos : value
     if (e.key in keys) onChange(Math.round(clamp(from + keys[e.key]) * 100) / 100)
     else if (e.key === 'Home') onChange(-1)

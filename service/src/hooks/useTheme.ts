@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '../constants'
 type Theme = 'light' | 'dark'
 
 
-
+// хук который устанавливает тему
 function getInitialTheme(): Theme {
   const saved = document.documentElement.dataset.theme
   if (saved === 'light' || saved === 'dark') return saved

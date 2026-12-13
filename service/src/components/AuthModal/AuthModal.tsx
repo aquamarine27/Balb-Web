@@ -33,10 +33,11 @@ interface Props {
   open: boolean;
   onClose: () => void;
   initialMode?: AuthMode;
+  resetToken?: string;
   onModeChange?: (mode: AuthMode) => void;
 }
 
-export default function AuthModal({ open, onClose, initialMode = 'login', onModeChange }: Props) {
+export default function AuthModal({ open, onClose, initialMode = 'login', resetToken, onModeChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
   const form = useAuthForm(onClose, initialMode)
@@ -56,7 +57,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', onMode
     const dialog = ref.current
     if (!dialog) return
     if (open && !dialog.open) {
-      form.resetAll(initialMode)
+      form.resetAll(initialMode, resetToken)
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
       dialog.showModal()
     }
@@ -88,33 +89,37 @@ export default function AuthModal({ open, onClose, initialMode = 'login', onMode
               transition={{ duration: 0.35, ease: MODAL_EASE }}
             >
               <h2 className={styles.title}>{AUTH_TITLES[mode]}</h2>
-              <p className={styles.subtitle}>
-                {AUTH_SUBTITLES[mode]}{' '}
-                <TextLink
-                  key={mode}
-                  phrases={isLogin ? AUTH_PHRASES.register : AUTH_PHRASES.login}
-                  auto={autoLinks}
-                  onClick={() => form.goTo(isLogin ? 'register' : 'login')}
-                >
-                  {isLogin ? 'register' : 'log in'}
-                </TextLink>
-              </p>
+              {form.showModeSwitch && (
+                <p className={styles.subtitle}>
+                  {AUTH_SUBTITLES[mode]}{' '}
+                  <TextLink
+                    key={mode}
+                    phrases={isLogin ? AUTH_PHRASES.register : AUTH_PHRASES.login}
+                    auto={autoLinks}
+                    onClick={() => form.goTo(isLogin ? 'register' : 'login')}
+                  >
+                    {isLogin ? 'register' : 'log in'}
+                  </TextLink>
+                </p>
+              )}
             </motion.div>
           </AnimatePresence>
 
           <form className={styles.form} onSubmit={form.handleSubmit} noValidate>
-            <Field error={errors.email} attempt={attempt}>
-              <input
-                className={styles.input}
-                type="email"
-                placeholder="Email"
-                autoComplete={isLogin ? 'email' : 'username'}
-                required
-                aria-invalid={!!errors.email}
-                value={form.email}
-                onChange={(e) => form.changeEmail(e.target.value)}
-              />
-            </Field>
+            {step !== 'reset' && (
+              <Field error={errors.email} attempt={attempt}>
+                <input
+                  className={styles.input}
+                  type="email"
+                  placeholder="Email"
+                  autoComplete={isLogin ? 'email' : 'username'}
+                  required
+                  aria-invalid={!!errors.email}
+                  value={form.email}
+                  onChange={(e) => form.changeEmail(e.target.value)}
+                />
+              </Field>
+            )}
 
             <AnimatePresence initial={false}>
               {form.showCode && (

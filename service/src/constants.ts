@@ -1,8 +1,5 @@
 import type { AuthFieldName, AuthMode } from './types'
 
-// Placeholder duration until the backend sends it, min
-export const DURATION_PLACEHOLDER = 5
-
 // Search placeholder words
 export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', 'by title']
 
@@ -30,6 +27,7 @@ export const STORAGE_KEYS = {
   theme: 'theme',
   session: 'has_session',
   cookieConsent: 'cookie_consent',
+  testResult: 'test_result',
 } as const
 
 // Old token keys, wiped once from users who signed in before the cookie switch
@@ -80,7 +78,7 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
   invalid_code: ['code', 'Wrong or expired code'],
   too_many_attempts: ['code', 'Too many attempts, request a new code'],
   username_taken: ['username', 'This username is already taken'],
-  invalid_reset_token: ['password', 'This reset session has expired, start again'],
+  invalid_reset_token: ['email', 'This link is invalid or expired. Enter your email to request a new one.'],
   invalid_request: ['form', 'Check the fields and try again'],
   network: ['form', "Can't reach the server, check your connection"],
 }
@@ -150,7 +148,8 @@ export const EASE = [0.22, 1, 0.36, 1] as const
 
 // Test page messages and labels
 export const TEST_TEXTS = {
-  login: { title: 'Log in to see your result', text: "Your answers are saved, we'll show the result right after", action: 'Log in' },
+  updated: 'This test has changed',
+  updatedHint: 'Open the latest version to take it again.',
   submitError: "We couldn't count your result",
   counting: 'Counting your result',
   intro: 'How it works',
@@ -161,9 +160,26 @@ export const TEST_TEXTS = {
   exit: 'Exit',
   answer: 'Your answer',
   progress: (title: string) => `${title}, question`,
-  resultHeading: 'Your result',
-  again: 'Take again',
-  more: 'More quizzes',
+  again: 'retake',
+  otherAccount: 'Log in with the account you used to take this test.',
+  saving: 'Saving…',
+  resultExit: 'exit',
+  analysis: 'AI-detailed analysis',
+  unlock: 'Save your results and see what your answers reveal.',
+  unlockAction: 'Log in to unlock',
+  generate: 'Get AI analysis',
+  generating: 'Preparing your analysis…',
+  reviewsLeft: (remaining: number, limit: number) => `${remaining} of ${limit} free analyses left this month`,
+  reviewSubscription: 'A subscription is required for this analysis.',
+  reviewQuota: 'Too many requests. Please try again later.',
+  outdatedReview: 'This attempt is out of date. Retake the test for a new analysis.',
+  monthlyLimit: 'You’ve used all your free analyses this month.',
+  resets: 'Resets on',
+  busy: 'Your analysis is still being prepared. Check again in a moment.',
+  unavailable: 'Analysis is temporarily unavailable. Please try again later.',
+  saveError: 'We couldn’t save your result.',
+  save: 'Save result',
+  observations: 'Highlighted answers',
 }
 
 // Page titles and descriptions for search engines and link previews

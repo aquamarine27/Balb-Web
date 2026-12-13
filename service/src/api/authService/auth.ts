@@ -20,7 +20,7 @@ function saveSession(data: TokenResponse) {
   return toUser(data.user)
 }
 
-// после перезагрузки: cookie уходит сама, сервер отдаёт новый access-токен и пользователя
+// acces-token
 export async function restoreSession() {
   try {
     return toUser((await refreshSession()).user)
@@ -69,16 +69,15 @@ export async function updateProfile(changes: { username?: string; avatar_index?:
   return toUser(data)
 }
 
-// сервер отзывает токен из cookie и стирает её
+// resete cookie
 export async function logout() {
   endSession()
   await api.post(AUTH.logout).catch(() => {})
 }
 
-// - forgot password flow (placeholder for future implementation)
+// The one-time token is delivered by email.
 export async function forgotPassword(email: string) {
-  const { data } = await api.post<{ reset_token?: string }>(AUTH.forgotPassword, { email })
-  return data.reset_token ?? null
+  await api.post(AUTH.forgotPassword, { email })
 }
 
 // - reset password flow

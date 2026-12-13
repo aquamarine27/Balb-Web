@@ -25,6 +25,11 @@
   --danger: light-dark(#ef4444, #f87171);
   --nav-on-accent: #fff;
   --nav-on-dark: #c9b0f5;
+  --score-blue: #c8dfff;
+  --score-lilac: #c9b0da;
+  --score-green: #cdd8b3;
+  --score-sand: #c7a576;
+  --score-yellow: #f4dc73;
   --scrollbar-track: #08060d;
   --scrollbar: color-mix(in srgb, var(--accent) 65%, #fff);
   --scrollbar-hover: color-mix(in srgb, var(--accent) 40%, #fff);
@@ -40,9 +45,9 @@
   --navbar-h-scrolled: 5.5rem;
 
   /* Скругление */
-  --radius: 2.25rem; /* 36px */
-  --radius-sm: 0.875rem; /* 14px — поля ввода, небольшие кнопки */
-  --radius-card: 2.25rem; /* 36px, на телефонах 32px */
+  --radius: 2.25rem;
+  --radius-sm: 0.875rem; 
+  --radius-card: 2.25rem; /* 36px для компьютера, на телефонах 32px */
 
   /* Шрифты */
   --font-text: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;

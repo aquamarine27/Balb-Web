@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// For New Year
+// For New Year Context
 const NEW_YEAR = {
   start: { month: 12, day: 10 },
   end: { month: 1, day: 15 },

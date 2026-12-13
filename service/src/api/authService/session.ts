@@ -13,7 +13,7 @@ const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastCh
 let timer = 0
 let refreshing: Promise<TokenResponse> | null = null
 
-// обновляем заранее, за минуту до истечения, а не после ошибки 401
+
 function schedule(expiresIn: number) {
   clearTimeout(timer)
   const delay = Math.max(AUTH_SESSION.minDelay, expiresIn * 1000 - AUTH_SESSION.refreshAhead)
@@ -25,7 +25,7 @@ function apply(data: TokenResponse) {
   schedule(data.expires_in)
 }
 
-// refresh_token из тела ответа сайт не хранит
+// refresh_token
 export function startSession(data: TokenResponse) {
   apply(data)
   channel?.postMessage('login' satisfies SessionEvent)

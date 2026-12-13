@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { SLIDER_DEMO } from '../constants'
 import { useMediaQuery } from './useMediaQuery'
 
-// демо ползунка на вступлении: замирает от касания и возвращается, если пользовател не трогает
+// демо ползунка на вступлении теста
 export function useSliderDemo(enabled: boolean) {
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [idle, setIdle] = useState(true)
