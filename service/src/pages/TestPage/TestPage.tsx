@@ -52,6 +52,7 @@ function TestRun({ id }: { id: number }) {
     return (
       <TestResult
         result={run.result}
+        currentVersion={test.version}
         saving={run.finish === 'sending'}
         failed={run.finish === 'error'}
         onLogin={openLogin}

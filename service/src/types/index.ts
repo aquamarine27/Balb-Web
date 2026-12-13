@@ -54,6 +54,15 @@ export interface ApiTest extends ApiTestSummary {
 }
 
 export interface ApiTestPreview {
+  review_enabled?: boolean;
+  show_scales?: boolean;
+  result?: {
+    type: 'numeric' | 'verdict' | 'category';
+    score: number;
+    title: string;
+    description?: string;
+    image_url?: string;
+  };
   test_id: number;
   test_version: number;
   test_title: string;

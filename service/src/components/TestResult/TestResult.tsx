@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 
 import { getErrorCode } from '../../api/authService/auth'
-import { getReviewAccess, getSavedReview, getTestReview } from '../../api/testService/tests'
+import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests'
 import { EASE, LOAD_ERROR, TEST_TEXTS } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
 import type { TestRunResult } from '../../hooks/useTestRun'
@@ -12,6 +12,7 @@ import styles from './TestResult.module.css'
 
 interface Props {
   result: TestRunResult
+  currentVersion: number
   saving: boolean
   failed: boolean
   onLogin: () => void
@@ -112,6 +113,7 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
     } catch (err) {
       const code = getErrorCode(err)
       if (code === 'monthly_limit') setError(TEST_TEXTS.monthlyLimit)
+      else if (code === 'review_disabled') setError(TEST_TEXTS.reviewDisabled)
       else if (code === 'generation_in_progress') setError(TEST_TEXTS.busy)
       else if (code === 'subscription_required') setError(TEST_TEXTS.reviewSubscription)
       else if (code === 'generation_limit') setError(TEST_TEXTS.reviewQuota)
@@ -148,12 +150,12 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
             <p>{TEST_TEXTS.reviewsLeft(allowance.remaining, allowance.limit)}</p>
           </div>
         )}
-        {error !== TEST_TEXTS.outdatedReview && error !== TEST_TEXTS.reviewSubscription && (
+        {error !== TEST_TEXTS.outdatedReview && error !== TEST_TEXTS.reviewSubscription && error !== TEST_TEXTS.reviewDisabled && (
           <button
             type="button"
             className={styles.action}
             data-comic={!error && !reserved || undefined}
-            onClick={!access || reserved ? retryCheck : generate}
+            onClick={!access || reserved || error === TEST_TEXTS.busy ? retryCheck : generate}
           >
             {!error && !reserved && (
               <svg className={styles.ink} viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
@@ -189,10 +191,12 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
   )
 }
 
-export default function TestResult({ result, saving, failed, onLogin, onSave, onRestart }: Props) {
-  const { saved, scores } = result
-  const overall = scores.find((score) => score.key === 'overall')
-  const scales = scores.filter((score) => score !== overall)
+export default function TestResult({ result, currentVersion, saving, failed, onLogin, onSave, onRestart }: Props) {
+  const { saved, scores, result: main } = result
+  const image = safeImageUrl(main?.image_url)
+  const canReview = result.review_enabled !== false
+  const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall')
+  const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall)
   const { user } = useAuth()
   const reduced = useReducedMotion()
   if (saved && saved.owner !== user?.id)
@@ -212,7 +216,12 @@ export default function TestResult({ result, saving, failed, onLogin, onSave, on
       >
         <h1>{result.test_title}</h1>
         <time dateTime={result.completed_at}>{dateFormat.format(new Date(result.completed_at))}</time>
-        {overall && <Score title={overall.title} value={overall.normalized_score} />}
+        {image && <img className={styles.resultImage} src={image} alt="" />}
+        {main && (main.type === 'numeric'
+          ? <Score title={main.title} value={main.score} />
+          : <p className={styles.verdict}>{main.title}</p>)}
+        {main?.description && <p className={styles.description}>{main.description}</p>}
+        {legacyOverall && <Score title={legacyOverall.title} value={legacyOverall.normalized_score} />}
         {scales.length > 0 && (
           <ul className={styles.scales}>
             {scales.map((score, i) => (
@@ -221,16 +230,17 @@ export default function TestResult({ result, saving, failed, onLogin, onSave, on
           </ul>
         )}
 
-        <h2>{TEST_TEXTS.analysis}</h2>
-        <div className={styles.analysis} aria-live="polite">
+        {canReview && <h2>{TEST_TEXTS.analysis}</h2>}
+        {!canReview && saved && currentVersion !== result.test_version && <p>{TEST_TEXTS.outdatedReview}</p>}
+        {(canReview || !saved) && <div className={styles.analysis} aria-live="polite">
           {!user ? (
             <button type="button" className={styles.locked} onClick={onLogin}>
               <span className={styles.halo} aria-hidden="true">
                 <span className={styles.lock} />
               </span>
-              <span>{TEST_TEXTS.unlock}</span>
+              <span>{canReview ? TEST_TEXTS.unlock : TEST_TEXTS.savePrompt}</span>
               <span className={styles.unlock}>
-                {TEST_TEXTS.unlockAction}
+                {canReview ? TEST_TEXTS.unlockAction : TEST_TEXTS.login}
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 12h16m-7-7 7 7-7 7" />
                 </svg>
@@ -246,7 +256,7 @@ export default function TestResult({ result, saving, failed, onLogin, onSave, on
               </button>
             </>
           )}
-        </div>
+        </div>}
       </motion.div>
       <div className={styles.actions}>
         <Link to="/" className={styles.exit}>

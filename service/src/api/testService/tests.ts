@@ -5,7 +5,7 @@ import type { ApiCategory, ApiReviewAccess, ApiTest, ApiTestPreview, ApiTestResu
 
 const locale = 'en'
 
-function safeImageUrl(url?: string) {
+export function safeImageUrl(url?: string) {
   if (!url) return null
   try {
     const { protocol } = new URL(url, window.location.origin)
