@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link, useMatch, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
@@ -33,10 +33,20 @@ export default function NavBar({ profile }: { profile: boolean }) {
   const onLogoClick = useLogoClick()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const { hash, state } = useLocation()
   const resetLink = useMatch('/reset-password')
   const authParam = resetLink ? 'forgot' : params.get('auth')
-  const authMode = isAuthMode(authParam) ? authParam : null
+  const guestOnly = authParam === 'login' || authParam === 'register'
+  const authMode = isAuthMode(authParam) && !(guestOnly && (loading || user)) ? authParam : null
   const searchOpen = !resetLink && params.has('search')
+
+  // логика для авториз юзера
+  useEffect(() => {
+    if (!guestOnly || loading || !user) return
+    const next = new URLSearchParams(params)
+    next.delete('auth')
+    navigate({ search: next.toString(), hash }, { replace: true, state })
+  }, [guestOnly, loading, user, params, navigate, hash, state])
 
   const [mounted, setMounted] = useState({ search: searchOpen, auth: authMode !== null })
   if ((searchOpen && !mounted.search) || (authMode && !mounted.auth)) {

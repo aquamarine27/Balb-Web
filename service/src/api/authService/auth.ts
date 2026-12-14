@@ -5,11 +5,25 @@ import { AUTH } from '../endpoints'
 import { endSession, refreshSession, startSession } from './session'
 import type { ApiUser, TokenResponse, User } from '../../types'
 
+
+// фикс прикола на бекенде
+function maskEmail(email: ApiUser['email']) {
+  if (!email) return ''
+
+  const at = email.lastIndexOf('@')
+  const dot = email.indexOf('.', at + 1)
+  if (at <= 0 || dot <= at + 1) return '******'
+
+  const local = Array.from(email.slice(0, at))
+  const domain = Array.from(email.slice(at + 1, dot))
+  return `${local[0]}******${local.at(-1)}@${domain[0]}***${email.slice(dot)}`
+}
+
 function toUser(raw: ApiUser): User {
   return {
     id: raw.id,
     username: raw.username ?? '',
-    email: raw.email ?? '',
+    email: maskEmail(raw.email),
     avatarIndex: raw.avatar_index,
     backgroundIndex: raw.background_index ?? 0,
   }

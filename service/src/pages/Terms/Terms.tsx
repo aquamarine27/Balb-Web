@@ -13,7 +13,6 @@ const updated = new Date(TERMS_UPDATED).toLocaleDateString('en-US', { year: 'num
 
 const CONTACT_ROWS = [
   { label: TERMS_TEXTS.email, value: CONTACTS.email, href: `mailto:${CONTACTS.email}` },
-  { label: TERMS_TEXTS.phone, value: CONTACTS.phoneLabel, href: `tel:${CONTACTS.phone}` },
   { label: TERMS_TEXTS.hours, value: CONTACTS.hours },
   { label: TERMS_TEXTS.reply, value: CONTACTS.reply },
 ]

@@ -246,7 +246,6 @@ export const TERMS_TEXTS = {
   updated: 'Last updated',
   contents: 'Contents',
   email: 'Email',
-  phone: 'Phone',
   hours: 'Support hours',
   reply: 'Response time',
 }
@@ -263,10 +262,8 @@ export const COOKIE_NOTICE = {
 
 // Support contacts, shown in the Contacts section of /terms
 export const CONTACTS = {
-  email: 'arturtk000@gmail.com',
-  phone: '+79016825339',
-  phoneLabel: '+7 901 682-53-39',
-  hours: 'Mon–Fri, 10:00–19:00 (Moscow time)',
+  email: 'here will be email',
+  hours: 'Mon–Fri, 07:00–14:00 (UTC+0)',
   reply: 'Within 2 business days',
 }
 

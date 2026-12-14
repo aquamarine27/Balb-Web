@@ -61,15 +61,17 @@
   height: 2.75rem;
   border: 0;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--nav-on-accent);
+  /* Если браузер не распознает цвет темы, под ним останется сплошной фон. */
+  background-color: #7546ad;
+  background-image: linear-gradient(var(--accent), var(--accent));
+  color: var(--nav-on-accent, #fff);
   font: inherit;
   font-size: var(--fs-small);
   font-weight: var(--fw-heading);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 0.45s var(--ease-out-cubic),
+    box-shadow 0.45s var(--ease-out-cubic),
     transform 0.45s var(--ease-out-cubic);
 
   &:active {
@@ -89,6 +91,6 @@
   }
 
   .accept:hover {
-    background: color-mix(in srgb, var(--accent) 88%, #000);
+    box-shadow: inset 0 0 0 3rem rgb(0 0 0 / 12%);
   }
 }

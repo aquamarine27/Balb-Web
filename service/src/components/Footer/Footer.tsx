@@ -40,7 +40,7 @@ export default function Footer() {
           <Link to="/" className={styles.logo} onClick={onLogoClick}>
             Balb
           </Link>
-          <p className={styles.tagline}>Fun quizzes about you and your friends.</p>
+          <p className={styles.tagline}>Get to know yourself, one quiz at a time.</p>
         </div>
 
         <nav className={styles.nav} aria-label="Footer">
