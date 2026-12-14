@@ -1,7 +1,7 @@
 import axios from 'axios'
 import api from '../axiosInstance'
 import { BASE_URL, TESTS } from '../endpoints'
-import type { ApiCategory, ApiReviewAccess, ApiTest, ApiTestPreview, ApiTestResult, ApiTestReview, ApiTestSummary, Quiz } from '../../types'
+import type { ApiCategory, ApiReviewAccess, ApiTest, ApiTestPreview, ApiTestResult, ApiTestReview, ApiTestSummary, Test } from '../../types'
 
 const locale = 'en'
 
@@ -15,7 +15,7 @@ export function safeImageUrl(url?: string) {
   }
 }
 
-function toQuiz(raw: ApiTestSummary): Quiz {
+function toTest(raw: ApiTestSummary): Test {
   return {
     id: raw.id,
     title: raw.title,
@@ -30,7 +30,7 @@ export async function searchTests(query = '', limit = 20, signal?: AbortSignal, 
     params: { q: query || undefined, limit, categories: categoryId, locale },
     signal,
   })
-  return { quizzes: data.tests.map(toQuiz), total: data.total }
+  return { tests: data.tests.map(toTest), total: data.total }
 }
 
 export async function getCategories(signal?: AbortSignal) {

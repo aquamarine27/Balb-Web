@@ -25,7 +25,7 @@ export interface TokenResponse {
   user: ApiUser;
 }
 
-export interface Quiz {
+export interface Test {
   id: number;
   title: string;
   imageUrl: string | null;

@@ -5,7 +5,7 @@ import { getCategories } from '../../api/testService/tests'
 import { LOAD_ERROR, SEO, SKELETON_COUNT } from '../../constants'
 import type { ApiCategory } from '../../types'
 import { usePageMeta } from '../../hooks/usePageMeta'
-import { useQuizzes } from '../../hooks/useQuizzes'
+import { useTests } from '../../hooks/useTests'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import Card from '../../components/Card/Card'
 import CardSkeleton from '../../components/CardSkeleton/CardSkeleton'
@@ -18,9 +18,9 @@ export default function Home() {
   const [categories, setCategories] = useState<ApiCategory[] | null>(null)
   const [categoriesFailed, setCategoriesFailed] = useState(false)
   const [categoriesAttempt, setCategoriesAttempt] = useState(0)
-  const catalog = useQuizzes('', 20)
-  const filtered = useQuizzes('', 20, { enabled: category !== null, categoryId: category?.id })
-  const { quizzes: visible, status, retry } = category ? filtered : catalog
+  const catalog = useTests('', 20)
+  const filtered = useTests('', 20, { enabled: category !== null, categoryId: category?.id })
+  const { tests: visible, status, retry } = category ? filtered : catalog
   const loaded = status !== 'loading'
   const showSkeletons = !category && !loaded && visible.length === 0
   const filtersReady = categories !== null || categoriesFailed
@@ -65,7 +65,7 @@ export default function Home() {
   }, [location.key, filtersReady])
   const gridRef = useRef<HTMLDivElement>(null)
 
-  const featured = useMemo(() => catalog.quizzes.slice(0, 3), [catalog.quizzes])
+  const featured = useMemo(() => catalog.tests.slice(0, 3), [catalog.tests])
 
   
   useEffect(() => {
@@ -85,9 +85,9 @@ export default function Home() {
 
   return (
     <div className={styles.home}>
-      <h1 className={styles.srOnly}>Balb — quizzes about you and your friends</h1>
+      <h1 className={styles.srOnly}>Balb — tests about you and your friends</h1>
       {(featured.length > 0 || catalog.status === 'loading') && (
-        <Hero quizzes={featured} loading={catalog.status === 'loading'} />
+        <Hero tests={featured} loading={catalog.status === 'loading'} />
       )}
 
       <div
@@ -128,9 +128,9 @@ export default function Home() {
           <div ref={wrapRef} className={styles.gridWrap}>
             <div ref={gridRef} className={styles.grid} aria-busy={!loaded}>
               <AnimatePresence mode="popLayout" initial={false}>
-                {visible.map((quiz, i) => (
+                {visible.map((test, i) => (
                   <motion.div
-                    key={quiz.id}
+                    key={test.id}
                     layout
                     initial={{ opacity: 0, y: 20, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -142,7 +142,7 @@ export default function Home() {
                       layout: { type: 'spring', visualDuration: 0.7, bounce: 0 },
                     }}
                   >
-                    <Card quiz={quiz} />
+                    <Card test={test} />
                   </motion.div>
                 ))}
 
@@ -159,9 +159,9 @@ export default function Home() {
                 {status === 'ready' && visible.length === 0 && (
                   <StatusMessage
                     key="empty"
-                    title={category ? `No quizzes in ${category.title} yet` : 'No quizzes yet'}
+                    title={category ? `No tests in ${category.title} yet` : 'No tests yet'}
                     text="New ones are on the way, check back soon"
-                    action={category ? { label: 'Show all quizzes', onClick: () => setCategory(null) } : undefined}
+                    action={category ? { label: 'Show all tests', onClick: () => setCategory(null) } : undefined}
                   />
                 )}
               </AnimatePresence>

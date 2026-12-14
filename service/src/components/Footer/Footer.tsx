@@ -7,7 +7,7 @@ import { onIntent } from '../../utils/lazyWithPreload'
 import styles from './Footer.module.css'
 
 const NAV = [
-  { title: 'Explore', links: [{ label: 'All quizzes', to: '?search=' }, { label: 'Categories', to: '/#categories' }] },
+  { title: 'Explore', links: [{ label: 'All tests', to: '?search=' }, { label: 'Categories', to: '/#categories' }] },
   { title: 'Company', links: [{ label: 'Subscription', to: '/terms#subscription' }, { label: 'Contact', to: '/terms#contact' }] },
 ]
 
@@ -40,7 +40,7 @@ export default function Footer() {
           <Link to="/" className={styles.logo} onClick={onLogoClick}>
             Balb
           </Link>
-          <p className={styles.tagline}>Get to know yourself, one quiz at a time.</p>
+          <p className={styles.tagline}>Get to know yourself, one test at a time.</p>
         </div>
 
         <nav className={styles.nav} aria-label="Footer">

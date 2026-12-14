@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { LOAD_ERROR, SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
-import { useQuizzes } from '../../hooks/useQuizzes'
+import { useTests } from '../../hooks/useTests'
 import Card from '../Card/Card'
 import Loader from '../Loader/Loader'
 import StatusMessage from '../StatusMessage/StatusMessage'
@@ -21,7 +21,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   const lenis = useLenis()
   const [query, setQuery] = useState('')
   const [wordIndex, setWordIndex] = useState(0)
-  const { quizzes: results, status, failed, retry } = useQuizzes(query, 30, { enabled: open, delay: SEARCH_DELAY })
+  const { tests: results, status, failed, retry } = useTests(query, 30, { enabled: open, delay: SEARCH_DELAY })
 
   
   const syncDialog = useEffectEvent(() => {
@@ -112,9 +112,9 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
           <MotionConfig reducedMotion="user">
             <div className={styles.results}>
               <AnimatePresence mode="popLayout">
-                {results.map((quiz, i) => (
+                {results.map((test, i) => (
                   <motion.div
-                    key={quiz.id}
+                    key={test.id}
                     className={styles.result}
                     layout
                     initial={{ opacity: 0, y: 20, scale: 0.96 }}
@@ -127,7 +127,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
                       layout: { type: 'spring', visualDuration: 0.7, bounce: 0 },
                     }}
                   >
-                    <Card quiz={quiz} />
+                    <Card test={test} />
                   </motion.div>
                 ))}
               </AnimatePresence>

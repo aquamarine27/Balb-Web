@@ -587,11 +587,22 @@
 }
 
 @media (max-width: 900px) {
+  .result {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--navbar-h));
+    gap: 2rem;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .content {
+    margin-block: auto;
+  }
+
   .actions {
     position: static;
-    max-width: 30rem;
-    margin: 2rem auto 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    width: min(100%, 30rem);
+    margin-inline: auto;
   }
 }
 

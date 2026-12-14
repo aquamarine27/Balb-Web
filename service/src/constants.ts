@@ -1,7 +1,7 @@
 import type { AuthFieldName, AuthMode } from './types'
 
 // Search placeholder words
-export const SEARCH_PLACEHOLDER_WORDS = ['quizzes', 'by title']
+export const SEARCH_PLACEHOLDER_WORDS = ['tests', 'by title']
 
 // Placeholder word time, ms
 export const SEARCH_WORD_DURATION = 3200
@@ -91,7 +91,7 @@ export const SKELETON_COUNT = 4
 
 // Message when the backend doesn't answer
 export const LOAD_ERROR = {
-  title: 'Quizzes are taking a short break',
+  title: 'Tests are taking a short break',
   text: "We can't reach the server right now, try again in a moment",
   action: 'Try again',
 }
@@ -136,7 +136,7 @@ export const PROFILE_TEXTS = {
   email: 'Email',
   resetPassword: 'Reset password',
   saved: 'Saved',
-  savedUnavailable: 'Saved quizzes are coming later',
+  savedUnavailable: 'Saved tests are coming later',
   exit: 'Log out',
   save: 'Save',
   cancel: 'Cancel',
@@ -188,26 +188,26 @@ export const TEST_TEXTS = {
 // Page titles and descriptions for search engines and link previews
 export const SEO = {
   home: {
-    title: 'Balb · Quizzes about you and your friends',
-    description: 'Balb — fun quizzes about you and your friends: politics, personality, love, tastes and more.',
+    title: 'Balb · Tests about you and your friends',
+    description: 'Balb — fun tests about you and your friends: politics, personality, love, tastes and more.',
   },
   profile: {
     title: 'Profile · Balb',
-    description: 'Your Balb profile: username, account and quiz results.',
+    description: 'Your Balb profile: username, account and test results.',
     noindex: true,
   },
-  quiz: {
-    title: 'Quiz · Balb',
-    description: 'Take a quiz on Balb and find out where you stand.',
+  testFallback: {
+    title: 'Test · Balb',
+    description: 'Take a test on Balb and find out where you stand.',
   },
   missing: {
-    title: 'Quiz not found · Balb',
-    description: "This quiz doesn't exist or has been removed.",
+    title: 'Test not found · Balb',
+    description: "This test doesn't exist or has been removed.",
     noindex: true,
   },
   notFound: {
     title: 'Page not found · Balb',
-    description: "This page doesn't exist. Find a quiz about you and your friends on Balb.",
+    description: "This page doesn't exist. Find a test about you and your friends on Balb.",
     noindex: true,
   },
   terms: {
@@ -234,9 +234,9 @@ export const SLIDER_DEMO = {
 // 404 page texts
 export const NOT_FOUND = {
   title: "This page doesn't exist",
-  text: 'The link may be broken or the page was removed. Try a quiz instead.',
-  home: 'Back to quizzes',
-  search: 'Search quizzes',
+  text: 'The link may be broken or the page was removed. Try a test instead.',
+  home: 'Back to tests',
+  search: 'Search tests',
 }
 
 // Terms page texts

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Link } from 'react-router'
 import { TestPage } from '../../pages/lazy'
-import type { Quiz } from '../../types'
+import type { Test } from '../../types'
 import { onIntent } from '../../utils/lazyWithPreload'
 import styles from './Hero.module.css'
 
@@ -46,16 +46,16 @@ const word = {
 }
 
 interface Props {
-  quizzes: Quiz[]
+  tests: Test[]
   loading?: boolean
 }
 
-export default function Hero({ quizzes, loading = false }: Props) {
+export default function Hero({ tests, loading = false }: Props) {
   const [[index, direction], setSlide] = useState([0, 1])
   const ref = useRef<HTMLElement>(null)
   const dragged = useRef(false)
-  const quiz = quizzes[index]
-  const ready = Boolean(quiz)
+  const test = tests[index]
+  const ready = Boolean(test)
 
   // автопрокрутка на паузе, пока баннер за экраном
   useEffect(() => {
@@ -68,18 +68,18 @@ export default function Hero({ quizzes, loading = false }: Props) {
 
   const go = (next: number, dir = next > index ? 1 : -1) => {
     if (next === index) return
-    setSlide([(next + quizzes.length) % quizzes.length, dir])
+    setSlide([(next + tests.length) % tests.length, dir])
   }
 
-  if (!quiz) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null
+  if (!test) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null
 
   return (
     <MotionConfig reducedMotion="user">
-      <section ref={ref} className={styles.hero} aria-roledescription="carousel" aria-label="Featured quizzes" data-nav="var(--nav-on-accent)">
+      <section ref={ref} className={styles.hero} aria-roledescription="carousel" aria-label="Featured tests" data-nav="var(--nav-on-accent)">
         <AnimatePresence initial={false} custom={direction}>
           <motion.article
-            key={quiz.id}
-            className={`${styles.slide} ${quiz.imageUrl ? '' : styles.placeholder}`}
+            key={test.id}
+            className={`${styles.slide} ${test.imageUrl ? '' : styles.placeholder}`}
             style={{ '--hue': PLACEHOLDER_HUES[index % PLACEHOLDER_HUES.length] } as CSSProperties}
             custom={direction}
             variants={slide}
@@ -98,10 +98,10 @@ export default function Hero({ quizzes, loading = false }: Props) {
               else if (swipe > SWIPE) go(index - 1, -1)
             }}
           >
-            {quiz.imageUrl && (
+            {test.imageUrl && (
               <motion.img
                 className={styles.image}
-                src={quiz.imageUrl}
+                src={test.imageUrl}
                 alt=""
                 draggable={false}
                 {...onIntent(TestPage.preload)}
@@ -112,13 +112,13 @@ export default function Hero({ quizzes, loading = false }: Props) {
             )}
             <h2 className={styles.title}>
               <Link
-                to={`/tests/${quiz.id}`}
+                to={`/tests/${test.id}`}
                 className={styles.link}
                 draggable={false}
                 // после свайпа не открываем тест
                 onClick={(e) => dragged.current && e.preventDefault()}
               >
-              {quiz.title.split(' ').map((text, i) => (
+              {test.title.split(' ').map((text, i) => (
                 <span key={i}>
                   {i > 0 && ' '}
                   <motion.span className={styles.word} custom={i} variants={word}>
@@ -132,7 +132,7 @@ export default function Hero({ quizzes, loading = false }: Props) {
         </AnimatePresence>
 
         <div className={styles.dots}>
-          {quizzes.map((q, i) => (
+          {tests.map((q, i) => (
             <button
               key={q.id}
               type="button"

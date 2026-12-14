@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { searchTests } from '../api/testService/tests'
-import type { Quiz } from '../types'
+import type { Test } from '../types'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
 
@@ -12,8 +12,8 @@ interface Options {
 }
 
 // загрузка тестов с состояниями и повтором при ошибке
-export function useQuizzes(query: string, limit: number, { enabled = true, delay = 0, categoryId }: Options = {}) {
-  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+export function useTests(query: string, limit: number, { enabled = true, delay = 0, categoryId }: Options = {}) {
+  const [tests, setTests] = useState<Test[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [attempt, setAttempt] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -28,13 +28,13 @@ export function useQuizzes(query: string, limit: number, { enabled = true, delay
         .then((res) => {
           if (controller.signal.aborted) return
           setRequestedCategory(categoryId)
-          setQuizzes(res.quizzes)
+          setTests(res.tests)
           setStatus('ready')
           setFailed(false)
         })
         .catch(() => {
           if (controller.signal.aborted) return
-          if (categoryId !== undefined) setQuizzes([])
+          if (categoryId !== undefined) setTests([])
           setRequestedCategory(categoryId)
           setStatus('error')
           setFailed(true)
@@ -61,6 +61,6 @@ export function useQuizzes(query: string, limit: number, { enabled = true, delay
     }
   }, [enabled, status, retry])
 
-  if (requestedCategory !== categoryId) return { quizzes: [], status: 'loading' as const, failed: false, retry }
-  return { quizzes, status, failed, retry }
+  if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry }
+  return { tests, status, failed, retry }
 }

@@ -31,7 +31,7 @@ function TestRun({ id }: { id: number }) {
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
   const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
   usePageMeta(
-    run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.quiz,
+    run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.testFallback,
   )
 
   if (run.load === 'loading') return <Loader />

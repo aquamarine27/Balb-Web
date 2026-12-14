@@ -25,7 +25,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     id: 'service',
     title: 'What Balb is',
     body: [
-      'Balb is an entertainment service with quizzes about personality, opinions, relationships, tastes and other topics. You answer questions, get a result and can compare it with your friends.',
+      'Balb is an entertainment service with tests about personality, opinions, relationships, tastes and other topics. You answer questions, get a result and can compare it with your friends.',
       'We are constantly improving the Service, so we may add, change or remove features at any time. We will try to tell you in advance about changes that significantly affect you.',
     ],
   },
@@ -33,7 +33,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     id: 'accounts',
     title: 'Your account',
     body: [
-      'You can take many quizzes without an account. To save results, see your history and use paid features, you need to sign up.',
+      'You can take many tests without an account. To save results, see your history and use paid features, you need to sign up.',
       [
         'You must be at least 14 years old to create an account. If you are under the age of majority in your country, you need permission from a parent or guardian.',
         'Provide accurate information and keep your email address up to date so you can restore access.',
@@ -61,10 +61,10 @@ export const TERMS_SECTIONS: TermsSection[] = [
   },
   {
     id: 'results',
-    title: 'Quizzes and results',
+    title: 'Tests and results',
     body: [
-      'Quizzes on Balb are made for fun and self-reflection. Results are generated automatically from your answers and are not psychological, medical, legal or any other professional advice.',
-      'Do not make important life decisions based only on a quiz result. If you need help, please contact a qualified specialist.',
+      'Tests on Balb are made for fun and self-reflection. Results are generated automatically from your answers and are not psychological, medical, legal or any other professional advice.',
+      'Do not make important life decisions based only on a test result. If you need help, please contact a qualified specialist.',
     ],
   },
   {
@@ -85,8 +85,8 @@ export const TERMS_SECTIONS: TermsSection[] = [
     id: 'content',
     title: 'Intellectual property',
     body: [
-      'The Balb name, logo, design, quizzes, texts and code belong to us or our licensors and are protected by law. You may use the Service for personal, non-commercial purposes only.',
-      'You may share links to quizzes and your own results on social networks and messengers. Please do not copy quizzes or publish them elsewhere as your own.',
+      'The Balb name, logo, design, tests, texts and code belong to us or our licensors and are protected by law. You may use the Service for personal, non-commercial purposes only.',
+      'You may share links to tests and your own results on social networks and messengers. Please do not copy tests or publish them elsewhere as your own.',
     ],
   },
   {
@@ -96,7 +96,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
       'We collect only the data needed to run the Service and make it better:',
       [
         'Account data: username, email address and password. The password is stored only as a secure hash, so even we cannot read it.',
-        'Quiz data: your answers and results, so you can see your history and compare with friends.',
+        'Test data: your answers and results, so you can see your history and compare with friends.',
         'Technical data: IP address, browser type, device and error logs. We use it to keep the Service secure and fix problems.',
         'Payment data: subscription status and payment history. Card details stay with the payment partner.',
       ],
@@ -108,7 +108,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     body: [
       [
         'to create and maintain your account and keep you signed in;',
-        'to show your quiz results and history;',
+        'to show your test results and history;',
         'to process payments and manage your subscription;',
         'to protect the Service from fraud and abuse;',
         'to understand which features are useful and improve them;',
