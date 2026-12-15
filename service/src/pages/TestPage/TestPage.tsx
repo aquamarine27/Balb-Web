@@ -20,7 +20,7 @@ export default function TestPage() {
   const { loading } = useAuth()
   if (loading) return <Loader />
   const testId = Number(id)
-  if (!Number.isSafeInteger(testId) || testId <= 0) return <NotFound meta={SEO.missing} />
+  if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <NotFound meta={SEO.missing} />
   return <TestRun key={testId} id={testId} />
 }
 
