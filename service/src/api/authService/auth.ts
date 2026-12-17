@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios'
 
 import api from '../axiosInstance'
 import { AUTH } from '../endpoints'
+import { STORAGE_KEYS } from '../../constants'
 import { endSession, refreshSession, startSession } from './session'
 import type { ApiUser, TokenResponse, User } from '../../types'
 
@@ -68,6 +69,24 @@ export async function completeRegistration(setupToken: string, username: string,
 // - login flow
 export async function login(email: string, password: string) {
   const { data } = await api.post<TokenResponse>(AUTH.login, { email, password })
+  return saveSession(data)
+}
+
+// - google oauth flow
+export function googleAuthUrl() {
+  const query = new URLSearchParams({
+    client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
+    redirect_uri: `${window.location.origin}/oauth/callback`,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state: crypto.randomUUID().replace(/-/g, ''),
+  })
+  sessionStorage.setItem(STORAGE_KEYS.oauthState, query.get('state') ?? '')
+  return `https://accounts.google.com/o/oauth2/v2/auth?${query}`
+}
+
+export async function googleLogin(code: string) {
+  const { data } = await api.post<TokenResponse>(AUTH.google, { code })
   return saveSession(data)
 }
 

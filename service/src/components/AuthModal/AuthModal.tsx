@@ -3,6 +3,7 @@ import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 
 import googleIcon from '../../assets/google.png'
+import { googleAuthUrl } from '../../api/authService/auth'
 import {
   AUTH_PHRASES,
   AUTH_SUBTITLES,
@@ -244,8 +245,11 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                   <span className={styles.appleIcon} />
                   Continue with Apple
                 </button>
-                {/* TODO(auth): Sign in with Google */}
-                <button type="button" className={`${styles.socialButton} ${styles.google}`}>
+                <button
+                  type="button"
+                  className={`${styles.socialButton} ${styles.google}`}
+                  onClick={() => window.location.assign(googleAuthUrl())}
+                >
                   <img className={styles.googleIcon} src={googleIcon} alt="" />
                   Continue with Google
                 </button>

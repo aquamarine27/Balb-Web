@@ -5,7 +5,7 @@ import AuthProvider from './context/AuthProvider'
 import MainLayout from './layouts/MainLayout'
 import RequireAuth from './layouts/RequireAuth'
 import Home from './pages/Home/Home'
-import { NotFound, Profile, Terms, TestPage } from './pages/lazy'
+import { NotFound, OAuthCallback, Profile, Terms, TestPage } from './pages/lazy'
 
 // для тач устройств
 const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches
@@ -19,6 +19,7 @@ function App() {
           <Route element={<MainLayout />}>
             <Route index element={<Home />} />
             <Route path="reset-password" element={<Home />} />
+            <Route path="oauth/callback" element={<OAuthCallback />} />
             <Route path="terms" element={<Terms />} />
             <Route path="tests/:id" element={<TestPage />} />
             <Route element={<RequireAuth />}>

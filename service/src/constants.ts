@@ -28,6 +28,7 @@ export const STORAGE_KEYS = {
   session: 'has_session',
   cookieConsent: 'cookie_consent',
   testResult: 'test_result',
+  oauthState: 'oauth_state',
 } as const
 
 // Old token keys, wiped once from users who signed in before the cookie switch
@@ -81,10 +82,21 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
   invalid_reset_token: ['email', 'This link is invalid or expired. Enter your email to request a new one.'],
   invalid_request: ['form', 'Check the fields and try again'],
   network: ['form', "Can't reach the server, check your connection"],
+  invalid_google_token: ['form', 'Google sign-in failed, try again'],
+  google_email_unverified: ['form', 'Your Google email is not verified'],
+  oauth_disabled: ['form', 'Google sign-in is unavailable right now'],
 }
 
 // Fallback auth error
 export const AUTH_UNKNOWN_ERROR: [AuthFieldName, string] = ['form', 'Something went wrong, try again']
+
+// Google OAuth callback page texts
+export const OAUTH_CALLBACK = {
+  loading: 'Signing you in',
+  failed: 'Google sign-in failed',
+  denied: 'Google sign-in was cancelled',
+  backToLogin: 'Back to login',
+}
 
 // One row of skeleton cards while the catalog loads
 export const SKELETON_COUNT = 4

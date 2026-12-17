@@ -5,6 +5,7 @@ export const AUTH = {
   registerConfirm: '/auth/register/confirm',
   registerComplete: '/auth/register/complete',
   login: '/auth/login',
+  google: '/auth/oauth/google',
   refresh: '/auth/refresh',
   logout: '/auth/logout',
   forgotPassword: '/auth/forgot-password',
