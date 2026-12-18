@@ -206,24 +206,6 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 </Collapse>
               )}
 
-              {mode === 'register' && step === 'email' && (
-                <Collapse key="terms">
-                  <label className={styles.terms}>
-                    <input
-                      type="checkbox"
-                      required
-                      checked={form.termsAccepted}
-                      disabled={form.pending}
-                      onChange={(e) => form.setTermsAccepted(e.target.checked)}
-                    />
-                    <span>
-                      I agree to the <a href="/terms#acceptance" {...termsLink}>Terms of Service</a>{' '}
-                      and acknowledge the <a href="/terms#privacy" {...termsLink}>Privacy Policy</a>.
-                    </span>
-                  </label>
-                </Collapse>
-              )}
-
               {isLogin && (
                 <Collapse key="forgot">
                   <TextLink phrases={AUTH_PHRASES.forgot} auto={autoLinks} onClick={() => form.goTo('forgot')}>
@@ -274,19 +256,29 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
             {!form.isForgot && step === 'email' && (
               <Collapse key="social" inner={styles.social}>
                 {/* TODO(auth): Sign in with Apple */}
-                <button type="button" className={`${styles.socialButton} ${styles.apple}`} disabled={form.needsTerms}>
+                <button className={`${styles.socialButton} ${styles.apple}`}
+                  type="button"
+                  disabled
+                >
                   <span className={styles.appleIcon} />
                   Continue with Apple
                 </button>
-                <button
+                <button className={`${styles.socialButton} ${styles.google}`}
                   type="button"
-                  className={`${styles.socialButton} ${styles.google}`}
-                  disabled={form.needsTerms || form.pending}
+                  disabled={form.pending}
                   onClick={() => window.location.assign(googleAuthUrl())}
                 >
                   <img className={styles.googleIcon} src={googleIcon} alt="" />
                   Continue with Google
                 </button>
+              </Collapse>
+            )}
+            {mode === 'register' && step === 'email' && (
+              <Collapse key="terms" inner={styles.terms}>
+                <p>
+                  By continuing, you agree to our <a href="/terms#acceptance" {...termsLink}>Terms of Service</a>{' '}
+                  and acknowledge our <a href="/terms#privacy" {...termsLink}>Privacy Policy</a>.
+                </p>
               </Collapse>
             )}
           </AnimatePresence>

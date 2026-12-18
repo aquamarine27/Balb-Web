@@ -17,8 +17,8 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const requested = useRef(theme)
 
-  const toggleTheme = () => {
-    const next = requested.current === 'dark' ? 'light' : 'dark'
+  const selectTheme = (next: Theme) => {
+    if (requested.current === next) return
     requested.current = next
 
     const apply = () => {
@@ -34,11 +34,20 @@ export function useTheme() {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (document.startViewTransition && !reduceMotion) {
-      document.startViewTransition(apply).ready.catch((error) => {
-        if (error.name !== 'AbortError') throw error
+      const root = document.documentElement
+      const transition = document.startViewTransition(() => {
+        apply()
+        // Keep controls interactive
+        root.style.viewTransitionName = 'none'
       })
+      transition.ready
+        .catch((error) => {
+          if (error.name !== 'AbortError') throw error
+        })
+        .finally(() => root.style.removeProperty('view-transition-name'))
     } else apply()
   }
 
-  return { theme, toggleTheme }
+  const toggleTheme = () => selectTheme(requested.current === 'dark' ? 'light' : 'dark')
+  return { theme, toggleTheme, selectTheme }
 }

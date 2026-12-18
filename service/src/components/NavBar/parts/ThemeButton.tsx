@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 
+import { useTheme } from '../../../hooks/useTheme'
 import styles from '../Navbar.module.css'
 
 const SUN_RAYS = [
@@ -13,21 +14,47 @@ const SUN_RAYS = [
   'M7.4 7.4L5.64 5.64',
 ]
 
-interface Props {
-  mobile: boolean
-  dark: boolean
-  onToggle: () => void
-}
+export default function ThemeButton({ previews }: { previews: boolean }) {
+  const { theme, toggleTheme, selectTheme } = useTheme()
 
-export default function ThemeButton({ mobile, dark, onToggle }: Props) {
+  if (previews) return (
+    <div className={styles.appearance}
+      role="group"
+      aria-label="Appearance"
+    >
+      <span className={styles.caption}>Appearance</span>
+      {(['light', 'dark'] as const).map((value) => (
+        <button className={styles.preview}
+          key={value}
+          type="button"
+          data-mode={value}
+          aria-pressed={theme === value}
+          onClick={() => selectTheme(value)}
+        >
+          <svg className={styles.sky}
+            viewBox="0 0 128 60"
+            aria-hidden="true"
+          >
+            {value === 'light' ? (
+              <circle cx="92" cy="21" r="11" fill="#fffbdf" />
+            ) : (
+              <path fill="#fff3cf" d="M96 10a11 11 0 1 1-13 15A12 12 0 0 0 96 10ZM24 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm36 6 1 2 2 1-2 1-1 2-1-2-2-1 2-1Zm53-9 1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" />
+            )}
+            <path fill="var(--ridge)" d="M0 39Q22 21 45 34T88 39T128 26V60H0Z" />
+            <path fill="var(--hill)" d="M0 33C30 35 41 56 77 45S110 35 128 39V60H0Z" />
+          </svg>
+          {value === 'light' ? 'Light' : 'Dark'}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
-    <button className={mobile ? styles.themeRow : styles.iconButton}
+    <button className={styles.themeRow}
       type="button"
-      aria-label={mobile ? 'Dark mode' : dark ? 'Switch to light theme' : 'Switch to dark theme'}
-      role={mobile ? 'switch' : undefined}
-      aria-checked={mobile ? dark : undefined}
-      onClick={onToggle}
-      data-adaptive={!mobile || undefined}
+      role="switch"
+      aria-checked={theme === 'dark'}
+      onClick={toggleTheme}
     >
       <svg className={styles.themeIcon}
         viewBox="0 0 24 24"
@@ -52,14 +79,10 @@ export default function ThemeButton({ mobile, dark, onToggle }: Props) {
           />
         ))}
       </svg>
-      {mobile && (
-        <>
-          Dark mode
-          <span className={styles.toggle}
-            aria-hidden="true"
-          />
-        </>
-      )}
+      Dark mode
+      <span className={styles.toggle}
+        aria-hidden="true"
+      />
     </button>
   )
 }

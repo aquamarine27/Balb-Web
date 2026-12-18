@@ -2,8 +2,8 @@ import type { AuthFieldName, AuthMode } from './types'
 
 // Navbar languages
 export const LANGUAGES = [
-  { code: 'en', label: 'ENG', name: 'English' },
-  { code: 'ru', label: 'RUS', name: 'Русский' },
+  { code: 'en', name: 'English' },
+  { code: 'ru', name: 'Русский' },
 ] as const
 
 // Search placeholders (SearchModal)

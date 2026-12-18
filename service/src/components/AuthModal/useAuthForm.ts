@@ -32,7 +32,6 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [termsAccepted, setTermsAccepted] = useState(false)
   const [errors, setErrors] = useState<AuthErrors>({})
   const [attempt, setAttempt] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
@@ -45,7 +44,6 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
 
   const isLogin = mode === 'login'
   const isForgot = mode === 'forgot'
-  const needsTerms = mode === 'register' && !termsAccepted
   const trimmedEmail = email.trim()
 
   const showCode = step === 'code'
@@ -80,7 +78,6 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     setStep('email')
     setCode('')
     setUsername('')
-    setTermsAccepted(false)
     setupToken.current = ''
     resetToken.current = ''
   }
@@ -189,7 +186,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (needsTerms || pending) return
+    if (pending) return
     const found = validate()
     showErrors(found)
     if (Object.keys(found).length > 0) return
@@ -265,10 +262,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     showUsername,
     showPassword,
     showConfirm,
-    canSubmit: canSubmit && !needsTerms,
-    termsAccepted,
-    setTermsAccepted,
-    needsTerms,
+    canSubmit,
     resetAll,
     goTo,
     sendCode,
