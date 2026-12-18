@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 
 import { getErrorCode } from '../../api/authService/auth'
+import { refreshSession } from '../../api/authService/session'
 import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests'
 import { EASE, LOAD_ERROR, TEST_TEXTS } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
-import { useAiConsent } from '../../hooks/useAiConsent'
 import type { TestRunResult } from '../../hooks/useTestRun'
 import type { ApiReviewAccess, ApiTestReview } from '../../types'
 import styles from './TestResult.module.css'
@@ -79,7 +79,37 @@ function ReviewLoader({ generating }: { generating: boolean }) {
   )
 }
 
-function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) {
+function ConsentPrompt({ testId }: { testId: number }) {
+  return (
+    <Link
+      className={`${styles.locked} ${styles.consent}`}
+      to="/profile#ai-analysis"
+      state={{ testId }}
+    >
+      <span className={styles.report} aria-hidden="true">
+        <svg viewBox="0 0 48 56" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5">
+          <path d="M10 15h13M10 36h5m5 0h5m5 0h6M10 44h12" />
+          <path d="M12 28v-4m7 4v-8m7 8v-5m7 5V13" strokeWidth="4" />
+        </svg>
+        <span className={styles.lock} />
+      </span>
+      <span className={styles.consentText}>
+        <strong>{TEST_TEXTS.aiOff}</strong>
+        {TEST_TEXTS.aiHint}
+      </span>
+      <span className={styles.unlock}>
+        {TEST_TEXTS.aiSettings}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+      </span>
+    </Link>
+  )
+}
+
+function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: number; locale: string }) {
+  const { user } = useAuth()
+  const enabled = user?.aiConsent === true
   const [review, setReview] = useState<ApiTestReview>()
   const [access, setAccess] = useState<ApiReviewAccess>()
   const [checking, setChecking] = useState(true)
@@ -90,7 +120,7 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    Promise.allSettled([getReviewAccess(signal), getSavedReview(attemptId, signal)]).then(([profile, saved]) => {
+    Promise.allSettled([enabled ? getReviewAccess(signal) : undefined, getSavedReview(attemptId, signal)]).then(([profile, saved]) => {
       if (signal.aborted) return
       if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value)
       else setError(TEST_TEXTS.unavailable)
@@ -98,7 +128,7 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
       setChecking(false)
     })
     return () => controller.abort()
-  }, [attemptId, checkAttempt])
+  }, [attemptId, checkAttempt, enabled])
 
   const retryCheck = () => {
     setChecking(true)
@@ -107,13 +137,17 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
   }
 
   const generate = async () => {
+    if (!enabled || pending) return
     setPending(true)
     setError('')
     try {
       setReview(await getTestReview(attemptId))
     } catch (err) {
       const code = getErrorCode(err)
-      if (code === 'monthly_limit') setError(TEST_TEXTS.monthlyLimit)
+      if (code === 'ai_consent_required') {
+        const session = await refreshSession().catch(() => null)
+        setError(session?.user.ai_consent ? TEST_TEXTS.unavailable : TEST_TEXTS.aiOff)
+      } else if (code === 'monthly_limit') setError(TEST_TEXTS.monthlyLimit)
       else if (code === 'review_disabled') setError(TEST_TEXTS.reviewDisabled)
       else if (code === 'generation_in_progress') setError(TEST_TEXTS.busy)
       else if (code === 'subscription_required') setError(TEST_TEXTS.reviewSubscription)
@@ -126,6 +160,7 @@ function Analysis({ attemptId, locale }: { attemptId: number; locale: string }) 
   }
 
   if (checking || pending) return <ReviewLoader generating={pending} />
+  if (!review && (!enabled || error === TEST_TEXTS.aiOff)) return <ConsentPrompt testId={testId} />
 
   const allowance = access?.free_monthly?.features.reviews
   const free = access && !access.subscribed
@@ -199,7 +234,6 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
   const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall')
   const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall)
   const { user } = useAuth()
-  const { enabled } = useAiConsent(user?.id)
   const reduced = useReducedMotion()
   if (saved && saved.owner !== user?.id)
     return (
@@ -248,32 +282,13 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
                 </svg>
               </span>
             </button>
-          ) : saved && !enabled ? (
-            <Link
-              className={`${styles.locked} ${styles.consent}`}
-              to="/profile#ai-analysis"
-              state={{ testId: result.test_id }}
-            >
-              <span className={styles.report} aria-hidden="true">
-                <svg viewBox="0 0 48 56" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5">
-                  <path d="M10 15h13M10 36h5m5 0h5m5 0h6M10 44h12" />
-                  <path d="M12 28v-4m7 4v-8m7 8v-5m7 5V13" strokeWidth="4" />
-                </svg>
-                <span className={styles.lock} />
-              </span>
-              <span className={styles.consentText}>
-                <strong>{TEST_TEXTS.aiOff}</strong>
-                {TEST_TEXTS.aiHint}
-              </span>
-              <span className={styles.unlock}>
-                {TEST_TEXTS.aiSettings}
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 12h16m-7-7 7 7-7 7" />
-                </svg>
-              </span>
-            </Link>
           ) : saved ? (
-            <Analysis key={saved.attemptId} attemptId={saved.attemptId} locale={result.locale} />
+            <Analysis
+              key={`${saved.attemptId}-${user.aiConsent}`}
+              attemptId={saved.attemptId}
+              testId={result.test_id}
+              locale={result.locale}
+            />
           ) : (
             <>
               {failed && <p>{TEST_TEXTS.saveError}</p>}

@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { getErrorCode, updateProfile } from '../../api/authService/auth'
+import { syncConsent } from '../../api/authService/session'
 import Avatar from '../../components/Avatar/Avatar'
 import { EASE, PROFILE_ERRORS, PROFILE_TEXTS, SEO } from '../../constants'
 import { validateUsername } from '../../utils/validateUsername'
 import { useAuth } from '../../hooks/useAuth'
-import { useAiConsent } from '../../hooks/useAiConsent'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useSize } from '../../hooks/useSize'
@@ -34,8 +34,8 @@ export default function Profile() {
   const { user, signIn, signOut } = useAuth()
   const navigate = useNavigate()
   const { hash, state } = useLocation()
-  const { enabled, setEnabled } = useAiConsent(user?.id)
-  const [consentError, setConsentError] = useState(false)
+  const [consentError, setConsentError] = useState('')
+  const [updatingConsent, setUpdatingConsent] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
@@ -48,6 +48,20 @@ export default function Profile() {
   usePageMeta(SEO.profile)
 
   if (!user) return null
+
+  const toggleConsent = async () => {
+    setUpdatingConsent(true)
+    setConsentError('')
+    try {
+      const updated = await updateProfile({ ai_consent: !user.aiConsent })
+      if (updated.aiConsent === user.aiConsent) return setConsentError(PROFILE_TEXTS.aiSaveError)
+      await syncConsent(updated.id, updated.aiConsent).catch(() => setConsentError(PROFILE_TEXTS.aiSyncError))
+    } catch {
+      setConsentError(PROFILE_TEXTS.aiSaveError)
+    } finally {
+      setUpdatingConsent(false)
+    }
+  }
 
   const handleSignOut = async () => {
     setLeaving(true)
@@ -96,7 +110,7 @@ export default function Profile() {
           aria-expanded={choosingAvatar}
           aria-label={PROFILE_TEXTS.chooseAvatar}
           aria-haspopup="dialog"
-          disabled={saving}
+          disabled={saving || updatingConsent}
           onClick={() => setChoosingAvatar(true)}
         >
           {PROFILE_TEXTS.changeAvatar}
@@ -170,7 +184,7 @@ export default function Profile() {
                 </AnimatePresence>
               </motion.form>
             ) : (
-              <button type="button" className={`${styles.row} ${styles.action}`} onClick={startEdit}>
+              <button type="button" className={`${styles.row} ${styles.action}`} onClick={startEdit} disabled={updatingConsent}>
                 <span className={styles.label}><ProfileIcon name="name" />{PROFILE_TEXTS.name}</span>
                 <span className={styles.value}>{user.username}</span>
               </button>
@@ -200,10 +214,12 @@ export default function Profile() {
             id="ai-analysis"
             className={`${styles.row} ${styles.action} ${styles.aiSwitch}`}
             role="switch"
-            aria-checked={enabled}
+            aria-checked={user.aiConsent}
+            aria-busy={updatingConsent}
+            disabled={updatingConsent || editing || leaving}
             aria-describedby="ai-details"
             autoFocus={hash === '#ai-analysis'}
-            onClick={() => setConsentError(!setEnabled(!enabled))}
+            onClick={toggleConsent}
           >
             <span className={styles.label}><ProfileIcon name="ai" />{PROFILE_TEXTS.aiConsent}</span>
             <span className={styles.track} aria-hidden="true">
@@ -212,9 +228,9 @@ export default function Profile() {
             </span>
           </button>
           <p id="ai-details" className={styles.aiDetails}>{PROFILE_TEXTS.aiDetails}</p>
-          {consentError && <p className={styles.error} role="alert">{PROFILE_TEXTS.aiSaveError}</p>}
+          {consentError && <p className={styles.error} role="alert">{consentError}</p>}
           {hash === '#ai-analysis' && Number.isSafeInteger(state?.testId) && (
-            <button type="button" className={styles.backToResult} onClick={() => navigate(-1)}>
+            <button type="button" className={styles.backToResult} disabled={updatingConsent} onClick={() => navigate(-1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2" />
               </svg>
@@ -224,7 +240,7 @@ export default function Profile() {
         </div>
       </div>
 
-      <button type="button" className={styles.signOut} onClick={handleSignOut} disabled={leaving || saving}>
+      <button type="button" className={styles.signOut} onClick={handleSignOut} disabled={leaving || saving || updatingConsent}>
         {PROFILE_TEXTS.exit}
       </button>
     </section>

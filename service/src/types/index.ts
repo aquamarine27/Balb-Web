@@ -4,6 +4,7 @@ export interface User {
   email: string;
   avatarIndex: number;
   backgroundIndex: number;
+  aiConsent: boolean;
 }
 
 // пользователь из API
@@ -13,6 +14,7 @@ export interface ApiUser {
   email: string | null;
   avatar_index: number;
   background_index?: number;
+  ai_consent: boolean;
   is_verified: boolean;
   created_at: string;
 }

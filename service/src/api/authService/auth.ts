@@ -7,7 +7,7 @@ import { endSession, refreshSession, startSession } from './session'
 import type { ApiUser, TokenResponse, User } from '../../types'
 
 
-// фикс прикола на бекенде
+// дополнительная маскировка email
 function maskEmail(email: ApiUser['email']) {
   if (!email) return ''
 
@@ -27,6 +27,7 @@ function toUser(raw: ApiUser): User {
     email: maskEmail(raw.email),
     avatarIndex: raw.avatar_index,
     backgroundIndex: raw.background_index ?? 0,
+    aiConsent: raw.ai_consent === true,
   }
 }
 
@@ -96,8 +97,8 @@ export async function getMe() {
   return toUser(data)
 }
 
-// - logout flow
-export async function updateProfile(changes: { username?: string; avatar_index?: number; background_index?: number }) {
+// Profile settings
+export async function updateProfile(changes: { username?: string; avatar_index?: number; background_index?: number; ai_consent?: boolean }) {
   const { data } = await api.patch<ApiUser>(AUTH.me, changes)
   return toUser(data)
 }

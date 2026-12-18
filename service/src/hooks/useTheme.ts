@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { STORAGE_KEYS } from '../constants'
@@ -15,11 +15,14 @@ function getInitialTheme(): Theme {
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const requested = useRef(theme)
 
   const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
+    const next = requested.current === 'dark' ? 'light' : 'dark'
+    requested.current = next
 
     const apply = () => {
+      if (requested.current !== next) return
       document.documentElement.dataset.theme = next
       flushSync(() => setTheme(next))
     }
@@ -30,8 +33,11 @@ export function useTheme() {
     }
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (document.startViewTransition && !reduceMotion) document.startViewTransition(apply)
-    else apply()
+    if (document.startViewTransition && !reduceMotion) {
+      document.startViewTransition(apply).ready.catch((error) => {
+        if (error.name !== 'AbortError') throw error
+      })
+    } else apply()
   }
 
   return { theme, toggleTheme }

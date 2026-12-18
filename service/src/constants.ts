@@ -1,5 +1,11 @@
 import type { AuthFieldName, AuthMode } from './types'
 
+// Navbar languages
+export const LANGUAGES = [
+  { code: 'en', label: 'ENG', name: 'English' },
+  { code: 'ru', label: 'RUS', name: 'Русский' },
+] as const
+
 // Search placeholders (SearchModal)
 export const SEARCH_PLACEHOLDER_WORDS = ['tests', 'by title']
 
@@ -44,7 +50,6 @@ export const CODE_LENGTH = 6
 export const STORAGE_KEYS = {
   theme: 'theme',
   session: 'has_session',
-  aiConsent: 'ai_consent_v1',
   cookieConsent: 'cookie_consent',
   testResult: 'test_result',
   oauthState: 'oauth_state',
@@ -170,8 +175,9 @@ export const PROFILE_TEXTS = {
   saved: 'Saved',
   savedUnavailable: 'Saved tests are coming later',
   aiConsent: 'Allow AI analysis',
-  aiDetails: 'When you request a review, Balb shares your answers and scores with an external AI provider. This setting is local to this browser.',
-  aiSaveError: 'Couldn’t save this setting. Check your browser storage.',
+  aiDetails: 'Allow Balb to share your answers and scores with an external AI provider for analysis. You can turn this off at any time.',
+  aiSaveError: 'Couldn’t save this setting. Please try again.',
+  aiSyncError: 'Setting saved. Reload the page to refresh your session.',
   backToResult: 'Back to result',
   exit: 'Log out',
   save: 'Save',

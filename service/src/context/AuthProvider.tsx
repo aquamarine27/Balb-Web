@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { logout, restoreSession } from '../api/authService/auth'
-import { onSessionChange, SESSION_EXPIRED } from '../api/authService/session'
+import { onConsentChange, onSessionChange, SESSION_EXPIRED } from '../api/authService/session'
 import { tokens } from '../api/authService/tokens'
 import { AuthContext } from '../hooks/useAuth'
 import type { User } from '../types'
@@ -9,6 +9,12 @@ import type { User } from '../types'
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => tokens.hasSession)
+
+  useEffect(() => onConsentChange((id, aiConsent) => {
+    setUser((current) => current && current.id === id && current.aiConsent !== aiConsent
+      ? { ...current, aiConsent }
+      : current)
+  }), [])
 
   // восстанавливаем сессию по cookie
   useEffect(() => {

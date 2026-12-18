@@ -1,13 +1,13 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '../../hooks/useAuth'
 import { useLogoClick } from '../../hooks/useLogoClick'
-import { useTheme } from '../../hooks/useTheme'
 import { isAuthMode } from '../../constants'
 import { Profile } from '../../pages/lazy'
 import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
 import Avatar from '../Avatar/Avatar'
+import Preferences from './parts/Preferences'
 import shared from '../../styles/Underline.module.css'
 import styles from './Navbar.module.css'
 
@@ -17,19 +17,7 @@ const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
 
 const SHRINK_DISTANCE = 160
 
-const SUN_RAYS = [
-  'M12 5.5V3',
-  'M16.6 7.4l1.76-1.76',
-  'M18.5 12H21',
-  'M16.6 16.6l1.76 1.76',
-  'M12 18.5V21',
-  'M7.4 16.6l-1.76 1.76',
-  'M5.5 12H3',
-  'M7.4 7.4L5.64 5.64',
-]
-
 export default function NavBar({ profile }: { profile: boolean }) {
-  const { theme, toggleTheme } = useTheme()
   const { user, loading } = useAuth()
   const onLogoClick = useLogoClick()
   const [params, setParams] = useSearchParams()
@@ -101,17 +89,23 @@ export default function NavBar({ profile }: { profile: boolean }) {
   }, [])
 
   return (
-    <header ref={ref} className={styles.navbar} data-profile={profile || undefined}>
+    <header className={styles.navbar}
+      ref={ref}
+      data-profile={profile || undefined}
+    >
       <div className={styles.bar} />
 
-      <Link to="/" className={styles.logo} onClick={onLogoClick} data-adaptive>
+      <Link className={styles.logo}
+        to="/"
+        onClick={onLogoClick}
+        data-adaptive
+      >
         Balb
       </Link>
 
       <div className={styles.actions}>
-        <button
+        <button className={`${styles.iconButton} ${styles.search}`}
           type="button"
-          className={`${styles.iconButton} ${styles.search}`}
           aria-label="Search"
           onClick={() => setSearchOpen(true)}
           {...onIntent(SearchModal.preload)}
@@ -119,30 +113,31 @@ export default function NavBar({ profile }: { profile: boolean }) {
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
 
-        <button
-          type="button"
-          className={`${styles.iconButton} ${styles.theme}`}
-          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          onClick={toggleTheme}
-          data-adaptive
-        >
-          <svg className={styles.themeIcon} viewBox="0 0 24 24" aria-hidden="true">
-            <path className={styles.moon} pathLength={1} d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            <circle className={styles.sunCore} pathLength={1} cx="12" cy="12" r="4" />
-            {SUN_RAYS.map((d, i) => (
-              <path key={d} className={styles.ray} pathLength={1} d={d} style={{ '--i': i } as CSSProperties} />
-            ))}
-          </svg>
-        </button>
+        <Preferences />
 
         {user ? (
-          <Link to="/profile" className={styles.avatar} aria-label="Profile" draggable={false} {...onIntent(Profile.preload)}>
-            <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
+          <Link className={styles.avatar}
+            to="/profile"
+            aria-label="Profile"
+            draggable={false}
+            {...onIntent(Profile.preload)}
+          >
+            <Avatar
+              index={user.avatarIndex}
+              backgroundIndex={user.backgroundIndex}
+            />
           </Link>
         ) : (
-          !loading && <button type="button" className={`${styles.login} ${shared.underline}`} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>
-            Login
-          </button>
+          !loading && (
+            <button className={`${styles.login} ${shared.underline}`}
+              type="button"
+              onClick={() => setAuthOpen(true)}
+              {...onIntent(AuthModal.preload)}
+              data-adaptive
+            >
+              Login
+            </button>
+          )
         )}
       </div>
 

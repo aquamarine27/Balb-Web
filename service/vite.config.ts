@@ -10,6 +10,8 @@ export default defineConfig({
       '/api': {
         target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1',
         headers: { host: 'api.localhost' },
+        // куки для localhost
+        cookieDomainRewrite: '',
       },
     },
   },
