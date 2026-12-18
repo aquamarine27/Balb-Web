@@ -163,6 +163,10 @@
   background: var(--bg);
   font-size: var(--fs-text);
 
+  @media (prefers-reduced-motion: no-preference) {
+    transition: border-color 0.24s var(--ease-out-cubic);
+  }
+
   &[aria-invalid='true'] {
     border-color: var(--danger);
   }
@@ -193,6 +197,7 @@
 .error {
   grid-column: 1 / -1;
   color: var(--danger);
+  font-size: var(--fs-small);
 }
 
 .signOut {

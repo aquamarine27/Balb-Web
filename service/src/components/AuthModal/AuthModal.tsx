@@ -145,14 +145,17 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
 
               {form.showUsername && (
                 <Collapse key="username">
-                  <Field error={errors.username} attempt={attempt}>
+                  <Field error={errors.username} attempt={attempt} errorId="register-name-error">
                     <input
                       className={styles.input}
                       type="text"
                       placeholder="Username"
                       autoComplete="nickname"
+                      readOnly={form.pending}
                       autoFocus
-                      maxLength={32}
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      aria-describedby={errors.username ? 'register-name-error' : undefined}
                       aria-invalid={!!errors.username}
                       value={form.username}
                       onChange={(e) => form.changeUsername(e.target.value)}

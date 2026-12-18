@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 
 import { getErrorCode, updateProfile } from '../../api/authService/auth'
 import Avatar from '../../components/Avatar/Avatar'
-import { EASE, PROFILE_ERRORS, PROFILE_TEXTS, SEO, USERNAME_PATTERN } from '../../constants'
+import { EASE, PROFILE_ERRORS, PROFILE_TEXTS, SEO } from '../../constants'
+import { validateUsername } from '../../utils/validateUsername'
 import { useAuth } from '../../hooks/useAuth'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePageMeta } from '../../hooks/usePageMeta'
@@ -33,7 +34,7 @@ export default function Profile() {
   const [leaving, setLeaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string>()
   const [saving, setSaving] = useState(false)
   const [choosingAvatar, setChoosingAvatar] = useState(false)
   const [nameContentRef, nameContentSize] = useSize<HTMLDivElement>()
@@ -51,7 +52,7 @@ export default function Profile() {
 
   const startEdit = () => {
     setName(user.username)
-    setError(null)
+    setError(undefined)
     setEditing(true)
   }
 
@@ -59,8 +60,9 @@ export default function Profile() {
     e.preventDefault()
     if (saving) return
     const next = name.trim()
+    const message = validateUsername(next)
+    if (message) return setError(message)
     if (next === user.username) return setEditing(false)
-    if (!USERNAME_PATTERN.test(next)) return setError(PROFILE_ERRORS.invalid_request)
 
     setSaving(true)
     try {
@@ -130,12 +132,15 @@ export default function Profile() {
                   className={styles.input}
                   aria-invalid={!!error}
                   autoComplete="nickname"
+                  readOnly={saving}
                   autoFocus
-                  maxLength={32}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-describedby={error ? 'profile-name-error' : undefined}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value)
-                    setError(null)
+                    setError(validateUsername(e.target.value, 'input'))
                   }}
                   onKeyDown={(e) => e.key === 'Escape' && !saving && setEditing(false)}
                 />
@@ -143,7 +148,21 @@ export default function Profile() {
                   <button type="submit" className={styles.save} disabled={saving}>{PROFILE_TEXTS.save}</button>
                   <button type="button" className={styles.cancel} onClick={() => setEditing(false)} disabled={saving}>{PROFILE_TEXTS.cancel}</button>
                 </div>
-                {error && <p className={styles.error} role="alert">{error}</p>}
+                <AnimatePresence initial={false}>
+                  {error && (
+                    <motion.p
+                      id="profile-name-error"
+                      className={styles.error}
+                      role="status"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: reducedMotion ? 0 : 0.24, ease: EASE }}
+                    >
+                      {error}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </motion.form>
             ) : (
               <button type="button" className={`${styles.row} ${styles.action}`} onClick={startEdit}>

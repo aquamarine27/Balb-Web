@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { AnimatePresence, useAnimate } from 'motion/react'
 
 import Collapse from './Collapse'
@@ -6,10 +6,20 @@ import Typed from './Typed'
 import { useTyping } from './useTyping'
 import styles from '../AuthModal.module.css'
 
-export function Field({ error, attempt, children }: { error?: string; attempt: number; children: ReactNode }) {
+interface FieldProps {
+  error?: string
+  errorId?: string
+  attempt: number
+  children: ReactNode
+}
+
+export function Field({ error, errorId, attempt, children }: FieldProps) {
   const [scope, animate] = useAnimate<HTMLDivElement>()
+  const lastAttempt = useRef(attempt)
 
   useEffect(() => {
+    if (lastAttempt.current === attempt) return
+    lastAttempt.current = attempt
     if (error) animate(scope.current, { x: [0, -10, 9, -6, 5, -2, 0] }, { duration: 0.55, ease: 'easeInOut' })
   }, [attempt, error, animate, scope])
 
@@ -19,7 +29,7 @@ export function Field({ error, attempt, children }: { error?: string; attempt: n
       <AnimatePresence initial={false}>
         {error && (
           <Collapse key="error" inner={styles.errorInner}>
-            <ErrorText message={error} />
+            <ErrorText id={errorId} message={error} />
           </Collapse>
         )}
       </AnimatePresence>
@@ -27,11 +37,11 @@ export function Field({ error, attempt, children }: { error?: string; attempt: n
   )
 }
 
-export function ErrorText({ message }: { message: string }) {
+export function ErrorText({ id, message }: { id?: string; message: string }) {
   const text = useTyping(message, '', 22)
 
   return (
-    <p className={styles.error} role="alert">
+    <p id={id} className={styles.error} role="alert">
       <span className={styles.srOnly}>{message}</span>
       <Typed text={text} caret={text !== message} />
     </p>

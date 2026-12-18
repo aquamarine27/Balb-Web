@@ -1,28 +1,46 @@
 import type { AuthFieldName, AuthMode } from './types'
 
-// Search placeholder words
+// Search placeholders (SearchModal)
 export const SEARCH_PLACEHOLDER_WORDS = ['tests', 'by title']
 
-// Placeholder word time, ms
+// Placeholder interval, ms (SearchModal)
 export const SEARCH_WORD_DURATION = 3200
 
-// Search request delay, ms
+// Search delay, ms (SearchModal)
 export const SEARCH_DELAY = 300
 
-// Email format
+// Email format (AuthModal)
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-// Username: 3–32 latin letters or digits
-export const USERNAME_PATTERN = /^[a-zA-Z0-9]{3,32}$/
+// Minimum username length (Profile, AuthModal)
+export const USERNAME_MIN = 3
 
-// Password length
+// Maximum username length (Profile, AuthModal)
+export const USERNAME_MAX = 32
+
+// Username errors (Profile, AuthModal)
+export const USERNAME_ERRORS = {
+  empty: 'Enter a username',
+  short: `Use at least ${USERNAME_MIN} characters`,
+  long: `Use no more than ${USERNAME_MAX} characters`,
+  spaces: 'Remove spaces from your username',
+  underscore: "Underscores (_) aren’t allowed",
+  emoji: "Emojis aren’t allowed",
+  special: "Special characters aren’t allowed",
+  characters: 'Use only A–Z, a–z and 0–9',
+  taken: 'This username is already taken',
+}
+
+// Minimum password length (AuthModal)
 export const PASSWORD_MIN = 8
+
+// Maximum password length (AuthModal)
 export const PASSWORD_MAX = 72
 
-// Confirmation code length
+// Confirmation code length (AuthModal)
 export const CODE_LENGTH = 6
 
-// localStorage keys
+// Browser storage keys
 export const STORAGE_KEYS = {
   theme: 'theme',
   session: 'has_session',
@@ -31,37 +49,37 @@ export const STORAGE_KEYS = {
   oauthState: 'oauth_state',
 } as const
 
-// Old token keys, wiped once from users who signed in before the cookie switch
+// Legacy token keys
 export const LEGACY_TOKEN_KEYS = ['access_token', 'refresh_token']
 
-// Session sync between tabs and timing of the silent refresh
+// Session synchronization
 export const AUTH_SESSION = {
-  channel: 'balb-auth', // BroadcastChannel 
-  lock: 'balb-auth-refresh', // Web Lock name 
-  refreshAhead: 60_000, // ms before access-token expiry to refresh it
-  minDelay: 5_000, // ms, shortest gap between refreshes
+  channel: 'balb-auth', // Auth channel
+  lock: 'balb-auth-refresh', // Refresh lock
+  refreshAhead: 60_000, // Refresh buffer (ms)
+  minDelay: 5_000, // Minimum interval (ms)
 }
 
-// Auth modal screens
+// Auth modes
 export const AUTH_MODES = ['login', 'register', 'forgot'] as const
 
-// Checks the ?auth= value
+// Auth mode validation (NavBar)
 export const isAuthMode = (value: string | null): value is AuthMode => AUTH_MODES.includes(value as AuthMode)
 
-// Modal animation easing
+// Modal easing (AuthModal)
 export const MODAL_EASE = [0.65, 0, 0.35, 1] as const
 
-// Auth modal titles
+// Auth titles
 export const AUTH_TITLES: Record<AuthMode, string> = { login: 'Log in', register: 'Sign up', forgot: 'Reset password' }
 
-// Auth modal subtitles
+// Auth subtitles
 export const AUTH_SUBTITLES: Record<AuthMode, string> = {
   login: "don't have an account?",
   register: 'already have an account?',
   forgot: 'remember your password?',
 }
 
-// Phrases typed in auth links
+// Auth link phrases
 export const AUTH_PHRASES = {
   register: ['register new account', 'create an account', 'join Balb today'],
   login: ['log in to my account', 'welcome back', 'back to log in'],
@@ -69,7 +87,7 @@ export const AUTH_PHRASES = {
   resend: ['send a new code', "didn't get it?", 'send again'],
 }
 
-// Backend error code → [field, message]
+// Auth errors
 export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
   invalid_credentials: ['password', 'Wrong email or password'],
   email_not_verified: ['email', 'This email is not confirmed yet'],
@@ -78,7 +96,7 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
   mail_delivery_failed: ['email', "We couldn't send the code, try again"],
   invalid_code: ['code', 'Wrong or expired code'],
   too_many_attempts: ['code', 'Too many attempts, request a new code'],
-  username_taken: ['username', 'This username is already taken'],
+  username_taken: ['username', USERNAME_ERRORS.taken],
   invalid_reset_token: ['email', 'This link is invalid or expired. Enter your email to request a new one.'],
   invalid_request: ['form', 'Check the fields and try again'],
   network: ['form', "Can't reach the server, check your connection"],
@@ -90,7 +108,7 @@ export const AUTH_ERRORS: Record<string, [AuthFieldName, string]> = {
 // Fallback auth error
 export const AUTH_UNKNOWN_ERROR: [AuthFieldName, string] = ['form', 'Something went wrong, try again']
 
-// Google OAuth callback page texts
+// Google OAuth callback
 export const OAUTH_CALLBACK = {
   loading: 'Signing you in',
   failed: 'Google sign-in failed',
@@ -98,23 +116,23 @@ export const OAUTH_CALLBACK = {
   backToLogin: 'Back to login',
 }
 
-// One row of skeleton cards while the catalog loads
+// Catalog skeleton count (Home)
 export const SKELETON_COUNT = 4
 
-// Message when the backend doesn't answer
+// Loading errors
 export const LOAD_ERROR = {
   title: 'Tests are taking a short break',
   text: "We can't reach the server right now, try again in a moment",
   action: 'Try again',
 }
 
-// Intro screen before the first question
+// Test introduction (TestPage)
 export const TEST_INTRO = {
   title: 'Drag the circle to answer.',
   text: 'Totally agree? Mostly? Honestly not sure? Put it anywhere — every spot is a real answer.',
 }
 
-// Slider label by answer value, from -1 to 1
+// Answer slider labels
 export const ANSWER_LABELS: [max: number, label: string][] = [
   [-0.6, 'Disagree'],
   [-0.2, 'Mostly disagree'],
@@ -123,19 +141,20 @@ export const ANSWER_LABELS: [max: number, label: string][] = [
   [1, 'Agree'],
 ]
 
-// Question number from which the progress card shrinks to numbers
+// Progress collapse threshold (TestProgress)
 export const PROGRESS_COLLAPSE_AFTER = 3
 
-// Media query for phones
+// Mobile breakpoint (TestProgress)
 export const PHONE_QUERY = '(max-width: 640px)'
 
 // Profile errors
 export const PROFILE_ERRORS: Record<string, string> = {
-  username_taken: 'This username is already taken',
-  invalid_request: 'Use 3–32 latin letters or digits, no spaces',
+  username_taken: USERNAME_ERRORS.taken,
+  invalid_request: USERNAME_ERRORS.characters,
   network: "Can't reach the server, check your connection",
 }
 
+// Profile labels
 export const PROFILE_TEXTS = {
   title: 'Profile',
   changeAvatar: 'change',
@@ -155,10 +174,10 @@ export const PROFILE_TEXTS = {
   saveError: 'Something went wrong, try again',
 }
 
-// Default easing for motion animations: fast start, soft stop
+// Default easing
 export const EASE = [0.22, 1, 0.36, 1] as const
 
-// Test page messages and labels
+// Test interface text
 export const TEST_TEXTS = {
   updated: 'This test has changed',
   updatedHint: 'Open the latest version to take it again.',
@@ -197,7 +216,7 @@ export const TEST_TEXTS = {
   observations: 'Highlighted answers',
 }
 
-// Page titles and descriptions for search engines and link previews
+// Page metadata
 export const SEO = {
   home: {
     title: 'Balb · Tests about you and your friends',
@@ -233,17 +252,17 @@ export const SEO = {
   }),
 }
 
-// Intro demo: the knob glides through answers in an endless loop until the user touches it
+// Slider demo (TestPage)
 export const SLIDER_DEMO = {
-  stops: [0.45, 1, 0, -0.45, -1, 0],
-  delay: 700, // ms before the first move
-  hold: 900, // ms on each stop
-  moveBase: 450, // ms for any move
-  movePerUnit: 450, // extra ms per unit of distance
-  restartAfter: 6000, // ms of no touching before the demo starts over
+  stops: [0.45, 1, 0, -0.45, -1, 0], // Slider positions
+  delay: 700, // Initial delay (ms)
+  hold: 900, // Pause duration (ms)
+  moveBase: 450, // Base duration (ms)
+  movePerUnit: 450, // Milliseconds per unit
+  restartAfter: 6000, // Restart delay (ms)
 }
 
-// 404 page texts
+// 404 page text
 export const NOT_FOUND = {
   title: "This page doesn't exist",
   text: 'The link may be broken or the page was removed. Try a test instead.',
@@ -251,7 +270,7 @@ export const NOT_FOUND = {
   search: 'Search tests',
 }
 
-// Terms page texts
+// Terms page labels
 export const TERMS_TEXTS = {
   eyebrow: 'Legal',
   title: 'Terms of Service & Privacy Policy',
@@ -262,26 +281,26 @@ export const TERMS_TEXTS = {
   reply: 'Response time',
 }
 
-// Cookie notice texts; "link" leads to the cookies section of /terms
+// Cookie notice
 export const COOKIE_NOTICE = {
   label: 'Cookie notice',
   before: 'We use ',
   link: 'cookies',
   after: ' to keep you signed in and remember your settings. By continuing to use Balb, you agree to our use of cookies.',
   accept: 'Accept',
-  delay: 1200, 
+  delay: 1200, // Display delay (ms)
 }
 
-// Support contacts, shown in the Contacts section of /terms
+// Support contacts (Terms)
 export const CONTACTS = {
   email: 'here will be email',
   hours: 'Mon–Fri, 07:00–14:00 (UTC+0)',
   reply: 'Within 2 business days',
 }
 
-// for the Terms page 
+// Terms anchor scrolling
 export const TERMS_ARRIVE = {
-  delay: 1000, // ms at the top before scrolling
-  duration: 2.6, // s of the glide 
+  delay: 1000, // Scroll delay (ms)
+  duration: 2.6, // Scroll duration (s)
   easing: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
 }

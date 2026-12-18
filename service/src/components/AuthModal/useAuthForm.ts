@@ -17,8 +17,8 @@ import {
   EMAIL_PATTERN,
   PASSWORD_MAX,
   PASSWORD_MIN,
-  USERNAME_PATTERN,
 } from '../../constants'
+import { validateUsername } from '../../utils/validateUsername'
 import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types'
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
@@ -104,8 +104,10 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
       return found
     }
     if (step === 'code' && code.length !== CODE_LENGTH) found.code = `Enter the ${CODE_LENGTH}-digit code`
-    if (step === 'details' && !USERNAME_PATTERN.test(username))
-      found.username = 'Use 3–32 latin letters or digits, no spaces'
+    if (step === 'details') {
+      const error = validateUsername(username)
+      if (error) found.username = error
+    }
     if (step === 'details' || step === 'reset') {
       if (password.length < PASSWORD_MIN) found.password = `Password must be at least ${PASSWORD_MIN} characters`
       else if (password.length > PASSWORD_MAX) found.password = `Password must be at most ${PASSWORD_MAX} characters`
@@ -165,7 +167,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     } else if (mode === 'register') {
       if (step === 'email') sendCode()
       else if (step === 'code') verifyCode(code)
-      else run(async () => finish(await completeRegistration(setupToken.current, username, password)))
+      else run(async () => finish(await completeRegistration(setupToken.current, username.trim(), password)))
     } else if (step === 'email') {
       run(async () => {
         await forgotPassword(trimmedEmail)
@@ -198,7 +200,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
 
   const changeUsername = (value: string) => {
     setUsername(value)
-    clearError('username')
+    setErrors((prev) => ({ ...prev, username: validateUsername(value, 'input'), form: undefined }))
   }
 
   const changePassword = (value: string) => {
