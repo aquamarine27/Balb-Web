@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { getErrorCode, updateProfile } from '../../api/authService/auth'
@@ -7,6 +7,7 @@ import Avatar from '../../components/Avatar/Avatar'
 import { EASE, PROFILE_ERRORS, PROFILE_TEXTS, SEO } from '../../constants'
 import { validateUsername } from '../../utils/validateUsername'
 import { useAuth } from '../../hooks/useAuth'
+import { useAiConsent } from '../../hooks/useAiConsent'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useSize } from '../../hooks/useSize'
@@ -14,6 +15,7 @@ import AvatarPicker from './AvatarPicker'
 import styles from './Profile.module.css'
 
 const ICONS = {
+  ai: 'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1Q19.5 5 23 5.5Q19.5 6 19 10Q18.5 6 15 5.5Q18.5 5 19 1Z',
   name: 'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm8 5h3m-3 3h3m-3 3h2m-9 1v-1a2 2 0 0 1 4 0v1m0-7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   email: 'M3 6h18v12H3z M3 6l9 7 9-7 M3 18l6-6m6 0 6 6',
   resetPassword: 'M9 13a5 5 0 1 1 6 0v3h-2v2h2v2l-3 2-3-2Zm4-5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z',
@@ -31,6 +33,9 @@ function ProfileIcon({ name }: { name: keyof typeof ICONS }) {
 export default function Profile() {
   const { user, signIn, signOut } = useAuth()
   const navigate = useNavigate()
+  const { hash, state } = useLocation()
+  const { enabled, setEnabled } = useAiConsent(user?.id)
+  const [consentError, setConsentError] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
@@ -188,6 +193,34 @@ export default function Profile() {
           <button type="button" className={styles.row} disabled title={PROFILE_TEXTS.savedUnavailable}>
             <span className={styles.label}><ProfileIcon name="saved" />{PROFILE_TEXTS.saved}</span>
           </button>
+        </div>
+        <div className={styles.setting}>
+          <button
+            type="button"
+            id="ai-analysis"
+            className={`${styles.row} ${styles.action} ${styles.aiSwitch}`}
+            role="switch"
+            aria-checked={enabled}
+            aria-describedby="ai-details"
+            autoFocus={hash === '#ai-analysis'}
+            onClick={() => setConsentError(!setEnabled(!enabled))}
+          >
+            <span className={styles.label}><ProfileIcon name="ai" />{PROFILE_TEXTS.aiConsent}</span>
+            <span className={styles.track} aria-hidden="true">
+              <ProfileIcon name="ai" />
+              <span className={styles.thumb} />
+            </span>
+          </button>
+          <p id="ai-details" className={styles.aiDetails}>{PROFILE_TEXTS.aiDetails}</p>
+          {consentError && <p className={styles.error} role="alert">{PROFILE_TEXTS.aiSaveError}</p>}
+          {hash === '#ai-analysis' && Number.isSafeInteger(state?.testId) && (
+            <button type="button" className={styles.backToResult} onClick={() => navigate(-1)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5 3 11l6 6M4 11h10a6 6 0 0 1 6 6v2" />
+              </svg>
+              {PROFILE_TEXTS.backToResult}
+            </button>
+          )}
         </div>
       </div>
 

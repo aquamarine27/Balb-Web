@@ -6,6 +6,7 @@ import { getErrorCode } from '../../api/authService/auth'
 import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests'
 import { EASE, LOAD_ERROR, TEST_TEXTS } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
+import { useAiConsent } from '../../hooks/useAiConsent'
 import type { TestRunResult } from '../../hooks/useTestRun'
 import type { ApiReviewAccess, ApiTestReview } from '../../types'
 import styles from './TestResult.module.css'
@@ -198,6 +199,7 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
   const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall')
   const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall)
   const { user } = useAuth()
+  const { enabled } = useAiConsent(user?.id)
   const reduced = useReducedMotion()
   if (saved && saved.owner !== user?.id)
     return (
@@ -246,6 +248,30 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
                 </svg>
               </span>
             </button>
+          ) : saved && !enabled ? (
+            <Link
+              className={`${styles.locked} ${styles.consent}`}
+              to="/profile#ai-analysis"
+              state={{ testId: result.test_id }}
+            >
+              <span className={styles.report} aria-hidden="true">
+                <svg viewBox="0 0 48 56" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5">
+                  <path d="M10 15h13M10 36h5m5 0h5m5 0h6M10 44h12" />
+                  <path d="M12 28v-4m7 4v-8m7 8v-5m7 5V13" strokeWidth="4" />
+                </svg>
+                <span className={styles.lock} />
+              </span>
+              <span className={styles.consentText}>
+                <strong>{TEST_TEXTS.aiOff}</strong>
+                {TEST_TEXTS.aiHint}
+              </span>
+              <span className={styles.unlock}>
+                {TEST_TEXTS.aiSettings}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
+                </svg>
+              </span>
+            </Link>
           ) : saved ? (
             <Analysis key={saved.attemptId} attemptId={saved.attemptId} locale={result.locale} />
           ) : (
