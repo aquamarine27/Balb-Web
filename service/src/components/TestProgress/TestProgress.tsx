@@ -46,6 +46,7 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
   return (
     <motion.div
       className={styles.progress}
+      translate="no"
       initial={false}
       animate={size ? { ...size, borderRadius: compact ? size.height / 2 : RADIUS } : { borderRadius: RADIUS }}
       transition={live ? RESIZE : { duration: 0 }}

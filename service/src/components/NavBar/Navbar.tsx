@@ -8,6 +8,7 @@ import { isAuthMode } from '../../constants'
 import { Profile } from '../../pages/lazy'
 import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
 import Avatar from '../Avatar/Avatar'
+import shared from '../../styles/Underline.module.css'
 import styles from './Navbar.module.css'
 
 
@@ -139,7 +140,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
             <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
           </Link>
         ) : (
-          !loading && <button type="button" className={styles.login} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>
+          !loading && <button type="button" className={`${styles.login} ${shared.underline}`} onClick={() => setAuthOpen(true)} {...onIntent(AuthModal.preload)} data-adaptive>
             Login
           </button>
         )}

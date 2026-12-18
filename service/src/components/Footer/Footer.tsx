@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useLogoClick, useScrollToTop } from '../../hooks/useLogoClick'
 import { Terms } from '../../pages/lazy'
 import { onIntent } from '../../utils/lazyWithPreload'
+import shared from '../../styles/Underline.module.css'
 import styles from './Footer.module.css'
 
 const NAV = [
@@ -52,7 +53,7 @@ export default function Footer() {
                   <li key={link.label}>
                     <Link
                       to={link.to}
-                      className={styles.link}
+                      className={`${styles.link} ${shared.underline}`}
                       {...(link.to.startsWith('/terms') ? onIntent(Terms.preload) : {})}
                       onClick={
                         link.to.startsWith('?search') ? openSearch : link.to === '/#categories' ? openCategories : undefined
@@ -72,7 +73,7 @@ export default function Footer() {
         <p>© {year} – {year + 1} Balb. All rights reserved.</p>
         <div className={styles.legal}>
           {LEGAL.map((link) => (
-            <Link key={link.label} to={link.to} className={styles.link} {...onIntent(Terms.preload)}>
+            <Link key={link.label} to={link.to} className={`${styles.link} ${shared.underline}`} {...onIntent(Terms.preload)}>
               {link.label}
             </Link>
           ))}
