@@ -12,7 +12,9 @@ import {
   MODAL_EASE,
 } from '../../constants'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { Terms } from '../../pages/lazy'
 import type { AuthMode, AuthStep } from '../../types'
+import { onIntent } from '../../utils/lazyWithPreload'
 import Collapse from './parts/Collapse'
 import { ErrorText, Field } from './parts/Field'
 import PasswordInput from './parts/PasswordInput'
@@ -20,6 +22,8 @@ import SubmitButton from './parts/SubmitButton'
 import TextLink from './parts/TextLink'
 import { useAuthForm } from './useAuthForm'
 import styles from './AuthModal.module.css'
+
+const termsLink = { target: '_blank', rel: 'noopener noreferrer', ...onIntent(Terms.preload) }
 
 // текст главной кнопки для текущего экрана
 function submitLabel(mode: AuthMode, step: AuthStep) {
@@ -62,7 +66,10 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
       dialog.showModal()
     }
-    if (!open && dialog.open) dialog.close()
+    if (!open && dialog.open) {
+      dialog.close()
+      form.resetAll('login')
+    }
   })
   useEffect(() => {
     syncDialog()
@@ -132,6 +139,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                       inputMode="numeric"
                       placeholder={`${CODE_LENGTH}-digit code`}
                       autoComplete="one-time-code"
+                      readOnly={form.pending}
                       autoFocus
                       maxLength={CODE_LENGTH}
                       aria-label="Confirmation code"
@@ -168,6 +176,8 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 <Collapse key="password">
                   <Field error={errors.password} attempt={attempt}>
                     <PasswordInput
+                      key={mode}
+                      readOnly={form.pending}
                       placeholder={step === 'reset' ? 'New password' : 'Password'}
                       autoComplete={isLogin ? 'current-password' : 'new-password'}
                       required
@@ -183,6 +193,8 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 <Collapse key="confirm">
                   <Field error={errors.confirm} attempt={attempt}>
                     <PasswordInput
+                      key={mode}
+                      readOnly={form.pending}
                       placeholder="Confirm password"
                       autoComplete="new-password"
                       required
@@ -191,6 +203,24 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                       onChange={(e) => form.changeConfirm(e.target.value)}
                     />
                   </Field>
+                </Collapse>
+              )}
+
+              {mode === 'register' && step === 'email' && (
+                <Collapse key="terms">
+                  <label className={styles.terms}>
+                    <input
+                      type="checkbox"
+                      required
+                      checked={form.termsAccepted}
+                      disabled={form.pending}
+                      onChange={(e) => form.setTermsAccepted(e.target.checked)}
+                    />
+                    <span>
+                      I agree to the <a href="/terms#acceptance" {...termsLink}>Terms of Service</a>{' '}
+                      and acknowledge the <a href="/terms#privacy" {...termsLink}>Privacy Policy</a>.
+                    </span>
+                  </label>
                 </Collapse>
               )}
 
@@ -244,13 +274,14 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
             {!form.isForgot && step === 'email' && (
               <Collapse key="social" inner={styles.social}>
                 {/* TODO(auth): Sign in with Apple */}
-                <button type="button" className={`${styles.socialButton} ${styles.apple}`}>
+                <button type="button" className={`${styles.socialButton} ${styles.apple}`} disabled={form.needsTerms}>
                   <span className={styles.appleIcon} />
                   Continue with Apple
                 </button>
                 <button
                   type="button"
                   className={`${styles.socialButton} ${styles.google}`}
+                  disabled={form.needsTerms || form.pending}
                   onClick={() => window.location.assign(googleAuthUrl())}
                 >
                   <img className={styles.googleIcon} src={googleIcon} alt="" />

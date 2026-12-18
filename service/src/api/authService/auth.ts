@@ -46,29 +46,29 @@ export async function restoreSession() {
 }
 
 // - registration flow
-export async function startRegistration(email: string) {
-  await api.post(AUTH.register, { email })
+export async function startRegistration(email: string, signal: AbortSignal) {
+  await api.post(AUTH.register, { email }, { signal })
 }
 
 // -confirmRegistration
-export async function confirmRegistration(email: string, code: string) {
-  const { data } = await api.post<{ setup_token: string }>(AUTH.registerConfirm, { email, code })
+export async function confirmRegistration(email: string, code: string, signal: AbortSignal) {
+  const { data } = await api.post<{ setup_token: string }>(AUTH.registerConfirm, { email, code }, { signal })
   return data.setup_token
 }
 
 // - finalizeRegistration
-export async function completeRegistration(setupToken: string, username: string, password: string) {
+export async function completeRegistration(setupToken: string, username: string, password: string, signal: AbortSignal) {
   const { data } = await api.post<TokenResponse>(AUTH.registerComplete, {
     setup_token: setupToken,
     username,
     password,
-  })
+  }, { signal })
   return saveSession(data)
 }
 
 // - login flow
-export async function login(email: string, password: string) {
-  const { data } = await api.post<TokenResponse>(AUTH.login, { email, password })
+export async function login(email: string, password: string, signal: AbortSignal) {
+  const { data } = await api.post<TokenResponse>(AUTH.login, { email, password }, { signal })
   return saveSession(data)
 }
 
@@ -109,13 +109,13 @@ export async function logout() {
 }
 
 // The one-time token is delivered by email.
-export async function forgotPassword(email: string) {
-  await api.post(AUTH.forgotPassword, { email })
+export async function forgotPassword(email: string, signal: AbortSignal) {
+  await api.post(AUTH.forgotPassword, { email }, { signal })
 }
 
 // - reset password flow
-export async function resetPassword(resetToken: string, newPassword: string) {
-  await api.post(AUTH.resetPassword, { reset_token: resetToken, new_password: newPassword })
+export async function resetPassword(resetToken: string, newPassword: string, signal: AbortSignal) {
+  await api.post(AUTH.resetPassword, { reset_token: resetToken, new_password: newPassword }, { signal })
 }
 
 // - change password flow

@@ -44,6 +44,7 @@ function renderBlock(block: Block, i: number) {
 export default function Terms() {
   usePageMeta(SEO.terms)
   const location = useLocation()
+  const directAnchor = location.key === 'default' && !!location.hash
   const scrollToElement = useScrollToElement()
   const lenis = useLenis()
   const arrivalKey = useRef(location.key)
@@ -73,7 +74,7 @@ export default function Terms() {
   return (
     <motion.article
       className={styles.card}
-      initial={{ opacity: 0, y: 16 }}
+      initial={directAnchor ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.8, ease: EASE }}
     >

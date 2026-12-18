@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactNode } from 'react'
-import { PresenceContext, motion } from 'motion/react'
+import { PresenceContext, motion, useIsPresent } from 'motion/react'
 
 import { MODAL_EASE } from '../../../constants'
 import styles from '../AuthModal.module.css'
@@ -10,6 +10,7 @@ export default function Collapse({ children, inner = styles.collapseInner }: { c
 
   return (
     <motion.div
+      inert={!useIsPresent()}
       style={{ overflow: animating ? 'hidden' : 'visible' }}
       onAnimationStart={() => setAnimating(true)}
       onAnimationComplete={() => setAnimating(false)}
