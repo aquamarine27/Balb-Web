@@ -50,9 +50,10 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
       colors = { dot: style.color, accent: style.caretColor }
     }
 
+    let scale = 1
     const render = (f = 1) => {
       const x = INSET + ((clamp(a.pos) + 1) / 2) * (a.width - INSET * 2)
-      knob.style.transform = `translate(${x - KNOB / 2}px, -50%)`
+      knob.style.transform = `translate(${(x - KNOB / 2) * scale}px, -50%)`
       return drawDots(ctx, a.dots, x, a.height / 2, KNOB / 2 + HALO, colors.dot, colors.accent, f)
     }
 
@@ -85,11 +86,13 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
 
     const resize = () => {
       const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1)
-      a.width = field.clientWidth
-      a.height = field.clientHeight
-      canvas.width = a.width * dpr
-      canvas.height = a.height * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const { width, height } = field.getBoundingClientRect()
+      scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+      a.width = width / scale
+      a.height = height / scale
+      canvas.width = Math.round(width * dpr)
+      canvas.height = Math.round(height * dpr)
+      ctx.setTransform(canvas.width / a.width, 0, 0, canvas.height / a.height, 0, 0)
       a.dots = buildDots(a.width, a.height)
       readColors()
       render()
@@ -127,7 +130,8 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
 
   const valueAt = (clientX: number) => {
     const rect = fieldRef.current!.getBoundingClientRect()
-    const v = ((clientX - rect.left - INSET) / (rect.width - INSET * 2)) * 2 - 1
+    const inset = INSET * rect.width / anim.current.width
+    const v = ((clientX - rect.left - inset) / (rect.width - inset * 2)) * 2 - 1
     return Math.round(clamp(v) * 100) / 100
   }
 
@@ -170,7 +174,7 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
       <div
         ref={fieldRef}
         className={styles.field}
-        style={{ '--knob': `${KNOB}px` } as CSSProperties}
+        style={{ '--knob': `${KNOB / 16}rem` } as CSSProperties}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

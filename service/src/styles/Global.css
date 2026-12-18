@@ -17,6 +17,15 @@
   scrollbar-gutter: stable; 
 }
 
+/* Full HD proportions */
+@media (width > 1920px) {
+  :root {
+    /* 1920 × 900 viewport */
+    --desktop-unit: min(100vw / 120, 100svh / 56.25);
+    font-size: calc(100% + clamp(0px, var(--desktop-unit) - 16px, 16px));
+  }
+}
+
 body {
   margin: 0;
   font-family: var(--font-text);

@@ -57,8 +57,8 @@
     color-mix(in srgb, var(--surface) 94%, var(--text))
   );
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent),
-    0 0 0 6px var(--accent-bg),
+    0 0 0 0.125rem color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 0 0.375rem var(--accent-bg),
     var(--shadow-md);
   cursor: grab;
   transition:
@@ -69,8 +69,8 @@
     cursor: grabbing;
     scale: 1.04;
     box-shadow:
-      0 0 0 2px var(--accent),
-      0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent),
+      0 0 0 0.125rem var(--accent),
+      0 0 0 0.375rem color-mix(in srgb, var(--accent) 18%, transparent),
       var(--shadow-md);
   }
 
