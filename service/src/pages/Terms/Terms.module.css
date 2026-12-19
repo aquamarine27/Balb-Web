@@ -1,4 +1,5 @@
 .card {
+  overflow-wrap: anywhere;
   width: min(100%, 62.5rem);
   margin: clamp(1rem, 0.5rem + 2vw, 2.5rem) auto clamp(3rem, 2rem + 4vw, 6rem);
   padding: clamp(1.5rem, 0.75rem + 3.5vw, 4.5rem);
@@ -186,6 +187,10 @@
 }
 
 @media (max-width: 640px) {
+  .title {
+    font-size: clamp(1.375rem, 7.5vw, 1.875rem);
+  }
+
   article.card {
     grid-column: full;
     width: auto;

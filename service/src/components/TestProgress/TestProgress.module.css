@@ -56,6 +56,7 @@
 }
 
 .title {
+  overflow-wrap: anywhere;
   grid-area: title;
   align-self: end;
   display: -webkit-box;

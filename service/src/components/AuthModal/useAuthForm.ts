@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import {
@@ -10,19 +11,13 @@ import {
   startRegistration,
 } from '../../api/authService/auth'
 import { useAuth } from '../../hooks/useAuth'
-import {
-  AUTH_ERRORS,
-  AUTH_UNKNOWN_ERROR,
-  CODE_LENGTH,
-  EMAIL_PATTERN,
-  PASSWORD_MAX,
-  PASSWORD_MIN,
-} from '../../constants'
+import { CODE_LENGTH, EMAIL_PATTERN, PASSWORD_MAX, PASSWORD_MIN, AUTH_FIELDS } from '../../constants'
 import { validateUsername } from '../../utils/validateUsername'
 import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types'
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
 export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
+  const { auth, AUTH_ERRORS, t } = useMessages()
   const { user, loading, signIn, signOut } = useAuth()
   const [mode, setMode] = useState<AuthMode>(initialMode)
   const [flowStep, setStep] = useState<AuthStep>('email')
@@ -91,7 +86,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
       resetToken.current = token
       setStep('reset')
     } else if (token === '') {
-      setErrors({ email: AUTH_ERRORS.invalid_reset_token[1] })
+      setErrors({ email: AUTH_ERRORS.invalid_reset_token })
     }
   }
 
@@ -116,23 +111,23 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
   const validate = () => {
     const found: AuthErrors = {}
     if (step !== 'reset') {
-      if (!trimmedEmail) found.email = 'Enter your email'
-      else if (!EMAIL_PATTERN.test(trimmedEmail)) found.email = 'Enter a valid email, like name@mail.com'
+      if (!trimmedEmail) found.email = auth.enterEmail
+      else if (!EMAIL_PATTERN.test(trimmedEmail)) found.email = auth.validEmail
     }
 
     if (isLogin) {
-      if (!password) found.password = 'Enter your password'
+      if (!password) found.password = auth.enterPassword
       return found
     }
-    if (step === 'code' && code.length !== CODE_LENGTH) found.code = `Enter the ${CODE_LENGTH}-digit code`
+    if (step === 'code' && code.length !== CODE_LENGTH) found.code = t('auth.enterCode', { count: CODE_LENGTH })
     if (step === 'details') {
       const error = validateUsername(username)
       if (error) found.username = error
     }
     if (step === 'details' || step === 'reset') {
-      if (password.length < PASSWORD_MIN) found.password = `Password must be at least ${PASSWORD_MIN} characters`
-      else if (password.length > PASSWORD_MAX) found.password = `Password must be at most ${PASSWORD_MAX} characters`
-      if (confirm !== password) found.confirm = "Passwords don't match"
+      if (password.length < PASSWORD_MIN) found.password = t('auth.short', { min: PASSWORD_MIN })
+      else if (password.length > PASSWORD_MAX) found.password = t('auth.long', { max: PASSWORD_MAX })
+      if (confirm !== password) found.confirm = auth.match
     }
     return found
   }
@@ -150,10 +145,12 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
       if (errorCode === 'invalid_reset_token') resetFlow()
       if (errorCode === 'invalid_setup_token') {
         resetFlow()
-        showErrors({ email: 'Confirmation expired, please verify your email again' })
+        showErrors({ email: auth.expired })
         return
       }
-      const [field, message] = AUTH_ERRORS[errorCode] ?? AUTH_UNKNOWN_ERROR
+      const key = errorCode as keyof typeof AUTH_FIELDS
+      const field = AUTH_FIELDS[key] ?? 'form'
+      const message = AUTH_ERRORS[key] ?? auth.unknown
       showErrors({ [field]: message })
     } finally {
       if (request.current === active) {
@@ -200,7 +197,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     } else if (step === 'email') {
       run(async (signal) => {
         await forgotPassword(trimmedEmail, signal)
-        setNotice(`If ${trimmedEmail} has an account, we sent a reset link`)
+        setNotice(t('auth.link', { email: trimmedEmail }))
       })
     } else {
       run(async (signal) => {
@@ -208,7 +205,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
         if (user) await signOut()
         if (signal.aborted) return
         goTo('login')
-        setNotice('Password updated, log in with your new password')
+        setNotice(auth.changed)
       })
     }
   }
@@ -253,7 +250,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     confirm,
     errors,
     attempt,
-    notice: showCode ? `We sent a ${CODE_LENGTH}-digit code to ${trimmedEmail}` : notice,
+    notice: showCode ? t('auth.sent', { count: CODE_LENGTH, email: trimmedEmail }) : notice,
     pending,
     isLogin,
     isForgot,

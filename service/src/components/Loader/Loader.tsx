@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import type { CSSProperties } from 'react'
 
 import styles from './Loader.module.css'
@@ -6,11 +7,12 @@ interface Props {
   text?: string
 }
 
-export default function Loader({ text = 'Loading, please wait' }: Props) {
-  const letters = [...text]
+export default function Loader({ text }: Props) {
+  const { common } = useMessages()
+  const letters = [...(text ?? common.loading)]
 
   return (
-    <div className={styles.loader} role="status" aria-label={text}>
+    <div className={styles.loader} role="status" aria-label={text ?? common.loading}>
       <div className={styles.dots}>
         <span />
         <span />

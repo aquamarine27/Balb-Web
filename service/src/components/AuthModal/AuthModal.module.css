@@ -208,12 +208,19 @@
   font-size: var(--fs-small);
   line-height: 1.55;
 
+  &:lang(ru) {
+    max-width: none;
+    margin-inline: max(-2rem, -5vw);
+    font-size: clamp(0.78125rem, 0.75rem + 0.125vw, 0.8125rem);
+    letter-spacing: -0.015em;
+  }
+
   & p {
     margin: 0;
   }
 
   & a {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     color: var(--text-h);
     text-decoration: underline var(--accent-border);
     text-underline-offset: 0.18em;
@@ -394,6 +401,7 @@
 }
 
 .notice {
+  overflow-wrap: anywhere;
   color: var(--text-h);
   font-size: var(--fs-small);
 }

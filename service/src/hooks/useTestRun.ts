@@ -1,3 +1,4 @@
+import { useMessages } from '../i18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { isAxiosError } from 'axios'
@@ -41,6 +42,8 @@ function restorePreview(id: number, key: string) {
 
 // весь workflow прохождения теста
 export function useTestRun(id: number) {
+  const { language } = useMessages()
+  const [loadedLanguage, setLoadedLanguage] = useState<string>()
   const { user } = useAuth()
   const { key } = useLocation()
   const [restored] = useState(() => user ? null : restorePreview(id, key))
@@ -66,18 +69,34 @@ export function useTestRun(id: number) {
     }
   }, [key, result, finish, answers])
 
+  const previewAnswers = result && !result.saved ? answers : null
   useEffect(() => {
-    if (load !== 'loading') return
+    const translating = load === 'ready' && loadedLanguage !== language
+    if (!translating && load !== 'loading') return
+    if (finish === 'sending') return
     const controller = new AbortController()
     const owner = user?.id
+    const fetchSaved = owner && (result?.saved?.owner === owner || (!retaking && !test))
     Promise.all([
       getTest(id, controller.signal),
-      owner && !retaking ? getLatestResult(id, controller.signal) : null,
+      fetchSaved ? getLatestResult(id, controller.signal) : null,
     ])
-      .then(([data, latest]) => {
+      .then(async ([data, latest]) => {
         if (controller.signal.aborted) return
+        if (test && step > 0 && !result && test?.version !== data.version) {
+          setFinish('updated')
+        }
+        if (!owner && result && previewAnswers && result.locale !== language && data.version === result.test_version) {
+          const preview = await previewResult(id, {
+            test_version: data.version,
+            answers: data.questions.map((q) => ({ question_id: q.id, value: previewAnswers[q.id] ?? 0 })),
+          }, controller.signal)
+          if (controller.signal.aborted) return
+          setResult({ ...preview, completed_at: result.completed_at })
+        }
         setTest(data)
-        if (latest && owner) {
+        setLoadedLanguage(language)
+        if (latest && owner && (!result?.saved || latest.attempt_id === result.saved.attemptId)) {
           setResult(savedResult(latest, owner))
           setFinish('done')
         }
@@ -88,7 +107,7 @@ export function useTestRun(id: number) {
         setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : 'error')
       })
     return () => controller.abort()
-  }, [id, load, retaking, user?.id])
+  }, [id, load, retaking, user?.id, language, loadedLanguage, result, finish, test, step, previewAnswers])
 
   const questions = useMemo(() => [...(test?.questions ?? [])].sort((a, b) => a.position - b.position), [test])
   const total = questions.length

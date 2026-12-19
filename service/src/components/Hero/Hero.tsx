@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { Link } from 'react-router'
@@ -51,6 +52,7 @@ interface Props {
 }
 
 export default function Hero({ tests, loading = false }: Props) {
+  const { common, t } = useMessages()
   const [[index, direction], setSlide] = useState([0, 1])
   const ref = useRef<HTMLElement>(null)
   const dragged = useRef(false)
@@ -75,7 +77,7 @@ export default function Hero({ tests, loading = false }: Props) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <section ref={ref} className={styles.hero} aria-roledescription="carousel" aria-label="Featured tests" data-nav="var(--nav-on-accent)">
+      <section ref={ref} className={styles.hero} aria-roledescription={common.carousel} aria-label={common.featured} data-nav="var(--nav-on-accent)">
         <AnimatePresence initial={false} custom={direction}>
           <motion.article
             key={test.id}
@@ -137,7 +139,7 @@ export default function Hero({ tests, loading = false }: Props) {
               key={q.id}
               type="button"
               className={`${styles.dot} ${i === index ? styles.active : ''}`}
-              aria-label={`Show slide ${i + 1}`}
+              aria-label={t('common.slide', { index: i + 1 })}
               aria-current={i === index}
               onClick={() => go(i)}
             >

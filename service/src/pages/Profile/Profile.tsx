@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
@@ -5,7 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { getErrorCode, updateProfile } from '../../api/authService/auth'
 import { syncConsent } from '../../api/authService/session'
 import Avatar from '../../components/Avatar/Avatar'
-import { EASE, PROFILE_ERRORS, PROFILE_TEXTS, SEO } from '../../constants'
+import { EASE } from '../../constants'
 import { validateUsername } from '../../utils/validateUsername'
 import { useAuth } from '../../hooks/useAuth'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -31,15 +32,19 @@ function ProfileIcon({ name }: { name: keyof typeof ICONS }) {
 }
 
 export default function Profile() {
+  const { PROFILE_ERRORS, PROFILE_TEXTS, SEO } = useMessages()
   const { user, signIn, signOut } = useAuth()
   const navigate = useNavigate()
   const { hash, state } = useLocation()
-  const [consentError, setConsentError] = useState('')
+  const [consentError, setConsentError] = useState<'aiSaveError' | 'aiSyncError'>()
   const [updatingConsent, setUpdatingConsent] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState('')
-  const [error, setError] = useState<string>()
+  const [nameError, setNameError] = useState<'input' | 'submit' | keyof typeof PROFILE_ERRORS | 'saveError'>()
+  const error = nameError === 'input' || nameError === 'submit'
+    ? validateUsername(name, nameError)
+    : nameError === 'saveError' ? PROFILE_TEXTS.saveError : nameError && PROFILE_ERRORS[nameError]
   const [saving, setSaving] = useState(false)
   const [choosingAvatar, setChoosingAvatar] = useState(false)
   const [nameContentRef, nameContentSize] = useSize<HTMLDivElement>()
@@ -51,13 +56,13 @@ export default function Profile() {
 
   const toggleConsent = async () => {
     setUpdatingConsent(true)
-    setConsentError('')
+    setConsentError(undefined)
     try {
       const updated = await updateProfile({ ai_consent: !user.aiConsent })
-      if (updated.aiConsent === user.aiConsent) return setConsentError(PROFILE_TEXTS.aiSaveError)
-      await syncConsent(updated.id, updated.aiConsent).catch(() => setConsentError(PROFILE_TEXTS.aiSyncError))
+      if (updated.aiConsent === user.aiConsent) return setConsentError('aiSaveError')
+      await syncConsent(updated.id, updated.aiConsent).catch(() => setConsentError('aiSyncError'))
     } catch {
-      setConsentError(PROFILE_TEXTS.aiSaveError)
+      setConsentError('aiSaveError')
     } finally {
       setUpdatingConsent(false)
     }
@@ -71,7 +76,7 @@ export default function Profile() {
 
   const startEdit = () => {
     setName(user.username)
-    setError(undefined)
+    setNameError(undefined)
     setEditing(true)
   }
 
@@ -79,8 +84,7 @@ export default function Profile() {
     e.preventDefault()
     if (saving) return
     const next = name.trim()
-    const message = validateUsername(next)
-    if (message) return setError(message)
+    if (validateUsername(next)) return setNameError('submit')
     if (next === user.username) return setEditing(false)
 
     setSaving(true)
@@ -88,7 +92,8 @@ export default function Profile() {
       signIn(await updateProfile({ username: next }))
       setEditing(false)
     } catch (err) {
-      setError(PROFILE_ERRORS[getErrorCode(err)] ?? PROFILE_TEXTS.saveError)
+      const code = getErrorCode(err)
+      setNameError(code === 'username_taken' || code === 'invalid_request' || code === 'network' ? code : 'saveError')
     } finally {
       setSaving(false)
     }
@@ -159,7 +164,7 @@ export default function Profile() {
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value)
-                    setError(validateUsername(e.target.value, 'input'))
+                    setNameError('input')
                   }}
                   onKeyDown={(e) => e.key === 'Escape' && !saving && setEditing(false)}
                 />
@@ -228,7 +233,7 @@ export default function Profile() {
             </span>
           </button>
           <p id="ai-details" className={styles.aiDetails}>{PROFILE_TEXTS.aiDetails}</p>
-          {consentError && <p className={styles.error} role="alert">{consentError}</p>}
+          {consentError && <p className={styles.error} role="alert">{PROFILE_TEXTS[consentError]}</p>}
           {hash === '#ai-analysis' && Number.isSafeInteger(state?.testId) && (
             <button type="button" className={styles.backToResult} disabled={updatingConsent} onClick={() => navigate(-1)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">

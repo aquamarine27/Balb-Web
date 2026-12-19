@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
 
@@ -18,6 +19,7 @@ const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
 const SHRINK_DISTANCE = 160
 
 export default function NavBar({ profile }: { profile: boolean }) {
+  const { common, PROFILE_TEXTS } = useMessages()
   const { user, loading } = useAuth()
   const onLogoClick = useLogoClick()
   const [params, setParams] = useSearchParams()
@@ -106,7 +108,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
       <div className={styles.actions}>
         <button className={`${styles.iconButton} ${styles.search}`}
           type="button"
-          aria-label="Search"
+          aria-label={common.search}
           onClick={() => setSearchOpen(true)}
           {...onIntent(SearchModal.preload)}
         >
@@ -118,7 +120,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
         {user ? (
           <Link className={styles.avatar}
             to="/profile"
-            aria-label="Profile"
+            aria-label={PROFILE_TEXTS.title}
             draggable={false}
             {...onIntent(Profile.preload)}
           >
@@ -135,7 +137,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
               {...onIntent(AuthModal.preload)}
               data-adaptive
             >
-              Login
+              {common.login}
             </button>
           )
         )}

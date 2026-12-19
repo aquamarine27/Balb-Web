@@ -1,45 +1,47 @@
-import { useEffect, useState } from 'react'
+import { useMessages } from '../../i18n'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { motion } from 'motion/react'
 
 import { getErrorCode, googleLogin } from '../../api/authService/auth'
 import Loader from '../../components/Loader/Loader'
-import {
-  AUTH_ERRORS,
-  AUTH_UNKNOWN_ERROR,
-  EASE,
-  OAUTH_CALLBACK,
-  STORAGE_KEYS,
-} from '../../constants'
+import { EASE, STORAGE_KEYS } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import styles from './OAuthCallback.module.css'
 
 export default function OAuthCallback() {
-  usePageMeta({ title: 'Google sign-in · Balb', description: 'Signing in with Google.', noindex: true })
+  const { auth, AUTH_ERRORS, OAUTH_CALLBACK } = useMessages()
+  usePageMeta({ title: auth.oauthTitle, description: auth.oauthText, noindex: true })
   const [params] = useSearchParams()
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
 
+  const describeError = useEffectEvent((key: string) => {
+    if (key === 'denied') return OAUTH_CALLBACK.denied
+    if (key === 'failed') return OAUTH_CALLBACK.failed
+    return AUTH_ERRORS[key as keyof typeof AUTH_ERRORS] ?? auth.unknown
+  })
+
   useEffect(() => {
     let cancelled = false
     const fail = (message: string) => {
-      if (!cancelled) setError(message)
+      if (!cancelled) setError(describeError(message))
     }
     const saved = sessionStorage.getItem(STORAGE_KEYS.oauthState)
     sessionStorage.removeItem(STORAGE_KEYS.oauthState)
-    if (params.get('error')) return fail(OAUTH_CALLBACK.denied)
+    if (params.get('error')) return fail('denied')
     const code = params.get('code')
-    if (!code) return fail(OAUTH_CALLBACK.failed)
-    if (!saved || saved !== params.get('state')) return fail(OAUTH_CALLBACK.failed)
+    if (!code) return fail('failed')
+    if (!saved || saved !== params.get('state')) return fail('failed')
     googleLogin(code)
       .then((user) => {
         if (cancelled) return
         signIn(user)
         navigate('/', { replace: true })
       })
-      .catch((err) => fail((AUTH_ERRORS[getErrorCode(err)] ?? AUTH_UNKNOWN_ERROR)[1]))
+      .catch((err) => fail(getErrorCode(err)))
     return () => {
       cancelled = true
     }

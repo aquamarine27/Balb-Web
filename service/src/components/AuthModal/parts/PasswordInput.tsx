@@ -1,8 +1,10 @@
+import { useMessages } from '../../../i18n'
 import { useState, type InputHTMLAttributes } from 'react'
 
 import styles from '../AuthModal.module.css'
 
 export default function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const { auth } = useMessages()
   const [visible, setVisible] = useState(false)
 
   return (
@@ -11,7 +13,7 @@ export default function PasswordInput(props: InputHTMLAttributes<HTMLInputElemen
       <button
         type="button"
         className={styles.eye}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={visible ? auth.hide : auth.show}
         aria-pressed={visible}
         onClick={() => setVisible((v) => !v)}
       >

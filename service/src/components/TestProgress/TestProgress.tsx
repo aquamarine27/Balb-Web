@@ -1,7 +1,8 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 
-import { EASE, PHONE_QUERY, PROGRESS_COLLAPSE_AFTER, TEST_TEXTS } from '../../constants'
+import { EASE, PHONE_QUERY, PROGRESS_COLLAPSE_AFTER } from '../../constants'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useSize } from '../../hooks/useSize'
 import styles from './TestProgress.module.css'
@@ -23,6 +24,7 @@ const fade = (visible: boolean) => ({
 
 // карточка теста с прогрессом; после пары вопросов сжимается до цифр
 export default function TestProgress({ title, imageUrl, current, total }: Props) {
+  const { t } = useMessages()
   const [openAt, setOpenAt] = useState<number | null>(null)
   const open = openAt === current
   const setOpen = (value: boolean) => setOpenAt(value ? current : null)
@@ -52,7 +54,7 @@ export default function TestProgress({ title, imageUrl, current, total }: Props)
       transition={live ? RESIZE : { duration: 0 }}
       style={{ visibility: live ? undefined : 'hidden' }}
       role="progressbar"
-      aria-label={TEST_TEXTS.progress(title)}
+      aria-label={t('TEST_TEXTS.progress', { title })}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={current}

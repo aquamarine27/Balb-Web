@@ -1,3 +1,4 @@
+import { useMessages } from '../../../i18n'
 import type { CSSProperties } from 'react'
 
 import { useTheme } from '../../../hooks/useTheme'
@@ -15,14 +16,15 @@ const SUN_RAYS = [
 ]
 
 export default function ThemeButton({ previews }: { previews: boolean }) {
+  const { common } = useMessages()
   const { theme, toggleTheme, selectTheme } = useTheme()
 
   if (previews) return (
     <div className={styles.appearance}
       role="group"
-      aria-label="Appearance"
+      aria-label={common.appearance}
     >
-      <span className={styles.caption}>Appearance</span>
+      <span className={styles.caption}>{common.appearance}</span>
       {(['light', 'dark'] as const).map((value) => (
         <button className={styles.preview}
           key={value}
@@ -43,7 +45,7 @@ export default function ThemeButton({ previews }: { previews: boolean }) {
             <path fill="var(--ridge)" d="M0 39Q22 21 45 34T88 39T128 26V60H0Z" />
             <path fill="var(--hill)" d="M0 33C30 35 41 56 77 45S110 35 128 39V60H0Z" />
           </svg>
-          {value === 'light' ? 'Light' : 'Dark'}
+          {common[value]}
         </button>
       ))}
     </div>
@@ -79,7 +81,7 @@ export default function ThemeButton({ previews }: { previews: boolean }) {
           />
         ))}
       </svg>
-      Dark mode
+      {common.darkMode}
       <span className={styles.toggle}
         aria-hidden="true"
       />

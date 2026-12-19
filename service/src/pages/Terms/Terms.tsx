@@ -1,28 +1,23 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { motion } from 'motion/react'
 import { Link, useLocation } from 'react-router'
 import { useLenis } from 'lenis/react'
 
-import { CONTACTS, EASE, SEO, TERMS_ARRIVE, TERMS_TEXTS } from '../../constants'
+import { EASE, TERMS_ARRIVE } from '../../constants'
 import { useScrollToElement } from '../../hooks/useLogoClick'
 import { usePageMeta } from '../../hooks/usePageMeta'
-import { TERMS_INTRO, TERMS_SECTIONS, TERMS_UPDATED, type Block } from './termsContent'
+import type { Block } from './termsContent'
+import * as en from './termsContent'
+import * as ru from './termsContent.ru'
 import styles from './Terms.module.css'
 
-const updated = new Date(TERMS_UPDATED).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-
-const CONTACT_ROWS = [
-  { label: TERMS_TEXTS.email, value: CONTACTS.email, href: `mailto:${CONTACTS.email}` },
-  { label: TERMS_TEXTS.hours, value: CONTACTS.hours },
-  { label: TERMS_TEXTS.reply, value: CONTACTS.reply },
-]
-
-function renderBlock(block: Block, i: number) {
+function renderBlock(block: Block, i: number, contacts: { label: string; value: string; href?: string }[]) {
   if (block === 'contacts')
     return (
       <address key={i} className={styles.contacts}>
         <dl>
-          {CONTACT_ROWS.map((row) => (
+          {contacts.map((row) => (
             <div key={row.label} className={styles.contactRow}>
               <dt>{row.label}</dt>
               <dd>{row.href ? <a href={row.href} className={styles.contactLink}>{row.value}</a> : row.value}</dd>
@@ -42,6 +37,15 @@ function renderBlock(block: Block, i: number) {
 }
 
 export default function Terms() {
+  const { SEO, TERMS_TEXTS, CONTACTS, language } = useMessages()
+  const { TERMS_INTRO, TERMS_SECTIONS } = language === 'ru' ? ru : en
+  const updated = new Date(en.TERMS_UPDATED).toLocaleDateString(language === 'en' ? 'en-US' : language, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+
+  const contacts = [
+    { label: TERMS_TEXTS.email, value: CONTACTS.email, href: `mailto:${CONTACTS.email}` },
+    { label: TERMS_TEXTS.hours, value: CONTACTS.hours },
+    { label: TERMS_TEXTS.reply, value: CONTACTS.reply },
+  ]
   usePageMeta(SEO.terms)
   const location = useLocation()
   const directAnchor = location.key === 'default' && !!location.hash
@@ -82,7 +86,7 @@ export default function Terms() {
         <p className={styles.eyebrow}>{TERMS_TEXTS.eyebrow}</p>
         <h1 className={styles.title}>{TERMS_TEXTS.title}</h1>
         <p className={styles.updated}>
-          {TERMS_TEXTS.updated} <time dateTime={TERMS_UPDATED}>{updated}</time>
+          {TERMS_TEXTS.updated} <time dateTime={en.TERMS_UPDATED}>{updated}</time>
         </p>
         <p className={styles.intro}>{TERMS_INTRO}</p>
       </header>
@@ -108,7 +112,7 @@ export default function Terms() {
             </span>
             {s.title}
           </h2>
-          {s.body.map(renderBlock)}
+          {s.body.map((block, index) => renderBlock(block, index, contacts))}
         </section>
       ))}
     </motion.article>

@@ -18,17 +18,9 @@
   transition: --navbar-route-offset 0.5s var(--ease-out-quint);
 }
 
-.layout[data-profile] {
-  --navbar-route-drop: 0.375rem;
-
-  @media (max-width: 640px) {
-    --navbar-route-drop: 0.75rem;
-  }
-}
-
-.layout[data-terms] {
-  @media (max-width: 640px) {
-    --navbar-route-drop: 1rem;
+@media (width > 640px) {
+  .layout[data-profile] {
+    --navbar-route-drop: 0.375rem;
   }
 }
 

@@ -73,8 +73,8 @@
 
 @media (max-width: 640px) {
   :root {
-    --navbar-h: 5.5rem;
-    --navbar-h-scrolled: 4.25rem;
+    --navbar-h: 6.5rem;
+    --navbar-h-scrolled: 7rem;
     --radius-card: 2rem;
   }
 }

@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
@@ -7,7 +8,7 @@ import NotFound from '../NotFound/NotFound'
 import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import TestProgress from '../../components/TestProgress/TestProgress'
 import TestResult from '../../components/TestResult/TestResult'
-import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
+import { EASE } from '../../constants'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useSliderDemo } from '../../hooks/useSliderDemo'
@@ -16,6 +17,7 @@ import { useTestRun } from '../../hooks/useTestRun'
 import styles from './TestPage.module.css'
 
 export default function TestPage() {
+  const { SEO } = useMessages()
   const { id } = useParams()
   const { loading } = useAuth()
   if (loading) return <Loader />
@@ -25,13 +27,18 @@ export default function TestPage() {
 }
 
 function TestRun({ id }: { id: number }) {
+  const { SEO, LOAD_ERROR, TEST_TEXTS, TEST_INTRO, t } = useMessages()
   const run = useTestRun(id)
   const [, setParams] = useSearchParams()
   const [questionRef, questionSize] = useSize<HTMLDivElement>()
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
   const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
   usePageMeta(
-    run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.testFallback,
+    run.test ? {
+      title: `${run.test.title} · Balb`,
+      description: t('common.test', { title: run.test.title, count: run.total }),
+      image: run.test.image_url,
+    } : run.load === 'missing' ? SEO.missing : SEO.testFallback,
   )
 
   if (run.load === 'loading') return <Loader />

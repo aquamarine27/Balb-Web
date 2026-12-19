@@ -1,7 +1,8 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
-import { ANSWER_LABELS, EASE, TEST_TEXTS } from '../../constants'
+import { EASE, ANSWER_THRESHOLDS } from '../../constants'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { demoValue } from './demoPath'
 import { buildDots, drawDots, spring, type Dot } from './dotField'
@@ -19,7 +20,7 @@ const INSET = KNOB / 2 + HALO
 const STEP = 0.1
 const MAX_DPR = 2 
 const clamp = (v: number) => Math.min(1, Math.max(-1, v))
-const labelIndex = (v: number) => ANSWER_LABELS.findIndex(([max]) => v <= max)
+const labelIndex = (v: number) => ANSWER_THRESHOLDS.findIndex((max) => v <= max)
 const LABEL_SHIFT = 14
 const labelMotion = {
   enter: (dir: number) => ({ opacity: 0, x: dir * LABEL_SHIFT, filter: 'blur(2px)' }),
@@ -29,6 +30,7 @@ const labelMotion = {
 
 
 export default function AnswerSlider({ value, onChange, demo = false }: Props) {
+  const { ANSWER_LABELS, TEST_TEXTS } = useMessages()
   const fieldRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const knobRef = useRef<HTMLDivElement>(null)
@@ -157,7 +159,7 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
   }
 
   const index = demo ? demoIndex : labelIndex(value)
-  const label = ANSWER_LABELS[index]?.[1] ?? ''
+  const label = ANSWER_LABELS[index] ?? ''
   const [shown, setShown] = useState({ index, dir: 1 })
   if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 })
 

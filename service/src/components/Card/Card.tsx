@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { Link } from 'react-router'
 
 import { TestPage } from '../../pages/lazy'
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function Card({ test }: Props) {
+  const { common } = useMessages()
   return (
     <article className={styles.card} data-nav="var(--nav-on-dark)">
       {test.imageUrl && <img className={styles.image} src={test.imageUrl} alt="" loading="lazy" />}
@@ -22,7 +24,7 @@ export default function Card({ test }: Props) {
         </h3>
         {test.duration != null && (
           <span className={styles.duration}>
-            <span className={styles.clockIcon} />~{test.duration} min
+            <span className={styles.clockIcon} />~{test.duration} {common.minute}
           </span>
         )}
       </div>

@@ -85,6 +85,8 @@
 
 .word {
   display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .dots {
@@ -142,6 +144,10 @@
 }
 
 @media (max-width: 640px) {
+  .title {
+    max-width: min(18ch, 90%);
+  }
+
   .hero {
     aspect-ratio: 16 / 10;
   }

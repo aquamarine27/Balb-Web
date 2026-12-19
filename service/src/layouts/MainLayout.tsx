@@ -12,7 +12,6 @@ import styles from './MainLayout.module.css'
 export default function MainLayout() {
   const { pathname } = useLocation()
   const profile = Boolean(useMatch('/profile'))
-  const terms = Boolean(useMatch('/terms'))
   const test = Boolean(useMatch('/tests/:id'))
   const lenis = useLenis()
   const [forced, setForced] = useState(false)
@@ -26,7 +25,7 @@ export default function MainLayout() {
   }, [pathname, lenis])
 
   return (
-    <div className={styles.layout} data-profile={profile || undefined} data-terms={terms || undefined} data-season={season ?? undefined}>
+    <div className={styles.layout} data-profile={profile || undefined} data-season={season ?? undefined}>
       <NavBar profile={profile} />
       <main className={styles.main}>
         <Suspense>

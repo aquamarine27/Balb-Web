@@ -1,8 +1,9 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useLocation, useNavigate } from 'react-router'
 import { getCategories } from '../../api/testService/tests'
-import { LOAD_ERROR, SEO, SKELETON_COUNT } from '../../constants'
+import { SKELETON_COUNT } from '../../constants'
 import type { ApiCategory } from '../../types'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import { useTests } from '../../hooks/useTests'
@@ -14,6 +15,7 @@ import StatusMessage from '../../components/StatusMessage/StatusMessage'
 import styles from './Home.module.css'
 
 export default function Home() {
+  const { LOAD_ERROR, SEO, common, language, t } = useMessages()
   const [category, setCategory] = useState<ApiCategory | null>(null)
   const [categories, setCategories] = useState<ApiCategory[] | null>(null)
   const [categoriesFailed, setCategoriesFailed] = useState(false)
@@ -35,13 +37,19 @@ export default function Home() {
     const controller = new AbortController()
     getCategories(controller.signal)
       .then((items) => {
-        if (!controller.signal.aborted) setCategories(items)
+        if (controller.signal.aborted) return
+        setCategories(items)
+        setCategoriesFailed(false)
+        setCategory((current) => items.find((item) => item.id === current?.id) ?? null)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCategoriesFailed(true)
+        if (controller.signal.aborted) return
+        setCategories(null)
+        setCategory(null)
+        setCategoriesFailed(true)
       })
     return () => controller.abort()
-  }, [categoriesAttempt])
+  }, [categoriesAttempt, language])
 
   const retryCategories = () => {
     setCategoriesFailed(false)
@@ -85,7 +93,7 @@ export default function Home() {
 
   return (
     <div className={styles.home}>
-      <h1 className={styles.srOnly}>Balb — tests about you and your friends</h1>
+      <h1 className={styles.srOnly}>{common.headline}</h1>
       {(featured.length > 0 || catalog.status === 'loading') && (
         <Hero tests={featured} loading={catalog.status === 'loading'} />
       )}
@@ -96,15 +104,15 @@ export default function Home() {
         tabIndex={-1}
         className={styles.filters}
         role="group"
-        aria-label="Filter by category"
+        aria-label={common.filter}
         aria-busy={!filtersReady}
       >
         {categoriesFailed && (
           <button type="button" className={styles.filter} onClick={retryCategories}>
-            Retry loading categories
+            {common.retry}
           </button>
         )}
-        {categories?.length === 0 && <p>No categories yet</p>}
+        {categories?.length === 0 && <p>{common.noCategories}</p>}
         {categories?.map((item, i) => (
           <button
             key={item.id}
@@ -159,9 +167,9 @@ export default function Home() {
                 {status === 'ready' && visible.length === 0 && (
                   <StatusMessage
                     key="empty"
-                    title={category ? `No tests in ${category.title} yet` : 'No tests yet'}
-                    text="New ones are on the way, check back soon"
-                    action={category ? { label: 'Show all tests', onClick: () => setCategory(null) } : undefined}
+                    title={category ? t('common.empty', { title: category.title }) : common.noTests}
+                    text={common.soon}
+                    action={category ? { label: common.all, onClick: () => setCategory(null) } : undefined}
                   />
                 )}
               </AnimatePresence>

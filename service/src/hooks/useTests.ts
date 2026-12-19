@@ -1,3 +1,4 @@
+import { useMessages } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 
 import { searchTests } from '../api/testService/tests'
@@ -13,6 +14,7 @@ interface Options {
 
 // загрузка тестов с состояниями и повтором при ошибке
 export function useTests(query: string, limit: number, { enabled = true, delay = 0, categoryId }: Options = {}) {
+  const { language } = useMessages()
   const [tests, setTests] = useState<Test[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [attempt, setAttempt] = useState(0)
@@ -34,7 +36,7 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
         })
         .catch(() => {
           if (controller.signal.aborted) return
-          if (categoryId !== undefined) setTests([])
+          setTests([])
           setRequestedCategory(categoryId)
           setStatus('error')
           setFailed(true)
@@ -44,7 +46,7 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
       clearTimeout(id)
       controller.abort()
     }
-  }, [query, limit, enabled, delay, attempt, categoryId])
+  }, [query, limit, enabled, delay, attempt, categoryId, language])
 
   const retry = useCallback(() => setAttempt((a) => a + 1), [])
 

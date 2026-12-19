@@ -1,3 +1,4 @@
+import { useMessages, setLanguage } from '../../../i18n'
 import { useEffect, useRef, useState } from 'react'
 
 import { LANGUAGES } from '../../../constants'
@@ -6,8 +7,8 @@ import ThemeButton from './ThemeButton'
 import styles from '../Navbar.module.css'
 
 export default function Preferences() {
+  const { language, common } = useMessages()
   const previews = useMediaQuery('(min-width: 768px) and (min-height: 540px)')
-  const [language, setLanguage] = useState<(typeof LANGUAGES)[number]>(LANGUAGES[0])
   const [open, setOpen] = useState(false)
   const picker = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -40,7 +41,7 @@ export default function Preferences() {
         ref={trigger}
         type="button"
         data-adaptive
-        aria-label="Settings"
+        aria-label={common.settings}
         aria-expanded={open}
         aria-controls="nav-preferences"
         onClick={(e) => {
@@ -72,20 +73,20 @@ export default function Preferences() {
       <div className={styles.menu}
         id="nav-preferences"
         role="group"
-        aria-label="Settings"
+        aria-label={common.settings}
         data-previews={previews || undefined}
         inert={!open}
         data-lenis-prevent
       >
         <ThemeButton previews={previews} />
-        {previews && <span className={styles.caption}>Language</span>}
+        {previews && <span className={styles.caption}>{common.language}</span>}
         {LANGUAGES.map((item) => (
           <button
             type="button"
             key={item.code}
             lang={item.code}
-            aria-pressed={item.code === language.code}
-            onClick={() => setLanguage(item)}
+            aria-pressed={item.code === language}
+            onClick={() => setLanguage(item.code)}
           >
             <span className={styles.flag}
               data-lang={item.code}

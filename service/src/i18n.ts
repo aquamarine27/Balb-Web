@@ -1,0 +1,64 @@
+import i18n from 'i18next'
+import { initReactI18next, useTranslation } from 'react-i18next'
+import { LANGUAGES, STORAGE_KEYS } from './constants'
+import en from './locales/en'
+
+type Language = (typeof LANGUAGES)[number]['code']
+type Messages = typeof en
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    resources: { translation: Messages }
+  }
+}
+
+function preferredLanguage(): Language {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEYS.language)
+    const match = LANGUAGES.find(({ code }) => code === saved)
+    if (match) return match.code
+  } catch {
+    // Storage unavailable
+  }
+  return 'en'
+}
+
+i18n.on('languageChanged', (language) => {
+  if (!i18n.hasResourceBundle(language, 'translation')) return
+  document.documentElement.lang = language
+  try {
+    localStorage.setItem(STORAGE_KEYS.language, language)
+  } catch {
+    // Session only
+  }
+})
+
+export function initLanguage() {
+  return i18n.use(initReactI18next).use({
+    type: 'backend' as const,
+    read(language: string, _namespace: string, done: (error: unknown, data?: Messages) => void) {
+      if (language !== 'ru') return done(null, en)
+      import('./locales/ru').then(({ default: ru }) => done(null, ru)).catch(done)
+    },
+  }).init({
+    partialBundledLanguages: true,
+    lng: preferredLanguage(),
+    fallbackLng: 'en',
+    supportedLngs: LANGUAGES.map(({ code }) => code),
+    resources: { en: { translation: en } },
+    interpolation: { escapeValue: false },
+  })
+}
+
+export const getLocale = () => i18n.resolvedLanguage ?? 'en'
+
+export function useMessages() {
+  const { t } = useTranslation()
+  const language = getLocale()
+  const messages: Messages = i18n.getResourceBundle(language, 'translation')
+  return { ...messages, language, t }
+}
+
+export function setLanguage(language: Language) {
+  void i18n.changeLanguage(language)
+}

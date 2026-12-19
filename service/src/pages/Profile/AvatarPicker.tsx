@@ -1,3 +1,4 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
 import { useLenis } from 'lenis/react'
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react'
@@ -5,7 +6,6 @@ import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring,
 import { AVATARS, AVATAR_BACKGROUNDS } from '../../components/Avatar/catalog'
 import avatarStyles from '../../components/Avatar/Avatar.module.css'
 import { getErrorCode } from '../../api/authService/auth'
-import { PROFILE_ERRORS, PROFILE_TEXTS } from '../../constants'
 import styles from './AvatarPicker.module.css'
 
 interface Props {
@@ -53,6 +53,7 @@ function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
   disabled: boolean
   onSelect: () => void
 }) {
+  const { colors } = useMessages()
   const item = BACKGROUND_TRACK[index]
   const offset = useTransform(scroll, (position) => offsetFrom(index, position, BACKGROUND_TRACK.length))
   const distance = useTransform(offset, Math.abs)
@@ -71,7 +72,7 @@ function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
       className={`${styles.color} ${avatarStyles.swatch} ${avatarStyles.shimmer}`}
       style={{ x, y: '-50%', scale, opacity, filter, pointerEvents }}
       data-color={item.color}
-      aria-label={item.label}
+      aria-label={colors[item.index - 1]}
       aria-pressed={selectedOffset === 0}
       aria-hidden={isOffscreen || undefined}
       tabIndex={selectedOffset === 0 || isOffscreen ? -1 : undefined}
@@ -89,6 +90,7 @@ function AvatarOption({ index, current, scroll, disabled, onSelect }: {
   disabled: boolean
   onSelect: () => void
 }) {
+  const { avatars } = useMessages()
   const item = AVATARS[index]
   const offset = useTransform(scroll, (position) => offsetFrom(index, position, AVATARS.length))
   const distance = useTransform(offset, Math.abs)
@@ -106,7 +108,7 @@ function AvatarOption({ index, current, scroll, disabled, onSelect }: {
       type="button"
       className={styles.figure}
       style={{ x: '-50%', y, scale, opacity, filter, zIndex, pointerEvents }}
-      aria-label={item.label}
+      aria-label={avatars[item.index - 1]}
       aria-pressed={index === current}
       aria-hidden={isOffscreen || undefined}
       tabIndex={index === current || isOffscreen ? -1 : undefined}
@@ -120,6 +122,7 @@ function AvatarOption({ index, current, scroll, disabled, onSelect }: {
 }
 
 export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, onSave }: Props) {
+  const { PROFILE_ERRORS, PROFILE_TEXTS, avatars, colors } = useMessages()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
   const lenis = useLenis()
@@ -314,7 +317,7 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
       <div className={styles.panel}>
         <p id="avatar-picker-controls" className={styles.srOnly}>{PROFILE_TEXTS.avatarControls}</p>
         <p className={styles.srOnly} aria-live="polite">
-          {AVATARS[avatar].label}, {AVATAR_BACKGROUNDS[background].label}
+          {avatars[avatar]}, {colors[background]}
         </p>
         <div
           ref={railRef}

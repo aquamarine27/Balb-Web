@@ -1,7 +1,8 @@
+import { useMessages } from '../../i18n'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useLenis } from 'lenis/react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { LOAD_ERROR, SEARCH_DELAY, SEARCH_PLACEHOLDER_WORDS as PLACEHOLDER_WORDS, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
+import { SEARCH_DELAY, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
 import { useTests } from '../../hooks/useTests'
 import Card from '../Card/Card'
 import Loader from '../Loader/Loader'
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function SearchModal({ open, onClose, initialQuery = '', onQueryChange }: Props) {
+  const { common, LOAD_ERROR, SEARCH_PLACEHOLDER_WORDS: PLACEHOLDER_WORDS } = useMessages()
   const ref = useRef<HTMLDialogElement>(null)
   const lenis = useLenis()
   const [query, setQuery] = useState('')
@@ -53,7 +55,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
 
     const id = setInterval(() => setWordIndex((i) => (i + 1) % PLACEHOLDER_WORDS.length), WORD_DURATION)
     return () => clearInterval(id)
-  }, [open, query])
+  }, [open, query, PLACEHOLDER_WORDS.length])
 
   return (
     <dialog
@@ -69,7 +71,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
             <input
               type="search"
               className={styles.input}
-              aria-label="Search"
+              aria-label={common.search}
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)
@@ -79,7 +81,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
 
             {!query && (
               <span className={styles.placeholder} aria-hidden="true">
-                Search
+                {common.search}
                 <span
                   key={wordIndex}
                   className={styles.placeholderWord}
@@ -92,7 +94,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
           </span>
         </label>
 
-        <button type="button" className={styles.close} aria-label="Close search" onClick={onClose}>
+        <button type="button" className={styles.close} aria-label={common.closeSearch} onClick={onClose}>
           <span className={`${styles.icon} ${styles.closeIcon}`} />
         </button>
       </div>
@@ -136,8 +138,8 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
         ) : (
           <div className={styles.empty}>
             <p className={styles.emptyFace}>:(</p>
-            <p className={styles.emptyTitle}>Nothing found</p>
-            <p>Try a different keyword or check the spelling</p>
+            <p className={styles.emptyTitle}>{common.nothing}</p>
+            <p>{common.trySearch}</p>
           </div>
         )}
       </motion.div>
