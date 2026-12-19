@@ -239,10 +239,12 @@ export default {
   ],
 
   // Search placeholders (SearchModal)
-  SEARCH_PLACEHOLDER_WORDS: [
-    "tests",
-    "by title"
-  ],
+  SEARCH_PLACEHOLDER: {
+    start: "tests",
+    prefix: "by",
+    topics: ["title", "topic", "interest", "mood", "hobby", "taste"],
+    end: "for answers"
+  },
 
   // Shared labels (App-wide)
   common: {

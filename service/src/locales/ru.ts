@@ -152,7 +152,7 @@ export default {
     unlockAction: "Войти для доступа",
     generate: "Получить ИИ-разбор",
     generating: "Готовим ваш разбор…",
-    reviewsLeft: "Бесплатных разборов в этом месяце осталось {{remaining}} из {{limit}}",
+    reviewsLeft: "{{remaining}}/{{limit}} бесплатно",
     reviewSubscription: "Для этого разбора нужна подписка.",
     reviewQuota: "Слишком много запросов. Попробуйте позже.",
     outdatedReview: "Результат устарел. Пройдите тест заново для нового разбора.",
@@ -241,10 +241,12 @@ export default {
   ],
 
   // Search placeholders (SearchModal)
-  SEARCH_PLACEHOLDER_WORDS: [
-    "тестов",
-    "по названию"
-  ],
+  SEARCH_PLACEHOLDER: {
+    start: "тестов",
+    prefix: "по",
+    topics: ["названию", "теме", "интересам", "настроению", "увлечениям", "вкусам"],
+    end: "ответов"
+  },
 
   // Shared labels (App-wide)
   common: {

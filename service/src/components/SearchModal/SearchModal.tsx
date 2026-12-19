@@ -2,7 +2,7 @@ import { useMessages } from '../../i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useLenis } from 'lenis/react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { SEARCH_DELAY, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants';
+import { SEARCH_DELAY } from '../../constants';
 import { useTests } from '../../hooks/useTests';
 import Card from '../Card/Card';
 import Loader from '../Loader/Loader';
@@ -17,12 +17,38 @@ interface Props {
   onQueryChange?: (query: string) => void;
 }
 
+function SearchPlaceholder() {
+  const { common, SEARCH_PLACEHOLDER: { start, prefix, topics, end } } = useMessages();
+  const [step, setStep] = useState(0);
+  const topic = topics[step - 1];
+
+  return (
+    <span className={styles.placeholder}
+      aria-hidden="true"
+    >
+      {common.search}
+      {topic && (
+        <span className={styles.prefix}
+          data-last={step === topics.length}
+        >
+          {prefix}
+        </span>
+      )}
+      <span className={styles.placeholderWord}
+        key={step}
+        onAnimationEnd={() => setStep((current) => (current + 1) % (topics.length + 2))}
+      >
+        {topic ?? (step === 0 ? start : end)}
+      </span>
+    </span>
+  );
+}
+
 export default function SearchModal({ open, onClose, initialQuery = '', onQueryChange }: Props) {
-  const { common, LOAD_ERROR, SEARCH_PLACEHOLDER_WORDS: PLACEHOLDER_WORDS } = useMessages();
+  const { common, LOAD_ERROR } = useMessages();
   const ref = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
   const [query, setQuery] = useState('');
-  const [wordIndex, setWordIndex] = useState(0);
   const { tests: results, status, failed, retry } = useTests(query, 30, { enabled: open, delay: SEARCH_DELAY });
 
   
@@ -49,14 +75,6 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   }, [open, lenis]);
 
 
-  useEffect(() => {
-    if (!open || query) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const id = setInterval(() => setWordIndex((i) => (i + 1) % PLACEHOLDER_WORDS.length), WORD_DURATION);
-    return () => clearInterval(id);
-  }, [open, query, PLACEHOLDER_WORDS.length]);
-
   return (
     <dialog
       ref={ref}
@@ -79,18 +97,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
               }}
             />
 
-            {!query && (
-              <span className={styles.placeholder} aria-hidden="true">
-                {common.search}
-                <span
-                  key={wordIndex}
-                  className={styles.placeholderWord}
-                  style={{ animationDuration: `${WORD_DURATION}ms` }}
-                >
-                  {PLACEHOLDER_WORDS[wordIndex]}
-                </span>
-              </span>
-            )}
+            {open && !query && <SearchPlaceholder />}
           </span>
         </label>
 

@@ -20,17 +20,18 @@ function preferredLanguage(): Language {
   } catch {
     // Storage unavailable
   }
+
+  for (const locale of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const base = locale.toLowerCase().split('-')[0];
+    const match = LANGUAGES.find(({ code }) => code === base);
+    if (match) return match.code;
+  }
   return 'en';
 }
 
 i18n.on('languageChanged', (language) => {
   if (!i18n.hasResourceBundle(language, 'translation')) return;
   document.documentElement.lang = language;
-  try {
-    localStorage.setItem(STORAGE_KEYS.language, language);
-  } catch {
-    // Session only
-  }
 });
 
 export function initLanguage() {
@@ -60,5 +61,10 @@ export function useMessages() {
 }
 
 export function setLanguage(language: Language) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.language, language);
+  } catch {
+    // Session only
+  }
   void i18n.changeLanguage(language);
 }

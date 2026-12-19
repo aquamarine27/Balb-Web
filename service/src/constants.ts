@@ -6,9 +6,6 @@ export const LANGUAGES = [
   { code: 'ru', name: 'Русский' },
 ] as const;
 
-// Placeholder interval, ms (SearchModal)
-export const SEARCH_WORD_DURATION = 3200;
-
 // Search delay, ms (SearchModal)
 export const SEARCH_DELAY = 300;
 

@@ -274,6 +274,8 @@
 
 
 .placeholder {
+  --word-duration: 3.2s;
+  --word-ease: cubic-bezier(0.37, 0, 0.63, 1);
   position: absolute;
   inset: 0;
   display: flex;
@@ -288,8 +290,24 @@
 
 .placeholderWord {
   display: inline-block;
-  animation: word-cycle 3.2s cubic-bezier(0.37, 0, 0.63, 1) both;
-  will-change: transform, opacity;
+  animation: word-cycle var(--word-duration) var(--word-ease) both;
+}
+
+.prefix {
+  animation: prefix-in calc(var(--word-duration) * 0.2) var(--word-ease) both;
+
+  &[data-last='true'] {
+    animation-name: prefix-out;
+    animation-delay: calc(var(--word-duration) * 0.8);
+  }
+}
+
+@keyframes prefix-in {
+  from { opacity: 0; transform: translateY(0.6em); }
+}
+
+@keyframes prefix-out {
+  to { opacity: 0; transform: translateY(-0.6em); }
 }
 
 @keyframes word-cycle {
@@ -417,6 +435,16 @@
   .field {
     min-width: 0;
   }
+
+  .placeholder {
+    font-size: min(var(--fs-text), 4.25vw);
+  }
+}
+
+@media (max-width: 359px) {
+  .field {
+    gap: 0.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -430,6 +458,7 @@
   }
 
   .empty,
+  .prefix,
   .placeholderWord,
   .field::before {
     animation: none;

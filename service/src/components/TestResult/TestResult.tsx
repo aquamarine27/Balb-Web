@@ -181,14 +181,9 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
     return (
       <div className={styles.prompt}>
         {error || reserved ? <p>{TEST_TEXTS[error ?? 'busy']}</p> : allowance && free && (
-          <div className={styles.allowance}>
-            <span className={styles.credits} aria-hidden="true">
-              {Array.from({ length: allowance.limit }, (_, i) => (
-                <i key={i} data-available={i < allowance.remaining} />
-              ))}
-            </span>
-            <p>{t('TEST_TEXTS.reviewsLeft', { remaining: allowance.remaining, limit: allowance.limit })}</p>
-          </div>
+          <p className={styles.allowance}>
+            {t('TEST_TEXTS.reviewsLeft', { remaining: allowance.remaining, limit: allowance.limit })}
+          </p>
         )}
         {error !== 'outdatedReview' && error !== 'reviewSubscription' && error !== 'reviewDisabled' && (
           <button
