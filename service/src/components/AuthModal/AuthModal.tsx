@@ -151,7 +151,10 @@ export default function AuthModal({ open, onClose, onExited, initialMode = 'logi
 
             <AnimatePresence initial={false}>
               {form.showCode && (
-                <Collapse key="code">
+                <Collapse
+                  key="code"
+                  field
+                >
                   <Field error={errors.code} attempt={attempt}>
                     <input
                       className={`${styles.input} ${styles.codeInput}`}
@@ -172,7 +175,10 @@ export default function AuthModal({ open, onClose, onExited, initialMode = 'logi
               )}
 
               {form.showUsername && (
-                <Collapse key="username">
+                <Collapse
+                  key="username"
+                  field
+                >
                   <Field error={errors.username} attempt={attempt} errorId="register-name-error">
                     <input
                       className={styles.input}
@@ -193,7 +199,10 @@ export default function AuthModal({ open, onClose, onExited, initialMode = 'logi
               )}
 
               {form.showPassword && (
-                <Collapse key="password">
+                <Collapse
+                  key="password"
+                  field
+                >
                   <Field error={errors.password} attempt={attempt}>
                     <PasswordInput
                       key={`${mode}-${open}`}
@@ -210,7 +219,10 @@ export default function AuthModal({ open, onClose, onExited, initialMode = 'logi
               )}
 
               {form.showConfirm && (
-                <Collapse key="confirm">
+                <Collapse
+                  key="confirm"
+                  field
+                >
                   <Field error={errors.confirm} attempt={attempt}>
                     <PasswordInput
                       key={`${mode}-${open}`}
