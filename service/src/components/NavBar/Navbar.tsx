@@ -8,12 +8,12 @@ import { isAuthMode } from '../../constants';
 import { Profile } from '../../pages/lazy';
 import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload';
 import Avatar from '../Avatar/Avatar';
+import SearchModal from '../SearchModal/SearchModal';
 import Preferences from './parts/Preferences';
 import shared from '../../styles/Underline.module.css';
 import styles from './Navbar.module.css';
 
 
-const SearchModal = lazyWithPreload(() => import('../SearchModal/SearchModal'));
 const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'));
 
 const SHRINK_DISTANCE = 160;
@@ -110,7 +110,6 @@ export default function NavBar({ profile }: { profile: boolean }) {
           type="button"
           aria-label={common.search}
           onClick={() => setSearchOpen(true)}
-          {...onIntent(SearchModal.preload)}
         >
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
@@ -144,14 +143,12 @@ export default function NavBar({ profile }: { profile: boolean }) {
       </div>
 
       {mounted.search && (
-        <Suspense>
-          <SearchModal
-            open={searchOpen}
-            onClose={() => setSearchOpen(false)}
-            initialQuery={params.get('search') ?? ''}
-            onQueryChange={(q) => updateParams((p) => p.set('search', q))}
-          />
-        </Suspense>
+        <SearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          initialQuery={params.get('search') ?? ''}
+          onQueryChange={(q) => updateParams((p) => p.set('search', q))}
+        />
       )}
       {mounted.auth && (
         <Suspense>
