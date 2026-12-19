@@ -20,6 +20,7 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [requestedCategory, setRequestedCategory] = useState(categoryId);
+  const [lastSearch, setLastSearch] = useState<{ query: string; language: string }>();
 
   useEffect(() => {
     if (!enabled) return;
@@ -30,6 +31,7 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
         .then((res) => {
           if (controller.signal.aborted) return;
           setRequestedCategory(categoryId);
+          setLastSearch({ query: query.trim(), language });
           setTests(res.tests);
           setStatus('ready');
           setFailed(false);
@@ -50,6 +52,14 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
+  function resetIfStale(nextQuery: string) {
+    if (!failed && (!lastSearch || (lastSearch.query === nextQuery.trim() && lastSearch.language === language))) return;
+    setLastSearch(undefined);
+    setTests([]);
+    setStatus('loading');
+    setFailed(false);
+  }
+
 
   //попытка повторного запроса
   useEffect(() => {
@@ -63,6 +73,6 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
     };
   }, [enabled, status, retry]);
 
-  if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry };
-  return { tests, status, failed, retry };
+  if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry, resetIfStale };
+  return { tests, status, failed, retry, resetIfStale };
 }

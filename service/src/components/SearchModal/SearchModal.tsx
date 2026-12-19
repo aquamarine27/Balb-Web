@@ -164,13 +164,23 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   const ref = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
   const [query, setQuery] = useState(initialQuery);
-  const { tests: results, status, failed, retry } = useTests(query, 30, { enabled: open, delay: query ? SEARCH_DELAY : 0 });
+  const { tests: results, status, failed, retry, resetIfStale } = useTests(query, 30, {
+    enabled: open,
+    delay: query ? SEARCH_DELAY : 0,
+  });
+
+  function closeSearch() {
+    if (!ref.current?.open) return;
+    ref.current.close();
+    onClose();
+  }
 
   
   const syncDialog = useEffectEvent(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      resetIfStale(initialQuery);
       setQuery(initialQuery);
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
       dialog.showModal();
@@ -193,15 +203,22 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   return (
     <dialog className={styles.dialog}
       ref={ref}
-      onCancel={(e) => e.preventDefault()}
+      onCancel={(e) => {
+        e.preventDefault();
+        closeSearch();
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        closeSearch();
+      }}
     >
       <div className={styles.searchRow}>
         <label className={styles.field}>
           <span className={`${styles.icon} ${styles.searchIcon}`} />
           <span className={styles.inputWrap}>
-            <input
+            <input className={styles.input}
               type="search"
-              className={styles.input}
               aria-label={common.search}
               value={query}
               onChange={(e) => {
@@ -217,10 +234,7 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
         <button className={styles.close}
           type="button"
           aria-label={common.closeSearch}
-          onClick={() => {
-            ref.current?.close();
-            onClose();
-          }}
+          onClick={closeSearch}
         >
           <span className={`${styles.icon} ${styles.closeIcon}`} />
         </button>
