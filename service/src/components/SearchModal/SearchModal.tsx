@@ -1,61 +1,61 @@
-import { useMessages } from '../../i18n'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { useLenis } from 'lenis/react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { SEARCH_DELAY, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants'
-import { useTests } from '../../hooks/useTests'
-import Card from '../Card/Card'
-import Loader from '../Loader/Loader'
-import StatusMessage from '../StatusMessage/StatusMessage'
-import styles from './SearchModal.module.css'
+import { useMessages } from '../../i18n';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useLenis } from 'lenis/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { SEARCH_DELAY, SEARCH_WORD_DURATION as WORD_DURATION } from '../../constants';
+import { useTests } from '../../hooks/useTests';
+import Card from '../Card/Card';
+import Loader from '../Loader/Loader';
+import StatusMessage from '../StatusMessage/StatusMessage';
+import styles from './SearchModal.module.css';
 
 
 interface Props {
-  open: boolean
-  onClose: () => void
-  initialQuery?: string
-  onQueryChange?: (query: string) => void
+  open: boolean;
+  onClose: () => void;
+  initialQuery?: string;
+  onQueryChange?: (query: string) => void;
 }
 
 export default function SearchModal({ open, onClose, initialQuery = '', onQueryChange }: Props) {
-  const { common, LOAD_ERROR, SEARCH_PLACEHOLDER_WORDS: PLACEHOLDER_WORDS } = useMessages()
-  const ref = useRef<HTMLDialogElement>(null)
-  const lenis = useLenis()
-  const [query, setQuery] = useState('')
-  const [wordIndex, setWordIndex] = useState(0)
-  const { tests: results, status, failed, retry } = useTests(query, 30, { enabled: open, delay: SEARCH_DELAY })
+  const { common, LOAD_ERROR, SEARCH_PLACEHOLDER_WORDS: PLACEHOLDER_WORDS } = useMessages();
+  const ref = useRef<HTMLDialogElement>(null);
+  const lenis = useLenis();
+  const [query, setQuery] = useState('');
+  const [wordIndex, setWordIndex] = useState(0);
+  const { tests: results, status, failed, retry } = useTests(query, 30, { enabled: open, delay: SEARCH_DELAY });
 
   
   const syncDialog = useEffectEvent(() => {
-    const dialog = ref.current
-    if (!dialog) return
+    const dialog = ref.current;
+    if (!dialog) return;
     if (open && !dialog.open) {
-      setQuery(initialQuery)
-      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
-      dialog.showModal()
+      setQuery(initialQuery);
+      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
+      dialog.showModal();
     }
     if (!open && dialog.open) {
-      dialog.close()
+      dialog.close();
     }
-  })
+  });
   useEffect(() => {
-    syncDialog()
-  }, [open])
-
-
-  useEffect(() => {
-    if (open) lenis?.stop()
-    else lenis?.start()
-  }, [open, lenis])
+    syncDialog();
+  }, [open]);
 
 
   useEffect(() => {
-    if (!open || query) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (open) lenis?.stop();
+    else lenis?.start();
+  }, [open, lenis]);
 
-    const id = setInterval(() => setWordIndex((i) => (i + 1) % PLACEHOLDER_WORDS.length), WORD_DURATION)
-    return () => clearInterval(id)
-  }, [open, query, PLACEHOLDER_WORDS.length])
+
+  useEffect(() => {
+    if (!open || query) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const id = setInterval(() => setWordIndex((i) => (i + 1) % PLACEHOLDER_WORDS.length), WORD_DURATION);
+    return () => clearInterval(id);
+  }, [open, query, PLACEHOLDER_WORDS.length]);
 
   return (
     <dialog
@@ -74,8 +74,8 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
               aria-label={common.search}
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value)
-                onQueryChange?.(e.target.value)
+                setQuery(e.target.value);
+                onQueryChange?.(e.target.value);
               }}
             />
 
@@ -144,5 +144,5 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
         )}
       </motion.div>
     </dialog>
-  )
+  );
 }

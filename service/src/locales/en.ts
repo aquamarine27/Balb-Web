@@ -346,4 +346,4 @@ export default {
     "Periwinkle",
     "Gold"
   ]
-}
+};

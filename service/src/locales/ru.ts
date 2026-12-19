@@ -1,4 +1,4 @@
-import type en from './en'
+import type en from './en';
 
 export default {
   // Username errors (Profile, AuthModal)
@@ -348,4 +348,4 @@ export default {
     "Барвинковый",
     "Золотой"
   ]
-} satisfies typeof en
+} satisfies typeof en;

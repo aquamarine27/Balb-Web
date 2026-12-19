@@ -1,8 +1,8 @@
-import { useMessages } from '../../../i18n'
-import type { CSSProperties } from 'react'
+import { useMessages } from '../../../i18n';
+import type { CSSProperties } from 'react';
 
-import { useTheme } from '../../../hooks/useTheme'
-import styles from '../Navbar.module.css'
+import { useTheme } from '../../../hooks/useTheme';
+import styles from '../Navbar.module.css';
 
 const SUN_RAYS = [
   'M12 5.5V3',
@@ -13,11 +13,11 @@ const SUN_RAYS = [
   'M7.4 16.6l-1.76 1.76',
   'M5.5 12H3',
   'M7.4 7.4L5.64 5.64',
-]
+];
 
 export default function ThemeButton({ previews }: { previews: boolean }) {
-  const { common } = useMessages()
-  const { theme, toggleTheme, selectTheme } = useTheme()
+  const { common } = useMessages();
+  const { theme, toggleTheme, selectTheme } = useTheme();
 
   if (previews) return (
     <div className={styles.appearance}
@@ -49,7 +49,7 @@ export default function ThemeButton({ previews }: { previews: boolean }) {
         </button>
       ))}
     </div>
-  )
+  );
 
   return (
     <button className={styles.themeRow}
@@ -86,5 +86,5 @@ export default function ThemeButton({ previews }: { previews: boolean }) {
         aria-hidden="true"
       />
     </button>
-  )
+  );
 }

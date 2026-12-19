@@ -1,4 +1,4 @@
-export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
+export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1';
 
 export const AUTH = {
   register: '/auth/register',
@@ -11,7 +11,7 @@ export const AUTH = {
   forgotPassword: '/auth/forgot-password',
   resetPassword: '/auth/reset-password',
   me: '/auth/me',
-} as const
+} as const;
 
 export const TESTS = {
   list: '/tests',
@@ -23,4 +23,4 @@ export const TESTS = {
   myResults: '/tests/me/results',
   profile: '/tests/me/profile',
   reviews: '/tests/me/profile/reviews',
-} as const
+} as const;

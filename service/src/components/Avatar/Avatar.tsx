@@ -1,12 +1,12 @@
-import { useId } from 'react'
+import { useId } from 'react';
 
-import { AVATARS, AVATAR_BACKGROUNDS } from './catalog'
-import styles from './Avatar.module.css'
+import { AVATARS, AVATAR_BACKGROUNDS } from './catalog';
+import styles from './Avatar.module.css';
 
 export default function Avatar({ index, backgroundIndex }: { index: number; backgroundIndex: number }) {
-  const hatId = useId()
-  const avatar = AVATARS.find((item) => item.index === index) ?? AVATARS[0]
-  const background = AVATAR_BACKGROUNDS.find((item) => item.index === backgroundIndex) ?? AVATAR_BACKGROUNDS[0]
+  const hatId = useId();
+  const avatar = AVATARS.find((item) => item.index === index) ?? AVATARS[0];
+  const background = AVATAR_BACKGROUNDS.find((item) => item.index === backgroundIndex) ?? AVATAR_BACKGROUNDS[0];
   return (
     <span className={styles.frame} aria-hidden="true">
       <span className={`${styles.badge} ${styles.swatch}`} data-color={background.color}>
@@ -35,5 +35,5 @@ export default function Avatar({ index, backgroundIndex }: { index: number; back
         <span />
       </span>
     </span>
-  )
+  );
 }

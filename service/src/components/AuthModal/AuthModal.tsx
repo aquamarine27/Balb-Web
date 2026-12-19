@@ -1,34 +1,34 @@
-import { Trans } from 'react-i18next'
-import { useMessages } from '../../i18n'
-import { useEffect, useEffectEvent, useRef } from 'react'
-import { useLenis } from 'lenis/react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { Trans } from 'react-i18next';
+import { useMessages } from '../../i18n';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { useLenis } from 'lenis/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 
-import googleIcon from '../../assets/google.png'
-import { googleAuthUrl } from '../../api/authService/auth'
-import { CODE_LENGTH, MODAL_EASE } from '../../constants'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { Terms } from '../../pages/lazy'
-import type { AuthMode, AuthStep } from '../../types'
-import { onIntent } from '../../utils/lazyWithPreload'
-import Collapse from './parts/Collapse'
-import { ErrorText, Field } from './parts/Field'
-import PasswordInput from './parts/PasswordInput'
-import SubmitButton from './parts/SubmitButton'
-import TextLink from './parts/TextLink'
-import { useAuthForm } from './useAuthForm'
-import styles from './AuthModal.module.css'
+import googleIcon from '../../assets/google.png';
+import { googleAuthUrl } from '../../api/authService/auth';
+import { CODE_LENGTH, MODAL_EASE } from '../../constants';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { Terms } from '../../pages/lazy';
+import type { AuthMode, AuthStep } from '../../types';
+import { onIntent } from '../../utils/lazyWithPreload';
+import Collapse from './parts/Collapse';
+import { ErrorText, Field } from './parts/Field';
+import PasswordInput from './parts/PasswordInput';
+import SubmitButton from './parts/SubmitButton';
+import TextLink from './parts/TextLink';
+import { useAuthForm } from './useAuthForm';
+import styles from './AuthModal.module.css';
 
-const termsLink = { target: '_blank', rel: 'noopener noreferrer', ...onIntent(Terms.preload) }
+const termsLink = { target: '_blank', rel: 'noopener noreferrer', ...onIntent(Terms.preload) };
 
 // текст главной кнопки для текущего экрана
 function useSubmitLabel(mode: AuthMode, step: AuthStep) {
-  const { AUTH_TITLES, auth } = useMessages()
-  if (mode === 'login') return AUTH_TITLES.login
-  if (step === 'code') return auth.verify
-  if (step === 'details') return AUTH_TITLES.register
-  if (step === 'reset') return auth.reset
-  return auth.continue
+  const { AUTH_TITLES, auth } = useMessages();
+  if (mode === 'login') return AUTH_TITLES.login;
+  if (step === 'code') return auth.verify;
+  if (step === 'details') return AUTH_TITLES.register;
+  if (step === 'reset') return auth.reset;
+  return auth.continue;
 }
 
 interface Props {
@@ -40,44 +40,44 @@ interface Props {
 }
 
 export default function AuthModal({ open, onClose, initialMode = 'login', resetToken, onModeChange }: Props) {
-  const { auth, AUTH_PHRASES, AUTH_SUBTITLES, AUTH_TITLES, common, t } = useMessages()
-  const ref = useRef<HTMLDialogElement>(null)
-  const lenis = useLenis()
-  const form = useAuthForm(onClose, initialMode)
-  const { mode, step, errors, attempt, isLogin } = form
-  const submitLabel = useSubmitLabel(mode, step)
-  const isTouch = useMediaQuery('(hover: none)')
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const autoLinks = open && isTouch && !reducedMotion
+  const { auth, AUTH_PHRASES, AUTH_SUBTITLES, AUTH_TITLES, common, t } = useMessages();
+  const ref = useRef<HTMLDialogElement>(null);
+  const lenis = useLenis();
+  const form = useAuthForm(onClose, initialMode);
+  const { mode, step, errors, attempt, isLogin } = form;
+  const submitLabel = useSubmitLabel(mode, step);
+  const isTouch = useMediaQuery('(hover: none)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const autoLinks = open && isTouch && !reducedMotion;
 
   const reportMode = useEffectEvent(() => {
-    if (open) onModeChange?.(mode)
-  })
+    if (open) onModeChange?.(mode);
+  });
   useEffect(() => {
-    reportMode()
-  }, [mode])
+    reportMode();
+  }, [mode]);
 
   const syncDialog = useEffectEvent(() => {
-    const dialog = ref.current
-    if (!dialog) return
+    const dialog = ref.current;
+    if (!dialog) return;
     if (open && !dialog.open) {
-      form.resetAll(initialMode, resetToken)
-      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
-      dialog.showModal()
+      form.resetAll(initialMode, resetToken);
+      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
+      dialog.showModal();
     }
     if (!open && dialog.open) {
-      dialog.close()
-      form.resetAll('login')
+      dialog.close();
+      form.resetAll('login');
     }
-  })
+  });
   useEffect(() => {
-    syncDialog()
-  }, [open])
+    syncDialog();
+  }, [open]);
 
   useEffect(() => {
-    if (open) lenis?.stop()
-    else lenis?.start()
-  }, [open, lenis])
+    if (open) lenis?.stop();
+    else lenis?.start();
+  }, [open, lenis]);
 
   return (
     <dialog ref={ref} className={styles.dialog} onClose={onClose} onCancel={(e) => e.preventDefault()}>
@@ -286,5 +286,5 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
         </div>
       </MotionConfig>
     </dialog>
-  )
+  );
 }

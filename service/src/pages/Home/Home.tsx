@@ -1,95 +1,95 @@
-import { useMessages } from '../../i18n'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useLocation, useNavigate } from 'react-router'
-import { getCategories } from '../../api/testService/tests'
-import { SKELETON_COUNT } from '../../constants'
-import type { ApiCategory } from '../../types'
-import { usePageMeta } from '../../hooks/usePageMeta'
-import { useTests } from '../../hooks/useTests'
-import { useScrollToElement } from '../../hooks/useLogoClick'
-import Card from '../../components/Card/Card'
-import CardSkeleton from '../../components/CardSkeleton/CardSkeleton'
-import Hero from '../../components/Hero/Hero'
-import StatusMessage from '../../components/StatusMessage/StatusMessage'
-import styles from './Home.module.css'
+import { useMessages } from '../../i18n';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { useLocation, useNavigate } from 'react-router';
+import { getCategories } from '../../api/testService/tests';
+import { SKELETON_COUNT } from '../../constants';
+import type { ApiCategory } from '../../types';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import { useTests } from '../../hooks/useTests';
+import { useScrollToElement } from '../../hooks/useLogoClick';
+import Card from '../../components/Card/Card';
+import CardSkeleton from '../../components/CardSkeleton/CardSkeleton';
+import Hero from '../../components/Hero/Hero';
+import StatusMessage from '../../components/StatusMessage/StatusMessage';
+import styles from './Home.module.css';
 
 export default function Home() {
-  const { LOAD_ERROR, SEO, common, language, t } = useMessages()
-  const [category, setCategory] = useState<ApiCategory | null>(null)
-  const [categories, setCategories] = useState<ApiCategory[] | null>(null)
-  const [categoriesFailed, setCategoriesFailed] = useState(false)
-  const [categoriesAttempt, setCategoriesAttempt] = useState(0)
-  const catalog = useTests('', 20)
-  const filtered = useTests('', 20, { enabled: category !== null, categoryId: category?.id })
-  const { tests: visible, status, retry } = category ? filtered : catalog
-  const loaded = status !== 'loading'
-  const showSkeletons = !category && !loaded && visible.length === 0
-  const filtersReady = categories !== null || categoriesFailed
-  const filtersRef = useRef<HTMLDivElement>(null)
-  const location = useLocation()
-  const navigate = useNavigate()
-  const scrollToElement = useScrollToElement()
-  const wrapRef = useRef<HTMLDivElement>(null)
-  usePageMeta(SEO.home)
+  const { LOAD_ERROR, SEO, common, language, t } = useMessages();
+  const [category, setCategory] = useState<ApiCategory | null>(null);
+  const [categories, setCategories] = useState<ApiCategory[] | null>(null);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoriesAttempt, setCategoriesAttempt] = useState(0);
+  const catalog = useTests('', 20);
+  const filtered = useTests('', 20, { enabled: category !== null, categoryId: category?.id });
+  const { tests: visible, status, retry } = category ? filtered : catalog;
+  const loaded = status !== 'loading';
+  const showSkeletons = !category && !loaded && visible.length === 0;
+  const filtersReady = categories !== null || categoriesFailed;
+  const filtersRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const scrollToElement = useScrollToElement();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  usePageMeta(SEO.home);
 
   useEffect(() => {
-    const controller = new AbortController()
+    const controller = new AbortController();
     getCategories(controller.signal)
       .then((items) => {
-        if (controller.signal.aborted) return
-        setCategories(items)
-        setCategoriesFailed(false)
-        setCategory((current) => items.find((item) => item.id === current?.id) ?? null)
+        if (controller.signal.aborted) return;
+        setCategories(items);
+        setCategoriesFailed(false);
+        setCategory((current) => items.find((item) => item.id === current?.id) ?? null);
       })
       .catch(() => {
-        if (controller.signal.aborted) return
-        setCategories(null)
-        setCategory(null)
-        setCategoriesFailed(true)
-      })
-    return () => controller.abort()
-  }, [categoriesAttempt, language])
+        if (controller.signal.aborted) return;
+        setCategories(null);
+        setCategory(null);
+        setCategoriesFailed(true);
+      });
+    return () => controller.abort();
+  }, [categoriesAttempt, language]);
 
   const retryCategories = () => {
-    setCategoriesFailed(false)
-    setCategoriesAttempt((attempt) => attempt + 1)
-  }
+    setCategoriesFailed(false);
+    setCategoriesAttempt((attempt) => attempt + 1);
+  };
 
   // ссылка «#categories»: прокрутить к фильтрам и подсветить их волной
   const scrollToCategories = useEffectEvent(() => {
-    const el = filtersRef.current
-    if (location.hash !== '#categories' || !filtersReady || !el) return
+    const el = filtersRef.current;
+    if (location.hash !== '#categories' || !filtersReady || !el) return;
     scrollToElement(el, () => {
-      el.focus({ preventScroll: true })
-      el.classList.remove(styles.wave)
-      void el.offsetWidth
-      el.classList.add(styles.wave)
-      navigate('/', { replace: true, preventScrollReset: true })
-    }, 4)
-  })
+      el.focus({ preventScroll: true });
+      el.classList.remove(styles.wave);
+      void el.offsetWidth;
+      el.classList.add(styles.wave);
+      navigate('/', { replace: true, preventScrollReset: true });
+    }, 4);
+  });
   useEffect(() => {
-    scrollToCategories()
-  }, [location.key, filtersReady])
-  const gridRef = useRef<HTMLDivElement>(null)
+    scrollToCategories();
+  }, [location.key, filtersReady]);
+  const gridRef = useRef<HTMLDivElement>(null);
 
-  const featured = useMemo(() => catalog.tests.slice(0, 3), [catalog.tests])
+  const featured = useMemo(() => catalog.tests.slice(0, 3), [catalog.tests]);
 
   
   useEffect(() => {
-    const wrap = wrapRef.current
-    const grid = gridRef.current
-    if (!wrap || !grid) return
-    let height = 0
+    const wrap = wrapRef.current;
+    const grid = gridRef.current;
+    if (!wrap || !grid) return;
+    let height = 0;
     const observer = new ResizeObserver(([entry]) => {
-      const next = entry.borderBoxSize[0].blockSize
-      wrap.style.transitionDelay = next < height ? '0.3s' : '0s'
-      wrap.style.height = `${next}px`
-      height = next
-    })
-    observer.observe(grid)
-    return () => observer.disconnect()
-  }, [showSkeletons])
+      const next = entry.borderBoxSize[0].blockSize;
+      wrap.style.transitionDelay = next < height ? '0.3s' : '0s';
+      wrap.style.height = `${next}px`;
+      height = next;
+    });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [showSkeletons]);
 
   return (
     <div className={styles.home}>
@@ -178,5 +178,5 @@ export default function Home() {
         )}
       </MotionConfig>
     </div>
-  )
+  );
 }

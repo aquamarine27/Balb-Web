@@ -1,12 +1,12 @@
-import { motion } from 'motion/react'
+import { motion } from 'motion/react';
 
-import styles from './StatusMessage.module.css'
+import styles from './StatusMessage.module.css';
 
 interface Props {
-  title: string
-  text: string
-  tone?: 'empty' | 'error'
-  action?: { label: string; onClick: () => void }
+  title: string;
+  text: string;
+  tone?: 'empty' | 'error';
+  action?: { label: string; onClick: () => void };
 }
 
 // пустой список или ошибка загрузки
@@ -33,5 +33,5 @@ export default function StatusMessage({ title, text, tone = 'empty', action }: P
         </button>
       )}
     </motion.div>
-  )
+  );
 }

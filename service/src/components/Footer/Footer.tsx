@@ -1,39 +1,39 @@
-import { useMessages } from '../../i18n'
-import type { MouseEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useMessages } from '../../i18n';
+import type { MouseEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 
-import { useLogoClick, useScrollToTop } from '../../hooks/useLogoClick'
-import { Terms } from '../../pages/lazy'
-import { onIntent } from '../../utils/lazyWithPreload'
-import shared from '../../styles/Underline.module.css'
-import styles from './Footer.module.css'
+import { useLogoClick, useScrollToTop } from '../../hooks/useLogoClick';
+import { Terms } from '../../pages/lazy';
+import { onIntent } from '../../utils/lazyWithPreload';
+import shared from '../../styles/Underline.module.css';
+import styles from './Footer.module.css';
 
 export default function Footer() {
-  const { footer } = useMessages()
+  const { footer } = useMessages();
   const NAV = [
     { title: footer.explore, links: [{ label: footer.all, to: '?search=' }, { label: footer.categories, to: '/#categories' }] },
     { title: footer.company, links: [{ label: footer.subscription, to: '/terms#subscription' }, { label: footer.contact, to: '/terms#contact' }] },
-  ]
+  ];
 
   const LEGAL = [
     { label: footer.privacy, to: '/terms#privacy' },
     { label: footer.terms, to: '/terms' },
-  ]
-  const year = new Date().getFullYear()
-  const onLogoClick = useLogoClick()
-  const scrollToTop = useScrollToTop()
-  const navigate = useNavigate()
+  ];
+  const year = new Date().getFullYear();
+  const onLogoClick = useLogoClick();
+  const scrollToTop = useScrollToTop();
+  const navigate = useNavigate();
 
   
   const openSearch = (e: MouseEvent) => {
-    e.preventDefault()
-    scrollToTop(() => navigate('?search='))
-  }
+    e.preventDefault();
+    scrollToTop(() => navigate('?search='));
+  };
 
   const openCategories = (e: MouseEvent) => {
-    e.preventDefault()
-    navigate('/#categories')
-  }
+    e.preventDefault();
+    navigate('/#categories');
+  };
 
   return (
     <footer className={styles.footer}>
@@ -81,5 +81,5 @@ export default function Footer() {
         </div>
       </div>
     </footer>
-  )
+  );
 }

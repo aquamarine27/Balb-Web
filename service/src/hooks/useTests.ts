@@ -1,68 +1,68 @@
-import { useMessages } from '../i18n'
-import { useCallback, useEffect, useState } from 'react'
+import { useMessages } from '../i18n';
+import { useCallback, useEffect, useState } from 'react';
 
-import { searchTests } from '../api/testService/tests'
-import type { Test } from '../types'
+import { searchTests } from '../api/testService/tests';
+import type { Test } from '../types';
 
-export type LoadStatus = 'loading' | 'ready' | 'error'
+export type LoadStatus = 'loading' | 'ready' | 'error';
 
 interface Options {
-  enabled?: boolean
-  delay?: number
-  categoryId?: number
+  enabled?: boolean;
+  delay?: number;
+  categoryId?: number;
 }
 
 // загрузка тестов с состояниями и повтором при ошибке
 export function useTests(query: string, limit: number, { enabled = true, delay = 0, categoryId }: Options = {}) {
-  const { language } = useMessages()
-  const [tests, setTests] = useState<Test[]>([])
-  const [status, setStatus] = useState<LoadStatus>('loading')
-  const [attempt, setAttempt] = useState(0)
-  const [failed, setFailed] = useState(false)
-  const [requestedCategory, setRequestedCategory] = useState(categoryId)
+  const { language } = useMessages();
+  const [tests, setTests] = useState<Test[]>([]);
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [requestedCategory, setRequestedCategory] = useState(categoryId);
 
   useEffect(() => {
-    if (!enabled) return
-    const controller = new AbortController()
+    if (!enabled) return;
+    const controller = new AbortController();
     const id = setTimeout(() => {
-      setStatus('loading')
+      setStatus('loading');
       searchTests(query.trim(), limit, controller.signal, categoryId)
         .then((res) => {
-          if (controller.signal.aborted) return
-          setRequestedCategory(categoryId)
-          setTests(res.tests)
-          setStatus('ready')
-          setFailed(false)
+          if (controller.signal.aborted) return;
+          setRequestedCategory(categoryId);
+          setTests(res.tests);
+          setStatus('ready');
+          setFailed(false);
         })
         .catch(() => {
-          if (controller.signal.aborted) return
-          setTests([])
-          setRequestedCategory(categoryId)
-          setStatus('error')
-          setFailed(true)
-        })
-    }, delay)
+          if (controller.signal.aborted) return;
+          setTests([]);
+          setRequestedCategory(categoryId);
+          setStatus('error');
+          setFailed(true);
+        });
+    }, delay);
     return () => {
-      clearTimeout(id)
-      controller.abort()
-    }
-  }, [query, limit, enabled, delay, attempt, categoryId, language])
+      clearTimeout(id);
+      controller.abort();
+    };
+  }, [query, limit, enabled, delay, attempt, categoryId, language]);
 
-  const retry = useCallback(() => setAttempt((a) => a + 1), [])
+  const retry = useCallback(() => setAttempt((a) => a + 1), []);
 
 
   //попытка повторного запроса
   useEffect(() => {
-    if (!enabled || status !== 'error') return
-    const onVisible = () => document.visibilityState === 'visible' && retry()
-    window.addEventListener('online', retry)
-    document.addEventListener('visibilitychange', onVisible)
+    if (!enabled || status !== 'error') return;
+    const onVisible = () => document.visibilityState === 'visible' && retry();
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.removeEventListener('online', retry)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [enabled, status, retry])
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [enabled, status, retry]);
 
-  if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry }
-  return { tests, status, failed, retry }
+  if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry };
+  return { tests, status, failed, retry };
 }

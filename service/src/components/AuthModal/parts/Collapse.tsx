@@ -1,12 +1,12 @@
-import { useContext, useState, type ReactNode } from 'react'
-import { PresenceContext, motion, useIsPresent } from 'motion/react'
+import { useContext, useState, type ReactNode } from 'react';
+import { PresenceContext, motion, useIsPresent } from 'motion/react';
 
-import { MODAL_EASE } from '../../../constants'
-import styles from '../AuthModal.module.css'
+import { MODAL_EASE } from '../../../constants';
+import styles from '../AuthModal.module.css';
 
 export default function Collapse({ children, inner = styles.collapseInner }: { children: ReactNode; inner?: string }) {
-  const shownWithoutAnimation = useContext(PresenceContext)?.initial === false
-  const [animating, setAnimating] = useState(!shownWithoutAnimation)
+  const shownWithoutAnimation = useContext(PresenceContext)?.initial === false;
+  const [animating, setAnimating] = useState(!shownWithoutAnimation);
 
   return (
     <motion.div
@@ -28,5 +28,5 @@ export default function Collapse({ children, inner = styles.collapseInner }: { c
     >
       <div className={inner}>{children}</div>
     </motion.div>
-  )
+  );
 }

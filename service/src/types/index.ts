@@ -98,7 +98,7 @@ export interface ApiReviewAccess {
 }
 
 // экраны модалки входа
-export type AuthMode = 'login' | 'register' | 'forgot'
-export type AuthStep = 'email' | 'code' | 'details' | 'reset'
-export type AuthFieldName = 'email' | 'code' | 'username' | 'password' | 'confirm' | 'form'
-export type AuthErrors = Partial<Record<AuthFieldName, string>>
+export type AuthMode = 'login' | 'register' | 'forgot';
+export type AuthStep = 'email' | 'code' | 'details' | 'reset';
+export type AuthFieldName = 'email' | 'code' | 'username' | 'password' | 'confirm' | 'form';
+export type AuthErrors = Partial<Record<AuthFieldName, string>>;

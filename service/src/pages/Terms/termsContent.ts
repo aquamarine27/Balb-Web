@@ -1,16 +1,16 @@
 
-export type Block = string | string[] | 'contacts'
+export type Block = string | string[] | 'contacts';
 
 export interface TermsSection {
-  id: string
-  title: string
-  body: Block[]
+  id: string;
+  title: string;
+  body: Block[];
 }
 
-export const TERMS_UPDATED = '2026-12-06'
+export const TERMS_UPDATED = '2026-12-06';
 
 export const TERMS_INTRO =
-  'These Terms of Service and Privacy Policy explain the rules for using Balb, what data we collect and how we use it. Please read them carefully. By creating an account or using the site, you agree to them.'
+  'These Terms of Service and Privacy Policy explain the rules for using Balb, what data we collect and how we use it. Please read them carefully. By creating an account or using the site, you agree to them.';
 
 export const TERMS_SECTIONS: TermsSection[] = [
   {
@@ -182,4 +182,4 @@ export const TERMS_SECTIONS: TermsSection[] = [
       'We will never ask for your password. If someone asks for it on behalf of Balb, do not share it and let us know.',
     ],
   },
-]
+];

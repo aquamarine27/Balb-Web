@@ -1,14 +1,14 @@
-import { BrowserRouter, Routes, Route } from 'react-router'
-import { ReactLenis } from 'lenis/react'
+import { BrowserRouter, Routes, Route } from 'react-router';
+import { ReactLenis } from 'lenis/react';
 
-import AuthProvider from './context/AuthProvider'
-import MainLayout from './layouts/MainLayout'
-import RequireAuth from './layouts/RequireAuth'
-import Home from './pages/Home/Home'
-import { NotFound, OAuthCallback, Profile, Terms, TestPage } from './pages/lazy'
+import AuthProvider from './context/AuthProvider';
+import MainLayout from './layouts/MainLayout';
+import RequireAuth from './layouts/RequireAuth';
+import Home from './pages/Home/Home';
+import { NotFound, OAuthCallback, Profile, Terms, TestPage } from './pages/lazy';
 
 // для тач устройств
-const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+const SMOOTH_SCROLL = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 function App() {
   return (
@@ -31,7 +31,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
-  )
+  );
 }
 
-export default App
+export default App;

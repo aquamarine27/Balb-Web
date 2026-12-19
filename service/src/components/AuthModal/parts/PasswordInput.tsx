@@ -1,11 +1,11 @@
-import { useMessages } from '../../../i18n'
-import { useState, type InputHTMLAttributes } from 'react'
+import { useMessages } from '../../../i18n';
+import { useState, type InputHTMLAttributes } from 'react';
 
-import styles from '../AuthModal.module.css'
+import styles from '../AuthModal.module.css';
 
 export default function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
-  const { auth } = useMessages()
-  const [visible, setVisible] = useState(false)
+  const { auth } = useMessages();
+  const [visible, setVisible] = useState(false);
 
   return (
     <div className={styles.passwordField}>
@@ -24,5 +24,5 @@ export default function PasswordInput(props: InputHTMLAttributes<HTMLInputElemen
         </svg>
       </button>
     </div>
-  )
+  );
 }

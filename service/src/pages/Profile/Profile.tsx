@@ -1,19 +1,19 @@
-import { useMessages } from '../../i18n'
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
-import { AnimatePresence, motion } from 'motion/react'
+import { useMessages } from '../../i18n';
+import { useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
 
-import { getErrorCode, updateProfile } from '../../api/authService/auth'
-import { syncConsent } from '../../api/authService/session'
-import Avatar from '../../components/Avatar/Avatar'
-import { EASE } from '../../constants'
-import { validateUsername } from '../../utils/validateUsername'
-import { useAuth } from '../../hooks/useAuth'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { usePageMeta } from '../../hooks/usePageMeta'
-import { useSize } from '../../hooks/useSize'
-import AvatarPicker from './AvatarPicker'
-import styles from './Profile.module.css'
+import { getErrorCode, updateProfile } from '../../api/authService/auth';
+import { syncConsent } from '../../api/authService/session';
+import Avatar from '../../components/Avatar/Avatar';
+import { EASE } from '../../constants';
+import { validateUsername } from '../../utils/validateUsername';
+import { useAuth } from '../../hooks/useAuth';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import { useSize } from '../../hooks/useSize';
+import AvatarPicker from './AvatarPicker';
+import styles from './Profile.module.css';
 
 const ICONS = {
   ai: 'M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4ZM19 1Q19.5 5 23 5.5Q19.5 6 19 10Q18.5 6 15 5.5Q18.5 5 19 1Z',
@@ -21,87 +21,87 @@ const ICONS = {
   email: 'M3 6h18v12H3z M3 6l9 7 9-7 M3 18l6-6m6 0 6 6',
   resetPassword: 'M9 13a5 5 0 1 1 6 0v3h-2v2h2v2l-3 2-3-2Zm4-5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z',
   saved: 'M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16l-6-4-6 4Z',
-}
+};
 
 function ProfileIcon({ name }: { name: keyof typeof ICONS }) {
   return (
     <svg className={styles.icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
-  )
+  );
 }
 
 export default function Profile() {
-  const { PROFILE_ERRORS, PROFILE_TEXTS, SEO } = useMessages()
-  const { user, signIn, signOut } = useAuth()
-  const navigate = useNavigate()
-  const { hash, state } = useLocation()
-  const [consentError, setConsentError] = useState<'aiSaveError' | 'aiSyncError'>()
-  const [updatingConsent, setUpdatingConsent] = useState(false)
-  const [leaving, setLeaving] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState('')
-  const [nameError, setNameError] = useState<'input' | 'submit' | keyof typeof PROFILE_ERRORS | 'saveError'>()
+  const { PROFILE_ERRORS, PROFILE_TEXTS, SEO } = useMessages();
+  const { user, signIn, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { hash, state } = useLocation();
+  const [consentError, setConsentError] = useState<'aiSaveError' | 'aiSyncError'>();
+  const [updatingConsent, setUpdatingConsent] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<'input' | 'submit' | keyof typeof PROFILE_ERRORS | 'saveError'>();
   const error = nameError === 'input' || nameError === 'submit'
     ? validateUsername(name, nameError)
-    : nameError === 'saveError' ? PROFILE_TEXTS.saveError : nameError && PROFILE_ERRORS[nameError]
-  const [saving, setSaving] = useState(false)
-  const [choosingAvatar, setChoosingAvatar] = useState(false)
-  const [nameContentRef, nameContentSize] = useSize<HTMLDivElement>()
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const nameTransition = { duration: reducedMotion ? 0 : 0.45, ease: EASE }
-  usePageMeta(SEO.profile)
+    : nameError === 'saveError' ? PROFILE_TEXTS.saveError : nameError && PROFILE_ERRORS[nameError];
+  const [saving, setSaving] = useState(false);
+  const [choosingAvatar, setChoosingAvatar] = useState(false);
+  const [nameContentRef, nameContentSize] = useSize<HTMLDivElement>();
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const nameTransition = { duration: reducedMotion ? 0 : 0.45, ease: EASE };
+  usePageMeta(SEO.profile);
 
-  if (!user) return null
+  if (!user) return null;
 
   const toggleConsent = async () => {
-    setUpdatingConsent(true)
-    setConsentError(undefined)
+    setUpdatingConsent(true);
+    setConsentError(undefined);
     try {
-      const updated = await updateProfile({ ai_consent: !user.aiConsent })
-      if (updated.aiConsent === user.aiConsent) return setConsentError('aiSaveError')
-      await syncConsent(updated.id, updated.aiConsent).catch(() => setConsentError('aiSyncError'))
+      const updated = await updateProfile({ ai_consent: !user.aiConsent });
+      if (updated.aiConsent === user.aiConsent) return setConsentError('aiSaveError');
+      await syncConsent(updated.id, updated.aiConsent).catch(() => setConsentError('aiSyncError'));
     } catch {
-      setConsentError('aiSaveError')
+      setConsentError('aiSaveError');
     } finally {
-      setUpdatingConsent(false)
+      setUpdatingConsent(false);
     }
-  }
+  };
 
   const handleSignOut = async () => {
-    setLeaving(true)
-    await signOut()
-    navigate('/', { replace: true })
-  }
+    setLeaving(true);
+    await signOut();
+    navigate('/', { replace: true });
+  };
 
   const startEdit = () => {
-    setName(user.username)
-    setNameError(undefined)
-    setEditing(true)
-  }
+    setName(user.username);
+    setNameError(undefined);
+    setEditing(true);
+  };
 
   const handleSave = async (e: FormEvent) => {
-    e.preventDefault()
-    if (saving) return
-    const next = name.trim()
-    if (validateUsername(next)) return setNameError('submit')
-    if (next === user.username) return setEditing(false)
+    e.preventDefault();
+    if (saving) return;
+    const next = name.trim();
+    if (validateUsername(next)) return setNameError('submit');
+    if (next === user.username) return setEditing(false);
 
-    setSaving(true)
+    setSaving(true);
     try {
-      signIn(await updateProfile({ username: next }))
-      setEditing(false)
+      signIn(await updateProfile({ username: next }));
+      setEditing(false);
     } catch (err) {
-      const code = getErrorCode(err)
-      setNameError(code === 'username_taken' || code === 'invalid_request' || code === 'network' ? code : 'saveError')
+      const code = getErrorCode(err);
+      setNameError(code === 'username_taken' || code === 'invalid_request' || code === 'network' ? code : 'saveError');
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
-  }
+  };
 
   const changeAvatar = async (avatarIndex: number, backgroundIndex: number) => {
-    signIn(await updateProfile({ avatar_index: avatarIndex, background_index: backgroundIndex }))
-  }
+    signIn(await updateProfile({ avatar_index: avatarIndex, background_index: backgroundIndex }));
+  };
 
   return (
     <section className={styles.profile} aria-label={PROFILE_TEXTS.title}>
@@ -163,8 +163,8 @@ export default function Profile() {
                   aria-describedby={error ? 'profile-name-error' : undefined}
                   value={name}
                   onChange={(e) => {
-                    setName(e.target.value)
-                    setNameError('input')
+                    setName(e.target.value);
+                    setNameError('input');
                   }}
                   onKeyDown={(e) => e.key === 'Escape' && !saving && setEditing(false)}
                 />
@@ -249,5 +249,5 @@ export default function Profile() {
         {PROFILE_TEXTS.exit}
       </button>
     </section>
-  )
+  );
 }

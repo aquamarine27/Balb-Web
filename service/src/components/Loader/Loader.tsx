@@ -1,15 +1,15 @@
-import { useMessages } from '../../i18n'
-import type { CSSProperties } from 'react'
+import { useMessages } from '../../i18n';
+import type { CSSProperties } from 'react';
 
-import styles from './Loader.module.css'
+import styles from './Loader.module.css';
 
 interface Props {
-  text?: string
+  text?: string;
 }
 
 export default function Loader({ text }: Props) {
-  const { common } = useMessages()
-  const letters = [...(text ?? common.loading)]
+  const { common } = useMessages();
+  const letters = [...(text ?? common.loading)];
 
   return (
     <div className={styles.loader} role="status" aria-label={text ?? common.loading}>
@@ -26,5 +26,5 @@ export default function Loader({ text }: Props) {
         ))}
       </p>
     </div>
-  )
+  );
 }

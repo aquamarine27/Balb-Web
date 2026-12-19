@@ -1,4 +1,4 @@
-import styles from '../AuthModal.module.css'
+import styles from '../AuthModal.module.css';
 
 export default function Typed({ text, caret }: { text: string; caret: boolean }) {
   return (
@@ -18,5 +18,5 @@ export default function Typed({ text, caret }: { text: string; caret: boolean })
       )}
       {caret && <span className={styles.caret} />}
     </span>
-  )
+  );
 }
