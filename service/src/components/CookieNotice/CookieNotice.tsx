@@ -1,38 +1,40 @@
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { Link } from 'react-router'
+import { useMessages } from '../../i18n';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Link } from 'react-router';
 
-import { COOKIE_NOTICE, EASE, STORAGE_KEYS } from '../../constants'
-import { Terms } from '../../pages/lazy'
-import { onIntent } from '../../utils/lazyWithPreload'
-import styles from './CookieNotice.module.css'
+import { EASE, STORAGE_KEYS, COOKIE_DELAY } from '../../constants';
+import { Terms } from '../../pages/lazy';
+import { onIntent } from '../../utils/lazyWithPreload';
+import styles from './CookieNotice.module.css';
 
 
 const accepted = () => {
   try {
-    return localStorage.getItem(STORAGE_KEYS.cookieConsent) !== null
+    return localStorage.getItem(STORAGE_KEYS.cookieConsent) !== null;
   } catch {
-    return false
+    return false;
   }
-}
+};
 
 export default function CookieNotice() {
-  const [open, setOpen] = useState(false)
+  const { COOKIE_NOTICE } = useMessages();
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (accepted()) return
-    const id = setTimeout(() => setOpen(true), COOKIE_NOTICE.delay)
-    return () => clearTimeout(id)
-  }, [])
+    if (accepted()) return;
+    const id = setTimeout(() => setOpen(true), COOKIE_DELAY);
+    return () => clearTimeout(id);
+  }, []);
 
   const accept = () => {
     try {
-      localStorage.setItem(STORAGE_KEYS.cookieConsent, new Date().toISOString())
+      localStorage.setItem(STORAGE_KEYS.cookieConsent, new Date().toISOString());
     } catch {
       // не сохранили — покажем снова при следующем визите
     }
-    setOpen(false)
-  }
+    setOpen(false);
+  };
 
   return (
     <AnimatePresence>
@@ -64,5 +66,5 @@ export default function CookieNotice() {
         </motion.section>
       )}
     </AnimatePresence>
-  )
+  );
 }

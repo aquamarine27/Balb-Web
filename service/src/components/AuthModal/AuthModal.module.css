@@ -1,7 +1,7 @@
 .dialog {
-  --duration: 0.6s;
+  --duration: 0.45s;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --close-duration: 0.4s;
+  --close-duration: 0.25s;
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   --blur: 12px;
 
@@ -25,20 +25,25 @@
 
   
   background: transparent;
-  backdrop-filter: blur(0px);
-
   transition:
-    background-color var(--close-duration) var(--ease-io),
-    backdrop-filter var(--close-duration) var(--ease-io),
     display var(--close-duration) allow-discrete,
     overlay var(--close-duration) allow-discrete;
 
-  &[open] {
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
     background: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.4));
+    -webkit-backdrop-filter: blur(var(--blur));
     backdrop-filter: blur(var(--blur));
-    transition:
-      background-color var(--duration) var(--ease),
-      backdrop-filter var(--duration) var(--ease);
+    opacity: 0;
+    transition: opacity var(--close-duration) var(--ease-out-cubic);
+  }
+
+  &[open]::before {
+    opacity: 1;
+    transition: opacity var(--duration) var(--ease);
   }
 
   &:not([open]) {
@@ -53,6 +58,8 @@
 @media (max-width: 640px) {
   .dialog {
     --blur: 8px;
+    --duration: 0.35s;
+    --close-duration: 0.2s;
   }
 }
 
@@ -67,8 +74,8 @@
   opacity: 0;
   transform: translateY(1.5rem) scale(0.97);
   transition:
-    opacity var(--close-duration) var(--ease-io),
-    transform var(--close-duration) var(--ease-io);
+    opacity var(--close-duration) var(--ease-out-cubic),
+    transform var(--close-duration) var(--ease-out-cubic);
 }
 
 .dialog[open] .card {
@@ -80,13 +87,9 @@
 }
 
 @starting-style {
+  .dialog[open]::before,
   .dialog[open] .card {
     opacity: 0;
-  }
-
-  .dialog[open] {
-    background: transparent;
-    backdrop-filter: blur(0px);
   }
 
   .dialog[open] .card {
@@ -208,12 +211,19 @@
   font-size: var(--fs-small);
   line-height: 1.55;
 
+  &:lang(ru) {
+    max-width: none;
+    margin-inline: max(-2rem, -5vw);
+    font-size: clamp(0.78125rem, 0.75rem + 0.125vw, 0.8125rem);
+    letter-spacing: -0.015em;
+  }
+
   & p {
     margin: 0;
   }
 
   & a {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     color: var(--text-h);
     text-decoration: underline var(--accent-border);
     text-underline-offset: 0.18em;
@@ -394,6 +404,7 @@
 }
 
 .notice {
+  overflow-wrap: anywhere;
   color: var(--text-h);
   font-size: var(--fs-small);
 }
@@ -590,6 +601,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog,
   .dialog[open],
+  .dialog::before,
+  .dialog[open]::before,
   .card,
   .dialog[open] .card,
   .pupil,

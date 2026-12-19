@@ -1,15 +1,17 @@
-import { motion } from 'motion/react'
-import { Link } from 'react-router'
+import { useMessages } from '../../i18n';
+import { motion } from 'motion/react';
+import { Link } from 'react-router';
 
-import { EASE, NOT_FOUND, SEO } from '../../constants'
-import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta'
-import { useShowFooter } from '../../hooks/useShowFooter'
-import styles from './NotFound.module.css'
+import { EASE } from '../../constants';
+import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
+import { useShowFooter } from '../../hooks/useShowFooter';
+import styles from './NotFound.module.css';
 
 
-export default function NotFound({ meta = SEO.notFound }: { meta?: PageMeta | null }) {
-  usePageMeta(meta)
-  useShowFooter()
+export default function NotFound({ meta }: { meta?: PageMeta | null }) {
+  const { NOT_FOUND, SEO } = useMessages();
+  usePageMeta(meta === undefined ? SEO.notFound : meta);
+  useShowFooter();
 
   return (
     <motion.section
@@ -32,5 +34,5 @@ export default function NotFound({ meta = SEO.notFound }: { meta?: PageMeta | nu
         </Link>
       </div>
     </motion.section>
-  )
+  );
 }

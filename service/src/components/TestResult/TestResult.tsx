@@ -1,47 +1,48 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import { useMessages } from '../../i18n';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 
-import { getErrorCode } from '../../api/authService/auth'
-import { refreshSession } from '../../api/authService/session'
-import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests'
-import { EASE, LOAD_ERROR, TEST_TEXTS } from '../../constants'
-import { useAuth } from '../../hooks/useAuth'
-import type { TestRunResult } from '../../hooks/useTestRun'
-import type { ApiReviewAccess, ApiTestReview } from '../../types'
-import styles from './TestResult.module.css'
+import { getErrorCode } from '../../api/authService/auth';
+import { refreshSession } from '../../api/authService/session';
+import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests';
+import { EASE } from '../../constants';
+import { useAuth } from '../../hooks/useAuth';
+import type { TestRunResult } from '../../hooks/useTestRun';
+import type { ApiReviewAccess, ApiTestReview } from '../../types';
+import styles from './TestResult.module.css';
 
 interface Props {
-  result: TestRunResult
-  currentVersion: number
-  saving: boolean
-  failed: boolean
-  onLogin: () => void
-  onSave: () => void
-  onRestart: () => void
+  result: TestRunResult;
+  currentVersion: number;
+  saving: boolean;
+  failed: boolean;
+  onLogin: () => void;
+  onSave: () => void;
+  onRestart: () => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+const dateFormat = (language: string) => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, { day: 'numeric', month: 'short' });
 
 function Score({ title, value, index }: { title: string; value: number; index?: number }) {
-  const reduced = useReducedMotion()
-  const progress = useMotionValue(reduced ? value : 0)
-  const number = useTransform(progress, (score) => Math.round(score))
-  const fraction = useTransform(progress, (score) => score / 100)
-  const offset = useTransform(progress, (score) => `${score - 100}%`)
+  const reduced = useReducedMotion();
+  const progress = useMotionValue(reduced ? value : 0);
+  const number = useTransform(progress, (score) => Math.round(score));
+  const fraction = useTransform(progress, (score) => score / 100);
+  const offset = useTransform(progress, (score) => `${score - 100}%`);
 
   useEffect(() => {
     if (reduced) {
-      progress.set(value)
-      return
+      progress.set(value);
+      return;
     }
     const animation = animate(progress, value, {
       duration: index === undefined ? 1.95 : 1.55,
       delay: index === undefined ? 0.12 : 0.26 + Math.min(index, 8) * 0.065,
       ease: [0.37, 0, 0.24, 1],
-    })
-    return () => animation.stop()
-  }, [index, progress, reduced, value])
+    });
+    return () => animation.stop();
+  }, [index, progress, reduced, value]);
 
   if (index === undefined)
     return (
@@ -55,7 +56,7 @@ function Score({ title, value, index }: { title: string; value: number; index?: 
         </div>
         {title}
       </div>
-    )
+    );
 
   return (
     <li className={styles.scale}>
@@ -65,10 +66,11 @@ function Score({ title, value, index }: { title: string; value: number; index?: 
         <motion.span className={styles.bar} style={{ x: offset }} />
       </span>
     </li>
-  )
+  );
 }
 
 function ReviewLoader({ generating }: { generating: boolean }) {
+  const { TEST_TEXTS } = useMessages();
   return (
     <div className={styles.loader} role="status">
       <span className={styles.pulse} aria-hidden="true">
@@ -76,10 +78,11 @@ function ReviewLoader({ generating }: { generating: boolean }) {
       </span>
       {generating && TEST_TEXTS.generating}
     </div>
-  )
+  );
 }
 
 function ConsentPrompt({ testId }: { testId: number }) {
+  const { TEST_TEXTS } = useMessages();
   return (
     <Link
       className={`${styles.locked} ${styles.consent}`}
@@ -104,94 +107,90 @@ function ConsentPrompt({ testId }: { testId: number }) {
         </svg>
       </span>
     </Link>
-  )
+  );
 }
 
 function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: number; locale: string }) {
-  const { user } = useAuth()
-  const enabled = user?.aiConsent === true
-  const [review, setReview] = useState<ApiTestReview>()
-  const [access, setAccess] = useState<ApiReviewAccess>()
-  const [checking, setChecking] = useState(true)
-  const [checkAttempt, setCheckAttempt] = useState(0)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const { TEST_TEXTS, LOAD_ERROR, language, t } = useMessages();
+  const { user } = useAuth();
+  const enabled = user?.aiConsent === true;
+  const [review, setReview] = useState<ApiTestReview>();
+  const [access, setAccess] = useState<ApiReviewAccess>();
+  const [checking, setChecking] = useState(true);
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<keyof typeof TEST_TEXTS | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
+    const controller = new AbortController();
+    const { signal } = controller;
     Promise.allSettled([enabled ? getReviewAccess(signal) : undefined, getSavedReview(attemptId, signal)]).then(([profile, saved]) => {
-      if (signal.aborted) return
-      if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value)
-      else setError(TEST_TEXTS.unavailable)
-      if (saved.status === 'fulfilled') setReview(saved.value)
-      setChecking(false)
-    })
-    return () => controller.abort()
-  }, [attemptId, checkAttempt, enabled])
+      if (signal.aborted) return;
+      if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value);
+      else setError('unavailable');
+      if (saved.status === 'fulfilled') setReview(saved.value);
+      setChecking(false);
+    });
+    return () => controller.abort();
+  }, [attemptId, checkAttempt, enabled]);
 
   const retryCheck = () => {
-    setChecking(true)
-    setError('')
-    setCheckAttempt((count) => count + 1)
-  }
+    setChecking(true);
+    setError(null);
+    setCheckAttempt((count) => count + 1);
+  };
 
   const generate = async () => {
-    if (!enabled || pending) return
-    setPending(true)
-    setError('')
+    if (!enabled || pending) return;
+    setPending(true);
+    setError(null);
     try {
-      setReview(await getTestReview(attemptId))
+      setReview(await getTestReview(attemptId));
     } catch (err) {
-      const code = getErrorCode(err)
+      const code = getErrorCode(err);
       if (code === 'ai_consent_required') {
-        const session = await refreshSession().catch(() => null)
-        setError(session?.user.ai_consent ? TEST_TEXTS.unavailable : TEST_TEXTS.aiOff)
-      } else if (code === 'monthly_limit') setError(TEST_TEXTS.monthlyLimit)
-      else if (code === 'review_disabled') setError(TEST_TEXTS.reviewDisabled)
-      else if (code === 'generation_in_progress') setError(TEST_TEXTS.busy)
-      else if (code === 'subscription_required') setError(TEST_TEXTS.reviewSubscription)
-      else if (code === 'generation_limit') setError(TEST_TEXTS.reviewQuota)
-      else if (code === 'version_conflict' || code === 'missing_attempt') setError(TEST_TEXTS.outdatedReview)
-      else setError(TEST_TEXTS.unavailable)
+        const session = await refreshSession().catch(() => null);
+        setError(session?.user.ai_consent ? 'unavailable' : 'aiOff');
+      } else if (code === 'monthly_limit') setError('monthlyLimit');
+      else if (code === 'review_disabled') setError('reviewDisabled');
+      else if (code === 'generation_in_progress') setError('busy');
+      else if (code === 'subscription_required') setError('reviewSubscription');
+      else if (code === 'generation_limit') setError('reviewQuota');
+      else if (code === 'version_conflict' || code === 'missing_attempt') setError('outdatedReview');
+      else setError('unavailable');
     } finally {
-      setPending(false)
+      setPending(false);
     }
-  }
+  };
 
-  if (checking || pending) return <ReviewLoader generating={pending} />
-  if (!review && (!enabled || error === TEST_TEXTS.aiOff)) return <ConsentPrompt testId={testId} />
+  if (checking || pending) return <ReviewLoader generating={pending} />;
+  if (!review && (!enabled || error === 'aiOff')) return <ConsentPrompt testId={testId} />;
 
-  const allowance = access?.free_monthly?.features.reviews
-  const free = access && !access.subscribed
-  const reserved = free && allowance?.remaining === 0 && allowance.reserved > 0
-  const monthlyLimit = error === TEST_TEXTS.monthlyLimit || (free && allowance?.remaining === 0 && !reserved)
+  const allowance = access?.free_monthly?.features.reviews;
+  const free = access && !access.subscribed;
+  const reserved = free && allowance?.remaining === 0 && allowance.reserved > 0;
+  const monthlyLimit = error === 'monthlyLimit' || (free && allowance?.remaining === 0 && !reserved);
   if (!review && monthlyLimit)
     return (
       <p className={styles.prompt}>
         {TEST_TEXTS.monthlyLimit}
-        {access?.free_monthly && <> {TEST_TEXTS.resets} {dateFormat.format(new Date(access.free_monthly.resets_at))}</>}
+        {access?.free_monthly && <> {TEST_TEXTS.resets} {dateFormat(language).format(new Date(access.free_monthly.resets_at))}</>}
       </p>
-    )
+    );
   if (!review)
     return (
       <div className={styles.prompt}>
-        {error || reserved ? <p>{error || TEST_TEXTS.busy}</p> : allowance && free && (
-          <div className={styles.allowance}>
-            <span className={styles.credits} aria-hidden="true">
-              {Array.from({ length: allowance.limit }, (_, i) => (
-                <i key={i} data-available={i < allowance.remaining} />
-              ))}
-            </span>
-            <p>{TEST_TEXTS.reviewsLeft(allowance.remaining, allowance.limit)}</p>
-          </div>
+        {error || reserved ? <p>{TEST_TEXTS[error ?? 'busy']}</p> : allowance && free && (
+          <p className={styles.allowance}>
+            {t('TEST_TEXTS.reviewsLeft', { remaining: allowance.remaining, limit: allowance.limit })}
+          </p>
         )}
-        {error !== TEST_TEXTS.outdatedReview && error !== TEST_TEXTS.reviewSubscription && error !== TEST_TEXTS.reviewDisabled && (
+        {error !== 'outdatedReview' && error !== 'reviewSubscription' && error !== 'reviewDisabled' && (
           <button
             type="button"
             className={styles.action}
             data-comic={!error && !reserved || undefined}
-            onClick={!access || reserved || error === TEST_TEXTS.busy ? retryCheck : generate}
+            onClick={!access || reserved || error === 'busy' ? retryCheck : generate}
           >
             {!error && !reserved && (
               <svg className={styles.ink} viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
@@ -207,7 +206,7 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
           </button>
         )}
       </div>
-    )
+    );
 
   return (
     <div className={styles.review} lang={review.locale ?? locale}>
@@ -224,24 +223,25 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
         </details>
       )}
     </div>
-  )
+  );
 }
 
 export default function TestResult({ result, currentVersion, saving, failed, onLogin, onSave, onRestart }: Props) {
-  const { saved, scores, result: main } = result
-  const image = safeImageUrl(main?.image_url)
-  const canReview = result.review_enabled !== false
-  const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall')
-  const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall)
-  const { user } = useAuth()
-  const reduced = useReducedMotion()
+  const { TEST_TEXTS, language } = useMessages();
+  const { saved, scores, result: main } = result;
+  const image = safeImageUrl(main?.image_url);
+  const canReview = result.review_enabled !== false;
+  const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall');
+  const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall);
+  const { user } = useAuth();
+  const reduced = useReducedMotion();
   if (saved && saved.owner !== user?.id)
     return (
       <div className={styles.result}>
         <p>{TEST_TEXTS.otherAccount}</p>
         <Link to="/">{TEST_TEXTS.resultExit}</Link>
       </div>
-    )
+    );
   return (
     <section className={styles.result}>
       <motion.div
@@ -251,7 +251,7 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
         transition={{ duration: 0.65, ease: EASE }}
       >
         <h1>{result.test_title}</h1>
-        <time dateTime={result.completed_at}>{dateFormat.format(new Date(result.completed_at))}</time>
+        <time dateTime={result.completed_at}>{dateFormat(language).format(new Date(result.completed_at))}</time>
         {image && <img className={styles.resultImage} src={image} alt="" />}
         {main && (main.type === 'numeric'
           ? <Score title={main.title} value={main.score} />
@@ -314,5 +314,5 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
         </button>
       </div>
     </section>
-  )
+  );
 }

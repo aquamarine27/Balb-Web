@@ -1,41 +1,48 @@
-import { AnimatePresence, motion } from 'motion/react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useMessages } from '../../i18n';
+import { AnimatePresence, motion } from 'motion/react';
+import { Link, useParams, useSearchParams } from 'react-router';
 
-import AnswerSlider from '../../components/AnswerSlider/AnswerSlider'
-import Loader from '../../components/Loader/Loader'
-import NotFound from '../NotFound/NotFound'
-import StatusMessage from '../../components/StatusMessage/StatusMessage'
-import TestProgress from '../../components/TestProgress/TestProgress'
-import TestResult from '../../components/TestResult/TestResult'
-import { EASE, LOAD_ERROR, SEO, TEST_INTRO, TEST_TEXTS } from '../../constants'
-import { useAuth } from '../../hooks/useAuth'
-import { usePageMeta } from '../../hooks/usePageMeta'
-import { useSliderDemo } from '../../hooks/useSliderDemo'
-import { useSize } from '../../hooks/useSize'
-import { useTestRun } from '../../hooks/useTestRun'
-import styles from './TestPage.module.css'
+import AnswerSlider from '../../components/AnswerSlider/AnswerSlider';
+import Loader from '../../components/Loader/Loader';
+import NotFound from '../NotFound/NotFound';
+import StatusMessage from '../../components/StatusMessage/StatusMessage';
+import TestProgress from '../../components/TestProgress/TestProgress';
+import TestResult from '../../components/TestResult/TestResult';
+import { EASE } from '../../constants';
+import { useAuth } from '../../hooks/useAuth';
+import { usePageMeta } from '../../hooks/usePageMeta';
+import { useSliderDemo } from '../../hooks/useSliderDemo';
+import { useSize } from '../../hooks/useSize';
+import { useTestRun } from '../../hooks/useTestRun';
+import styles from './TestPage.module.css';
 
 export default function TestPage() {
-  const { id } = useParams()
-  const { loading } = useAuth()
-  if (loading) return <Loader />
-  const testId = Number(id)
-  if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <NotFound meta={SEO.missing} />
-  return <TestRun key={testId} id={testId} />
+  const { SEO } = useMessages();
+  const { id } = useParams();
+  const { loading } = useAuth();
+  if (loading) return <Loader />;
+  const testId = Number(id);
+  if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <NotFound meta={SEO.missing} />;
+  return <TestRun key={testId} id={testId} />;
 }
 
 function TestRun({ id }: { id: number }) {
-  const run = useTestRun(id)
-  const [, setParams] = useSearchParams()
-  const [questionRef, questionSize] = useSize<HTMLDivElement>()
-  const openLogin = () => setParams((p) => (p.set('auth', 'login'), p))
-  const demo = useSliderDemo(run.load === 'ready' && run.step === 0)
+  const { SEO, LOAD_ERROR, TEST_TEXTS, TEST_INTRO, t } = useMessages();
+  const run = useTestRun(id);
+  const [, setParams] = useSearchParams();
+  const [questionRef, questionSize] = useSize<HTMLDivElement>();
+  const openLogin = () => setParams((p) => (p.set('auth', 'login'), p));
+  const demo = useSliderDemo(run.load === 'ready' && run.step === 0);
   usePageMeta(
-    run.test ? SEO.test(run.test.title, run.total, run.test.image_url) : run.load === 'missing' ? SEO.missing : SEO.testFallback,
-  )
+    run.test ? {
+      title: `${run.test.title} · Balb`,
+      description: t('common.test', { title: run.test.title, count: run.total }),
+      image: run.test.image_url,
+    } : run.load === 'missing' ? SEO.missing : SEO.testFallback,
+  );
 
-  if (run.load === 'loading') return <Loader />
-  if (run.load === 'missing') return <NotFound meta={null} />
+  if (run.load === 'loading') return <Loader />;
+  if (run.load === 'missing') return <NotFound meta={null} />;
   if (run.load === 'error' || !run.test)
     return (
       <StatusMessage
@@ -44,9 +51,9 @@ function TestRun({ id }: { id: number }) {
         text={LOAD_ERROR.text}
         action={{ label: LOAD_ERROR.action, onClick: run.reload }}
       />
-    )
+    );
 
-  const { test } = run
+  const { test } = run;
 
   if (run.result && run.finish !== 'updated')
     return (
@@ -59,7 +66,7 @@ function TestRun({ id }: { id: number }) {
         onSave={run.submit}
         onRestart={run.restart}
       />
-    )
+    );
 
   if (run.finish !== 'idle')
     return (
@@ -81,10 +88,10 @@ function TestRun({ id }: { id: number }) {
           />
         )}
       </div>
-    )
+    );
 
-  const heading = run.question ? run.question.text : TEST_INTRO.title
-  const isLast = run.step === run.total
+  const heading = run.question ? run.question.text : TEST_INTRO.title;
+  const isLast = run.step === run.total;
 
   return (
     <div className={styles.page}>
@@ -116,8 +123,8 @@ function TestRun({ id }: { id: number }) {
           demo={demo.active}
           value={run.value}
           onChange={(v) => {
-            demo.pause()
-            run.setValue(v)
+            demo.pause();
+            run.setValue(v);
           }}
         />
       </div>
@@ -145,5 +152,5 @@ function TestRun({ id }: { id: number }) {
         <TestProgress title={test.title} imageUrl={test.image_url} current={run.step} total={run.total} />
       </div>
     </div>
-  )
+  );
 }

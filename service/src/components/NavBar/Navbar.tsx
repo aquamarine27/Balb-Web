@@ -1,92 +1,95 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router'
+import { useMessages } from '../../i18n';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 
-import { useAuth } from '../../hooks/useAuth'
-import { useLogoClick } from '../../hooks/useLogoClick'
-import { isAuthMode } from '../../constants'
-import { Profile } from '../../pages/lazy'
-import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload'
-import Avatar from '../Avatar/Avatar'
-import Preferences from './parts/Preferences'
-import shared from '../../styles/Underline.module.css'
-import styles from './Navbar.module.css'
+import { useAuth } from '../../hooks/useAuth';
+import { useLogoClick } from '../../hooks/useLogoClick';
+import { isAuthMode } from '../../constants';
+import { Profile } from '../../pages/lazy';
+import { onIntent } from '../../utils/lazyWithPreload';
+import AuthModal from '../AuthModal/AuthModal';
+import Avatar from '../Avatar/Avatar';
+import SearchModal from '../SearchModal/SearchModal';
+import Preferences from './parts/Preferences';
+import shared from '../../styles/Underline.module.css';
+import styles from './Navbar.module.css';
 
 
-const SearchModal = lazyWithPreload(() => import('../SearchModal/SearchModal'))
-const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'))
-
-const SHRINK_DISTANCE = 160
+const SHRINK_DISTANCE = 160;
 
 export default function NavBar({ profile }: { profile: boolean }) {
-  const { user, loading } = useAuth()
-  const onLogoClick = useLogoClick()
-  const [params, setParams] = useSearchParams()
-  const navigate = useNavigate()
-  const { hash, state } = useLocation()
-  const resetLink = useMatch('/reset-password')
-  const authParam = resetLink ? 'forgot' : params.get('auth')
-  const guestOnly = authParam === 'login' || authParam === 'register'
-  const authMode = isAuthMode(authParam) && !(guestOnly && (loading || user)) ? authParam : null
-  const searchOpen = !resetLink && params.has('search')
+  const { common, PROFILE_TEXTS } = useMessages();
+  const { user, loading } = useAuth();
+  const onLogoClick = useLogoClick();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { hash, state } = useLocation();
+  const resetLink = useMatch('/reset-password');
+  const authParam = resetLink ? 'forgot' : params.get('auth');
+  const guestOnly = authParam === 'login' || authParam === 'register';
+  const authMode = isAuthMode(authParam) && !(guestOnly && (loading || user)) ? authParam : null;
+  const searchOpen = !resetLink && params.has('search');
 
   // логика для авториз юзера
   useEffect(() => {
-    if (!guestOnly || loading || !user) return
-    const next = new URLSearchParams(params)
-    next.delete('auth')
-    navigate({ search: next.toString(), hash }, { replace: true, state })
-  }, [guestOnly, loading, user, params, navigate, hash, state])
+    if (!guestOnly || loading || !user) return;
+    const next = new URLSearchParams(params);
+    next.delete('auth');
+    navigate({ search: next.toString(), hash }, { replace: true, state });
+  }, [guestOnly, loading, user, params, navigate, hash, state]);
 
-  const [mounted, setMounted] = useState({ search: searchOpen, auth: authMode !== null })
+  const [mounted, setMounted] = useState({ search: searchOpen, auth: authMode !== null });
   if ((searchOpen && !mounted.search) || (authMode && !mounted.auth)) {
-    setMounted({ search: mounted.search || searchOpen, auth: mounted.auth || authMode !== null })
+    setMounted({ search: mounted.search || searchOpen, auth: mounted.auth || authMode !== null });
   }
 
   const updateParams = (change: (p: URLSearchParams) => void, push = false) =>
     setParams(
       (prev) => {
-        const next = new URLSearchParams(prev)
-        change(next)
-        return next
+        const next = new URLSearchParams(prev);
+        change(next);
+        return next;
       },
       { replace: !push },
-    )
+    );
   const setSearchOpen = (value: boolean) =>
-    updateParams((p) => (value ? p.set('search', '') : p.delete('search')), value)
-  const setAuthOpen = (value: boolean) =>
-    updateParams((p) => (value ? p.set('auth', 'login') : p.delete('auth')), value)
-  const ref = useRef<HTMLElement>(null)
+    updateParams((p) => (value ? p.set('search', '') : p.delete('search')), value);
+  const closeAuth = () => {
+    if (resetLink) navigate('/', { replace: true });
+    else updateParams((p) => p.delete('auth'));
+  };
+  const ref = useRef<HTMLElement>(null);
 
   
   useEffect(() => {
-    let frame = 0
+    let frame = 0;
     const check = () => {
-      frame = 0
-      const p = Math.min(window.scrollY / SHRINK_DISTANCE, 1)
-      ref.current?.style.setProperty('--shrink', (p * p * (3 - 2 * p)).toFixed(3))
+      frame = 0;
+      const p = Math.min(window.scrollY / SHRINK_DISTANCE, 1);
+      ref.current?.style.setProperty('--shrink', (p * p * (3 - 2 * p)).toFixed(3));
       ref.current?.querySelectorAll<HTMLElement>('[data-adaptive]').forEach((el) => {
-        const r = el.getBoundingClientRect()
-        const below = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-        const color = below.map((node) => node.closest<HTMLElement>('[data-nav]')?.dataset.nav).find(Boolean)
-        if (color) el.style.setProperty('--nav-color', color)
-        else el.style.removeProperty('--nav-color')
-      })
-    }
+        const r = el.getBoundingClientRect();
+        const below = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const color = below.map((node) => node.closest<HTMLElement>('[data-nav]')?.dataset.nav).find(Boolean);
+        if (color) el.style.setProperty('--nav-color', color);
+        else el.style.removeProperty('--nav-color');
+      });
+    };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(check)
-    }
+      if (!frame) frame = requestAnimationFrame(check);
+    };
 
-    check()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    const id = setInterval(schedule, 500)
+    check();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const id = setInterval(schedule, 500);
     return () => {
-      cancelAnimationFrame(frame)
-      clearInterval(id)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-    }
-  }, [])
+      cancelAnimationFrame(frame);
+      clearInterval(id);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, []);
 
   return (
     <header className={styles.navbar}
@@ -106,9 +109,8 @@ export default function NavBar({ profile }: { profile: boolean }) {
       <div className={styles.actions}>
         <button className={`${styles.iconButton} ${styles.search}`}
           type="button"
-          aria-label="Search"
+          aria-label={common.search}
           onClick={() => setSearchOpen(true)}
-          {...onIntent(SearchModal.preload)}
         >
           <span className={`${styles.icon} ${styles.searchIcon}`} />
         </button>
@@ -118,7 +120,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
         {user ? (
           <Link className={styles.avatar}
             to="/profile"
-            aria-label="Profile"
+            aria-label={PROFILE_TEXTS.title}
             draggable={false}
             {...onIntent(Profile.preload)}
           >
@@ -131,40 +133,36 @@ export default function NavBar({ profile }: { profile: boolean }) {
           !loading && (
             <button className={`${styles.login} ${shared.underline}`}
               type="button"
-              onClick={() => setAuthOpen(true)}
-              {...onIntent(AuthModal.preload)}
+              onClick={() => updateParams((p) => p.set('auth', 'login'), true)}
               data-adaptive
             >
-              Login
+              {common.login}
             </button>
           )
         )}
       </div>
 
       {mounted.search && (
-        <Suspense>
-          <SearchModal
-            open={searchOpen}
-            onClose={() => setSearchOpen(false)}
-            initialQuery={params.get('search') ?? ''}
-            onQueryChange={(q) => updateParams((p) => p.set('search', q))}
-          />
-        </Suspense>
+        <SearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          initialQuery={params.get('search') ?? ''}
+          onQueryChange={(q) => updateParams((p) => p.set('search', q))}
+        />
       )}
       {mounted.auth && (
-        <Suspense>
-          <AuthModal
-            open={authMode !== null}
-            onClose={() => setAuthOpen(false)}
-            initialMode={authMode ?? 'login'}
-            resetToken={resetLink ? params.get('token')?.trim() ?? '' : undefined}
-            onModeChange={(mode) => {
-              if (resetLink) navigate('/?auth=forgot', { replace: true })
-              else if (mode !== authMode) updateParams((p) => p.set('auth', mode))
-            }}
-          />
-        </Suspense>
+        <AuthModal
+          open={authMode !== null}
+          onClose={closeAuth}
+          onExited={() => setMounted((prev) => ({ ...prev, auth: false }))}
+          initialMode={authMode ?? 'login'}
+          resetToken={resetLink ? params.get('token')?.trim() ?? '' : undefined}
+          onModeChange={(mode) => {
+            if (resetLink) navigate('/?auth=' + mode, { replace: true });
+            else if (mode !== authMode) updateParams((p) => p.set('auth', mode));
+          }}
+        />
       )}
     </header>
-  )
+  );
 }

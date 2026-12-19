@@ -1,90 +1,110 @@
-import { useEffect, useEffectEvent, useRef } from 'react'
-import { useLenis } from 'lenis/react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import { Trans } from 'react-i18next';
+import { useMessages } from '../../i18n';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
+import { useLenis } from 'lenis/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 
-import googleIcon from '../../assets/google.png'
-import { googleAuthUrl } from '../../api/authService/auth'
-import {
-  AUTH_PHRASES,
-  AUTH_SUBTITLES,
-  AUTH_TITLES,
-  CODE_LENGTH,
-  MODAL_EASE,
-} from '../../constants'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { Terms } from '../../pages/lazy'
-import type { AuthMode, AuthStep } from '../../types'
-import { onIntent } from '../../utils/lazyWithPreload'
-import Collapse from './parts/Collapse'
-import { ErrorText, Field } from './parts/Field'
-import PasswordInput from './parts/PasswordInput'
-import SubmitButton from './parts/SubmitButton'
-import TextLink from './parts/TextLink'
-import { useAuthForm } from './useAuthForm'
-import styles from './AuthModal.module.css'
+import googleIcon from '../../assets/google.png';
+import { googleAuthUrl } from '../../api/authService/auth';
+import { CODE_LENGTH, MODAL_EASE } from '../../constants';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { Terms } from '../../pages/lazy';
+import type { AuthMode, AuthStep } from '../../types';
+import { onIntent } from '../../utils/lazyWithPreload';
+import Collapse from './parts/Collapse';
+import { ErrorText, Field } from './parts/Field';
+import PasswordInput from './parts/PasswordInput';
+import SubmitButton from './parts/SubmitButton';
+import TextLink from './parts/TextLink';
+import { useAuthForm } from './useAuthForm';
+import styles from './AuthModal.module.css';
 
-const termsLink = { target: '_blank', rel: 'noopener noreferrer', ...onIntent(Terms.preload) }
+const termsLink = { target: '_blank', rel: 'noopener noreferrer', ...onIntent(Terms.preload) };
 
 // текст главной кнопки для текущего экрана
-function submitLabel(mode: AuthMode, step: AuthStep) {
-  if (mode === 'login') return 'Log in'
-  if (step === 'code') return 'Verify'
-  if (step === 'details') return 'Sign up'
-  if (step === 'reset') return 'Set new password'
-  return 'Continue'
+function useSubmitLabel(mode: AuthMode, step: AuthStep) {
+  const { AUTH_TITLES, auth } = useMessages();
+  if (mode === 'login') return AUTH_TITLES.login;
+  if (step === 'code') return auth.verify;
+  if (step === 'details') return AUTH_TITLES.register;
+  if (step === 'reset') return auth.reset;
+  return auth.continue;
 }
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  onExited: () => void;
   initialMode?: AuthMode;
   resetToken?: string;
   onModeChange?: (mode: AuthMode) => void;
 }
 
-export default function AuthModal({ open, onClose, initialMode = 'login', resetToken, onModeChange }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const lenis = useLenis()
-  const form = useAuthForm(onClose, initialMode)
-  const { mode, step, errors, attempt, isLogin } = form
-  const isTouch = useMediaQuery('(hover: none)')
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const autoLinks = open && isTouch && !reducedMotion
+export default function AuthModal({ open, onClose, onExited, initialMode = 'login', resetToken, onModeChange }: Props) {
+  const { auth, AUTH_PHRASES, AUTH_SUBTITLES, AUTH_TITLES, common, t } = useMessages();
+  const ref = useRef<HTMLDialogElement>(null);
+  const lenis = useLenis();
+  const form = useAuthForm(onClose, initialMode, resetToken);
+  const { mode, step, errors, attempt, isLogin } = form;
+  const submitLabel = useSubmitLabel(mode, step);
+  const isTouch = useMediaQuery('(hover: none)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const autoLinks = open && isTouch && !reducedMotion;
 
   const reportMode = useEffectEvent(() => {
-    if (open) onModeChange?.(mode)
-  })
+    if (open && step !== 'reset') onModeChange?.(mode);
+  });
   useEffect(() => {
-    reportMode()
-  }, [mode])
+    reportMode();
+  }, [mode, step]);
+
+  function closeAuth() {
+    if (!ref.current?.open) return;
+    ref.current.close();
+    onClose();
+  }
 
   const syncDialog = useEffectEvent(() => {
-    const dialog = ref.current
-    if (!dialog) return
+    const dialog = ref.current;
+    if (!dialog) return;
     if (open && !dialog.open) {
-      form.resetAll(initialMode, resetToken)
-      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches
-      dialog.showModal()
+      form.resetAll(initialMode, resetToken);
+      dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
+      dialog.showModal();
     }
-    if (!open && dialog.open) {
-      dialog.close()
-      form.resetAll('login')
+    if (!open) {
+      dialog.close();
+      form.cancelRequest();
+      const animations = dialog.getAnimations();
+      Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+        if (dialog.isConnected && !dialog.open) onExited();
+      });
     }
-  })
-  useEffect(() => {
-    syncDialog()
-  }, [open])
+  });
+  useLayoutEffect(() => {
+    syncDialog();
+  }, [open]);
 
   useEffect(() => {
-    if (open) lenis?.stop()
-    else lenis?.start()
-  }, [open, lenis])
+    if (open) lenis?.stop();
+    else lenis?.start();
+  }, [open, lenis]);
 
   return (
-    <dialog ref={ref} className={styles.dialog} onClose={onClose} onCancel={(e) => e.preventDefault()}>
+    <dialog className={styles.dialog}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        closeAuth();
+      }}
+    >
       <MotionConfig reducedMotion="user">
         <div className={styles.card}>
-          <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+          <button className={styles.close}
+            type="button"
+            aria-label={common.close}
+            onClick={closeAuth}
+          >
             <span className={styles.closeIcon} />
           </button>
 
@@ -106,7 +126,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                     auto={autoLinks}
                     onClick={() => form.goTo(isLogin ? 'register' : 'login')}
                   >
-                    {isLogin ? 'register' : 'log in'}
+                    {isLogin ? auth.register : auth.login}
                   </TextLink>
                 </p>
               )}
@@ -119,7 +139,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 <input
                   className={styles.input}
                   type="email"
-                  placeholder="Email"
+                  placeholder={auth.email}
                   autoComplete={isLogin ? 'email' : 'username'}
                   required
                   aria-invalid={!!errors.email}
@@ -131,18 +151,21 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
 
             <AnimatePresence initial={false}>
               {form.showCode && (
-                <Collapse key="code">
+                <Collapse
+                  key="code"
+                  field
+                >
                   <Field error={errors.code} attempt={attempt}>
                     <input
                       className={`${styles.input} ${styles.codeInput}`}
                       type="text"
                       inputMode="numeric"
-                      placeholder={`${CODE_LENGTH}-digit code`}
+                      placeholder={t('auth.code', { count: CODE_LENGTH })}
                       autoComplete="one-time-code"
                       readOnly={form.pending}
                       autoFocus
                       maxLength={CODE_LENGTH}
-                      aria-label="Confirmation code"
+                      aria-label={auth.confirmation}
                       aria-invalid={!!errors.code}
                       value={form.code}
                       onChange={(e) => form.changeCode(e.target.value)}
@@ -152,12 +175,15 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
               )}
 
               {form.showUsername && (
-                <Collapse key="username">
+                <Collapse
+                  key="username"
+                  field
+                >
                   <Field error={errors.username} attempt={attempt} errorId="register-name-error">
                     <input
                       className={styles.input}
                       type="text"
-                      placeholder="Username"
+                      placeholder={auth.username}
                       autoComplete="nickname"
                       readOnly={form.pending}
                       autoFocus
@@ -173,12 +199,15 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
               )}
 
               {form.showPassword && (
-                <Collapse key="password">
+                <Collapse
+                  key="password"
+                  field
+                >
                   <Field error={errors.password} attempt={attempt}>
                     <PasswordInput
-                      key={mode}
+                      key={`${mode}-${open}`}
                       readOnly={form.pending}
-                      placeholder={step === 'reset' ? 'New password' : 'Password'}
+                      placeholder={step === 'reset' ? auth.newPassword : auth.password}
                       autoComplete={isLogin ? 'current-password' : 'new-password'}
                       required
                       aria-invalid={!!errors.password}
@@ -190,12 +219,15 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
               )}
 
               {form.showConfirm && (
-                <Collapse key="confirm">
+                <Collapse
+                  key="confirm"
+                  field
+                >
                   <Field error={errors.confirm} attempt={attempt}>
                     <PasswordInput
-                      key={mode}
+                      key={`${mode}-${open}`}
                       readOnly={form.pending}
-                      placeholder="Confirm password"
+                      placeholder={auth.confirm}
                       autoComplete="new-password"
                       required
                       aria-invalid={!!errors.confirm}
@@ -209,7 +241,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
               {isLogin && (
                 <Collapse key="forgot">
                   <TextLink phrases={AUTH_PHRASES.forgot} auto={autoLinks} onClick={() => form.goTo('forgot')}>
-                    forgot password
+                    {auth.forgot}
                   </TextLink>
                 </Collapse>
               )}
@@ -222,7 +254,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                       <>
                         {' '}
                         <TextLink phrases={AUTH_PHRASES.resend} auto={autoLinks} onClick={form.sendCode}>
-                          resend
+                          {auth.resend}
                         </TextLink>
                       </>
                     )}
@@ -245,7 +277,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                     exit={{ opacity: 0, y: 10 }}
                     transition={{ duration: 0.7, ease: MODAL_EASE }}
                   >
-                    <SubmitButton pending={form.pending}>{submitLabel(mode, step)}</SubmitButton>
+                    <SubmitButton pending={form.pending}>{submitLabel}</SubmitButton>
                   </motion.div>
                 </Collapse>
               )}
@@ -261,7 +293,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                   disabled
                 >
                   <span className={styles.appleIcon} />
-                  Continue with Apple
+                  {auth.apple}
                 </button>
                 <button className={`${styles.socialButton} ${styles.google}`}
                   type="button"
@@ -269,15 +301,17 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                   onClick={() => window.location.assign(googleAuthUrl())}
                 >
                   <img className={styles.googleIcon} src={googleIcon} alt="" />
-                  Continue with Google
+                  {auth.google}
                 </button>
               </Collapse>
             )}
             {mode === 'register' && step === 'email' && (
               <Collapse key="terms" inner={styles.terms}>
                 <p>
-                  By continuing, you agree to our <a href="/terms#acceptance" {...termsLink}>Terms of Service</a>{' '}
-                  and acknowledge our <a href="/terms#privacy" {...termsLink}>Privacy Policy</a>.
+                  <Trans i18nKey="auth.agreement" components={{
+                    terms: <a href="/terms#acceptance" {...termsLink} />,
+                    privacy: <a href="/terms#privacy" {...termsLink} />,
+                  }} />
                 </p>
               </Collapse>
             )}
@@ -285,5 +319,5 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
         </div>
       </MotionConfig>
     </dialog>
-  )
+  );
 }

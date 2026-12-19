@@ -3,8 +3,8 @@
   --field-h: clamp(2.75rem, 1.4rem + 2.17vw, 4rem);
   --duration: 0.5s;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --close-duration: 0.4s;
-  --close-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --close-duration: 0.25s;
+  --close-ease: var(--ease-out-cubic);
   --soft-ease: cubic-bezier(0.33, 1, 0.68, 1); 
 
   
@@ -28,25 +28,27 @@
 
   
   background: transparent;
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
 
   /* держит dialog на экране, пока проигрывается анимация закрытия */
   transition:
-    background-color var(--close-duration) var(--close-ease),
-    backdrop-filter var(--close-duration) var(--close-ease),
-    -webkit-backdrop-filter var(--close-duration) var(--close-ease),
     display var(--close-duration) allow-discrete,
     overlay var(--close-duration) allow-discrete;
 
-  &[open] {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background: light-dark(rgb(255 255 255 / 0.4), rgb(0 0 0 / 0.4));
-    backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    transition:
-      background-color var(--duration) var(--ease),
-      backdrop-filter var(--duration) var(--ease),
-      -webkit-backdrop-filter var(--duration) var(--ease);
+    backdrop-filter: blur(12px);
+    opacity: 0;
+    transition: opacity var(--close-duration) var(--close-ease);
+  }
+
+  &[open]::before {
+    opacity: 1;
+    transition: opacity var(--duration) var(--ease);
   }
 
   &:not([open]) {
@@ -60,6 +62,7 @@
 
 .searchRow,
 .panel {
+  position: relative;
   width: var(--panel-w);
   opacity: 0;
   transition:
@@ -108,7 +111,6 @@
 .result {
   display: grid;
   justify-items: center;
-  will-change: transform; 
 }
 
 .empty {
@@ -125,12 +127,33 @@
   }
 }
 
-.emptyFace {
-  margin-bottom: 1rem;
-  font-size: 2.5rem;
-  font-weight: var(--fw-heading);
-  line-height: 1;
-  color: var(--text-h);
+.mascot {
+  display: block;
+  width: clamp(8.5rem, 15vw, 10rem);
+  margin: 0 auto 1rem;
+  color: color-mix(in srgb, var(--accent) 32%, light-dark(var(--text-h), var(--bg)));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] .ghost {
+    animation: drift 4s ease-in-out infinite;
+  }
+
+  .dialog[open] .glass {
+    transform-origin: 116px 86px;
+    animation: inspect 8s ease-in-out infinite;
+  }
+}
+
+@keyframes drift {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes inspect {
+  15%, 28% { transform: rotate(12deg); }
+  52%, 64% { transform: rotate(-9deg); }
+  82%, 100% { transform: none; }
 }
 
 .emptyTitle {
@@ -154,10 +177,8 @@
     opacity: 0;
   }
 
-  .dialog[open] {
-    background: transparent;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
+  .dialog[open]::before {
+    opacity: 0;
   }
 
   .dialog[open] .searchRow {
@@ -274,6 +295,8 @@
 
 
 .placeholder {
+  --word-duration: 3.2s;
+  --word-ease: cubic-bezier(0.37, 0, 0.63, 1);
   position: absolute;
   inset: 0;
   display: flex;
@@ -288,8 +311,24 @@
 
 .placeholderWord {
   display: inline-block;
-  animation: word-cycle 3.2s cubic-bezier(0.37, 0, 0.63, 1) both;
-  will-change: transform, opacity;
+  animation: word-cycle var(--word-duration) var(--word-ease) both;
+}
+
+.prefix {
+  animation: prefix-in calc(var(--word-duration) * 0.2) var(--word-ease) both;
+
+  &[data-last='true'] {
+    animation-name: prefix-out;
+    animation-delay: calc(var(--word-duration) * 0.8);
+  }
+}
+
+@keyframes prefix-in {
+  from { opacity: 0; transform: translateY(0.6em); }
+}
+
+@keyframes prefix-out {
+  to { opacity: 0; transform: translateY(-0.6em); }
 }
 
 @keyframes word-cycle {
@@ -402,6 +441,8 @@
 
 @media (max-width: 640px) {
   .dialog {
+    --duration: 0.35s;
+    --close-duration: 0.2s;
     --panel-w: 100%;
     --field-h: 3.25rem;
 
@@ -417,11 +458,23 @@
   .field {
     min-width: 0;
   }
+
+  .placeholder {
+    font-size: min(var(--fs-text), 4.25vw);
+  }
+}
+
+@media (max-width: 359px) {
+  .field {
+    gap: 0.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dialog,
   .dialog[open],
+  .dialog::before,
+  .dialog[open]::before,
   .searchRow,
   .panel,
   .dialog[open] .searchRow,
@@ -430,6 +483,7 @@
   }
 
   .empty,
+  .prefix,
   .placeholderWord,
   .field::before {
     animation: none;

@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { Link } from 'react-router'
-import { TestPage } from '../../pages/lazy'
-import type { Test } from '../../types'
-import { onIntent } from '../../utils/lazyWithPreload'
-import styles from './Hero.module.css'
+import { useMessages } from '../../i18n';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Link } from 'react-router';
+import { TestPage } from '../../pages/lazy';
+import type { Test } from '../../types';
+import { onIntent } from '../../utils/lazyWithPreload';
+import styles from './Hero.module.css';
 
-const AUTOPLAY = 6000
-const SWIPE = 60
-const EASE = [0.22, 1, 0.36, 1] as const
-const SOFT = [0.45, 0, 0.55, 1] as const
-const DURATION = 2
+const AUTOPLAY = 6000;
+const SWIPE = 60;
+const EASE = [0.22, 1, 0.36, 1] as const;
+const SOFT = [0.45, 0, 0.55, 1] as const;
+const DURATION = 2;
 
 // if image doesn`t load at HeroBanner
-const PLACEHOLDER_HUES = [300, 350, 250]
+const PLACEHOLDER_HUES = [300, 350, 250];
 
 const slide = {
   enter: (dir: number) => ({ opacity: 0, x: `${dir * 4}%`, scale: 1.06, zIndex: 1 }),
@@ -24,10 +25,10 @@ const slide = {
     zIndex: 0,
     transition: { duration: DURATION, ease: SOFT, zIndex: { duration: 0 } },
   }),
-}
+};
 
 
-const blur = (px: number) => (window.matchMedia('(pointer: coarse)').matches ? {} : { filter: `blur(${px}px)` })
+const blur = (px: number) => (window.matchMedia('(pointer: coarse)').matches ? {} : { filter: `blur(${px}px)` });
 
 const word = {
   enter: { opacity: 0, y: '35%', ...blur(10) },
@@ -43,39 +44,40 @@ const word = {
     ...blur(10),
     transition: { duration: 0.8, ease: SOFT },
   },
-}
+};
 
 interface Props {
-  tests: Test[]
-  loading?: boolean
+  tests: Test[];
+  loading?: boolean;
 }
 
 export default function Hero({ tests, loading = false }: Props) {
-  const [[index, direction], setSlide] = useState([0, 1])
-  const ref = useRef<HTMLElement>(null)
-  const dragged = useRef(false)
-  const test = tests[index]
-  const ready = Boolean(test)
+  const { common, t } = useMessages();
+  const [[index, direction], setSlide] = useState([0, 1]);
+  const ref = useRef<HTMLElement>(null);
+  const dragged = useRef(false);
+  const test = tests[index];
+  const ready = Boolean(test);
 
   // автопрокрутка на паузе, пока баннер за экраном
   useEffect(() => {
-    const hero = ref.current
-    if (!hero) return
-    const observer = new IntersectionObserver(([entry]) => hero.toggleAttribute('data-paused', !entry.isIntersecting))
-    observer.observe(hero)
-    return () => observer.disconnect()
-  }, [ready])
+    const hero = ref.current;
+    if (!hero) return;
+    const observer = new IntersectionObserver(([entry]) => hero.toggleAttribute('data-paused', !entry.isIntersecting));
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, [ready]);
 
   const go = (next: number, dir = next > index ? 1 : -1) => {
-    if (next === index) return
-    setSlide([(next + tests.length) % tests.length, dir])
-  }
+    if (next === index) return;
+    setSlide([(next + tests.length) % tests.length, dir]);
+  };
 
-  if (!test) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null
+  if (!test) return loading ? <div className={`${styles.hero} ${styles.loading}`} aria-hidden="true" /> : null;
 
   return (
     <MotionConfig reducedMotion="user">
-      <section ref={ref} className={styles.hero} aria-roledescription="carousel" aria-label="Featured tests" data-nav="var(--nav-on-accent)">
+      <section ref={ref} className={styles.hero} aria-roledescription={common.carousel} aria-label={common.featured} data-nav="var(--nav-on-accent)">
         <AnimatePresence initial={false} custom={direction}>
           <motion.article
             key={test.id}
@@ -93,9 +95,9 @@ export default function Hero({ tests, loading = false }: Props) {
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.2}
             onDragEnd={(_, { offset, velocity }) => {
-              const swipe = offset.x + velocity.x * 0.2
-              if (swipe < -SWIPE) go(index + 1, 1)
-              else if (swipe > SWIPE) go(index - 1, -1)
+              const swipe = offset.x + velocity.x * 0.2;
+              if (swipe < -SWIPE) go(index + 1, 1);
+              else if (swipe > SWIPE) go(index - 1, -1);
             }}
           >
             {test.imageUrl && (
@@ -137,7 +139,7 @@ export default function Hero({ tests, loading = false }: Props) {
               key={q.id}
               type="button"
               className={`${styles.dot} ${i === index ? styles.active : ''}`}
-              aria-label={`Show slide ${i + 1}`}
+              aria-label={t('common.slide', { index: i + 1 })}
               aria-current={i === index}
               onClick={() => go(i)}
             >
@@ -153,5 +155,5 @@ export default function Hero({ tests, loading = false }: Props) {
         </div>
       </section>
     </MotionConfig>
-  )
+  );
 }
