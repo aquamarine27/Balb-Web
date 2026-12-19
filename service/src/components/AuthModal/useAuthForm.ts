@@ -16,11 +16,11 @@ import { validateUsername } from '../../utils/validateUsername';
 import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types';
 
 // вся логика формы: состояние, валидация, шаги и запросы к бекенду
-export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
+export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialToken?: string) {
   const { auth, AUTH_ERRORS, t } = useMessages();
   const { user, loading, signIn, signOut } = useAuth();
   const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [flowStep, setStep] = useState<AuthStep>('email');
+  const [flowStep, setStep] = useState<AuthStep>(initialToken ? 'reset' : 'email');
   const step = mode === 'register' || flowStep === 'reset' ? flowStep : 'email';
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -260,6 +260,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode) {
     showPassword,
     showConfirm,
     canSubmit,
+    cancelRequest,
     resetAll,
     goTo,
     sendCode,

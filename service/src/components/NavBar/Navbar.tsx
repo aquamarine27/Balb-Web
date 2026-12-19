@@ -1,20 +1,19 @@
 import { useMessages } from '../../i18n';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useMatch, useNavigate, useSearchParams } from 'react-router';
 
 import { useAuth } from '../../hooks/useAuth';
 import { useLogoClick } from '../../hooks/useLogoClick';
 import { isAuthMode } from '../../constants';
 import { Profile } from '../../pages/lazy';
-import { lazyWithPreload, onIntent } from '../../utils/lazyWithPreload';
+import { onIntent } from '../../utils/lazyWithPreload';
+import AuthModal from '../AuthModal/AuthModal';
 import Avatar from '../Avatar/Avatar';
 import SearchModal from '../SearchModal/SearchModal';
 import Preferences from './parts/Preferences';
 import shared from '../../styles/Underline.module.css';
 import styles from './Navbar.module.css';
 
-
-const AuthModal = lazyWithPreload(() => import('../AuthModal/AuthModal'));
 
 const SHRINK_DISTANCE = 160;
 
@@ -55,8 +54,10 @@ export default function NavBar({ profile }: { profile: boolean }) {
     );
   const setSearchOpen = (value: boolean) =>
     updateParams((p) => (value ? p.set('search', '') : p.delete('search')), value);
-  const setAuthOpen = (value: boolean) =>
-    updateParams((p) => (value ? p.set('auth', 'login') : p.delete('auth')), value);
+  const closeAuth = () => {
+    if (resetLink) navigate('/', { replace: true });
+    else updateParams((p) => p.delete('auth'));
+  };
   const ref = useRef<HTMLElement>(null);
 
   
@@ -132,8 +133,7 @@ export default function NavBar({ profile }: { profile: boolean }) {
           !loading && (
             <button className={`${styles.login} ${shared.underline}`}
               type="button"
-              onClick={() => setAuthOpen(true)}
-              {...onIntent(AuthModal.preload)}
+              onClick={() => updateParams((p) => p.set('auth', 'login'), true)}
               data-adaptive
             >
               {common.login}
@@ -151,18 +151,17 @@ export default function NavBar({ profile }: { profile: boolean }) {
         />
       )}
       {mounted.auth && (
-        <Suspense>
-          <AuthModal
-            open={authMode !== null}
-            onClose={() => setAuthOpen(false)}
-            initialMode={authMode ?? 'login'}
-            resetToken={resetLink ? params.get('token')?.trim() ?? '' : undefined}
-            onModeChange={(mode) => {
-              if (resetLink) navigate('/?auth=forgot', { replace: true });
-              else if (mode !== authMode) updateParams((p) => p.set('auth', mode));
-            }}
-          />
-        </Suspense>
+        <AuthModal
+          open={authMode !== null}
+          onClose={closeAuth}
+          onExited={() => setMounted((prev) => ({ ...prev, auth: false }))}
+          initialMode={authMode ?? 'login'}
+          resetToken={resetLink ? params.get('token')?.trim() ?? '' : undefined}
+          onModeChange={(mode) => {
+            if (resetLink) navigate('/?auth=' + mode, { replace: true });
+            else if (mode !== authMode) updateParams((p) => p.set('auth', mode));
+          }}
+        />
       )}
     </header>
   );

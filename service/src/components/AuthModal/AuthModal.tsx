@@ -1,6 +1,6 @@
 import { Trans } from 'react-i18next';
 import { useMessages } from '../../i18n';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { useLenis } from 'lenis/react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 
@@ -34,16 +34,17 @@ function useSubmitLabel(mode: AuthMode, step: AuthStep) {
 interface Props {
   open: boolean;
   onClose: () => void;
+  onExited: () => void;
   initialMode?: AuthMode;
   resetToken?: string;
   onModeChange?: (mode: AuthMode) => void;
 }
 
-export default function AuthModal({ open, onClose, initialMode = 'login', resetToken, onModeChange }: Props) {
+export default function AuthModal({ open, onClose, onExited, initialMode = 'login', resetToken, onModeChange }: Props) {
   const { auth, AUTH_PHRASES, AUTH_SUBTITLES, AUTH_TITLES, common, t } = useMessages();
   const ref = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
-  const form = useAuthForm(onClose, initialMode);
+  const form = useAuthForm(onClose, initialMode, resetToken);
   const { mode, step, errors, attempt, isLogin } = form;
   const submitLabel = useSubmitLabel(mode, step);
   const isTouch = useMediaQuery('(hover: none)');
@@ -51,11 +52,17 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
   const autoLinks = open && isTouch && !reducedMotion;
 
   const reportMode = useEffectEvent(() => {
-    if (open) onModeChange?.(mode);
+    if (open && step !== 'reset') onModeChange?.(mode);
   });
   useEffect(() => {
     reportMode();
-  }, [mode]);
+  }, [mode, step]);
+
+  function closeAuth() {
+    if (!ref.current?.open) return;
+    ref.current.close();
+    onClose();
+  }
 
   const syncDialog = useEffectEvent(() => {
     const dialog = ref.current;
@@ -65,12 +72,16 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
       dialog.showModal();
     }
-    if (!open && dialog.open) {
+    if (!open) {
       dialog.close();
-      form.resetAll('login');
+      form.cancelRequest();
+      const animations = dialog.getAnimations();
+      Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+        if (dialog.isConnected && !dialog.open) onExited();
+      });
     }
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     syncDialog();
   }, [open]);
 
@@ -80,10 +91,20 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
   }, [open, lenis]);
 
   return (
-    <dialog ref={ref} className={styles.dialog} onClose={onClose} onCancel={(e) => e.preventDefault()}>
+    <dialog className={styles.dialog}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        closeAuth();
+      }}
+    >
       <MotionConfig reducedMotion="user">
         <div className={styles.card}>
-          <button type="button" className={styles.close} aria-label={common.close} onClick={onClose}>
+          <button className={styles.close}
+            type="button"
+            aria-label={common.close}
+            onClick={closeAuth}
+          >
             <span className={styles.closeIcon} />
           </button>
 
@@ -175,7 +196,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 <Collapse key="password">
                   <Field error={errors.password} attempt={attempt}>
                     <PasswordInput
-                      key={mode}
+                      key={`${mode}-${open}`}
                       readOnly={form.pending}
                       placeholder={step === 'reset' ? auth.newPassword : auth.password}
                       autoComplete={isLogin ? 'current-password' : 'new-password'}
@@ -192,7 +213,7 @@ export default function AuthModal({ open, onClose, initialMode = 'login', resetT
                 <Collapse key="confirm">
                   <Field error={errors.confirm} attempt={attempt}>
                     <PasswordInput
-                      key={mode}
+                      key={`${mode}-${open}`}
                       readOnly={form.pending}
                       placeholder={auth.confirm}
                       autoComplete="new-password"
