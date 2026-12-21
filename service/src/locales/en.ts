@@ -160,7 +160,7 @@ export default {
     unavailable: "Analysis is temporarily unavailable. Please try again later.",
     saveError: "We couldn’t save your result.",
     save: "Save result",
-    observations: "Highlighted answers"
+    cardTitle: "By the way"
   },
 
   // Missing page (NotFound)

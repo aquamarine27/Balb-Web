@@ -312,18 +312,8 @@
   color: color-mix(in srgb, var(--text-h) 75%, var(--text));
   white-space: pre-line;
 
-  & details {
-    margin-top: 1rem;
-    font-size: var(--fs-small);
-  }
-
-  & summary {
-    cursor: pointer;
-    color: var(--accent);
-  }
-
-  & details div {
-    margin-top: 0.75rem;
+  & p + p {
+    margin-top: 1em;
   }
 }
 

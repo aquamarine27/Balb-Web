@@ -162,7 +162,7 @@ export default {
     unavailable: "Разбор временно недоступен. Попробуйте позже.",
     saveError: "Не удалось сохранить результат.",
     save: "Сохранить результат",
-    observations: "Важные ответы"
+    cardTitle: "Кстати"
   },
 
   // Missing page (NotFound)

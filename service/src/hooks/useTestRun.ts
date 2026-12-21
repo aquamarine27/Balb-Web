@@ -6,6 +6,7 @@ import { isAxiosError } from 'axios';
 import { getLatestResult, getTest, previewResult, submitResult } from '../api/testService/tests';
 import { STORAGE_KEYS } from '../constants';
 import { useAuth } from './useAuth';
+import { testSteps } from './testSteps';
 import type { ApiTest, ApiTestPreview, ApiTestResult } from '../types';
 
 export type TestLoad = 'loading' | 'ready' | 'error' | 'missing';
@@ -111,7 +112,10 @@ export function useTestRun(id: number) {
 
   const questions = useMemo(() => [...(test?.questions ?? [])].sort((a, b) => a.position - b.position), [test]);
   const total = questions.length;
-  const question = step > 0 ? questions[step - 1] : null;
+  const steps = useMemo(() => testSteps(questions, test?.education, answers), [questions, test?.education, answers]);
+  const { current, card } = steps[step] ?? steps[0];
+  const isLast = step === steps.length - 1;
+  const question = current > 0 && !card ? questions[current - 1] : null;
   const value = question ? (answers[question.id] ?? 0) : practice;
 
   const setValue = (next: number) => {
@@ -147,7 +151,7 @@ export function useTestRun(id: number) {
     return () => window.clearTimeout(timer);
   }, [finish, result, user, submit, test]);
 
-  const next = () => (step < total ? setStep(step + 1) : submit());
+  const next = () => (isLast ? submit() : setStep(step + 1));
   const prev = () => setStep((s) => Math.max(0, s - 1));
 
   const restart = () => {
@@ -168,6 +172,9 @@ export function useTestRun(id: number) {
     load,
     reload: () => setLoad('loading'),
     step,
+    current,
+    card,
+    isLast,
     total,
     question,
     value,

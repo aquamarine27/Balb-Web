@@ -1,5 +1,6 @@
 import { useMessages } from '../../i18n';
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { animate, AnimatePresence, motion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import AnswerSlider from '../../components/AnswerSlider/AnswerSlider';
@@ -10,6 +11,7 @@ import TestProgress from '../../components/TestProgress/TestProgress';
 import TestResult from '../../components/TestResult/TestResult';
 import { EASE } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useSliderDemo } from '../../hooks/useSliderDemo';
 import { useSize } from '../../hooks/useSize';
@@ -24,6 +26,38 @@ export default function TestPage() {
   const testId = Number(id);
   if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <NotFound meta={SEO.missing} />;
   return <TestRun key={testId} id={testId} />;
+}
+
+function CardText({ text }: { text: string }) {
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [end, setEnd] = useState(0);
+  const skip = reduced || typeof Intl.Segmenter !== 'function';
+
+  useEffect(() => {
+    if (skip) return;
+    const offsets = Array.from(new Intl.Segmenter().segment(text), ({ index }) => index);
+    offsets.push(text.length);
+    const typing = animate(0, offsets.length - 1, {
+      duration: 1,
+      ease: 'linear',
+      onUpdate: (index) => setEnd(offsets[Math.floor(index)]),
+    });
+    return () => typing.stop();
+  }, [text, skip]);
+
+  const typing = !skip && end < text.length;
+
+  // Reserve the entire paragraph and announce it once, independently of the animation.
+  return (
+    <p className={typing ? styles.typing : undefined}>
+      <span>{text}</span>
+      {typing && (
+        <span aria-hidden="true">
+          {text.slice(0, end)}<span style={{ visibility: 'hidden' }}>{text.slice(end)}</span>
+        </span>
+      )}
+    </p>
+  );
 }
 
 function TestRun({ id }: { id: number }) {
@@ -90,44 +124,46 @@ function TestRun({ id }: { id: number }) {
       </div>
     );
 
-  const heading = run.question ? run.question.text : TEST_INTRO.title;
-  const isLast = run.step === run.total;
+  const { card, isLast } = run;
+  const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : run.question?.text ?? TEST_INTRO.title;
 
   return (
-    <div className={styles.page}>
-
+    <div className={styles.page} data-card={card ? true : undefined}>
       <motion.div className={styles.questionBox} animate={{ height: questionSize?.height ?? 'auto' }} transition={{ duration: 0.5, ease: EASE }}>
         <div ref={questionRef} className={styles.questionInner}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={run.step}
-              className={styles.question}
+              className={card ? styles.card : styles.question}
               initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
               transition={{ duration: 0.4, ease: EASE }}
               aria-live="polite"
             >
-              {!run.question && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
+              {run.step === 0 && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
               <h1 className={styles.heading}>{heading}</h1>
-              {!run.question && <p className={styles.hint}>{TEST_INTRO.text}</p>}
+              {card && <CardText key={card.text} text={card.text} />}
+              {run.step === 0 && <p className={styles.hint}>{TEST_INTRO.text}</p>}
             </motion.div>
           </AnimatePresence>
         </div>
       </motion.div>
 
-      <div className={styles.answer}>
-        {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
-        <AnswerSlider
-          key={run.step === 0 ? 'intro' : 'questions'}
-          demo={demo.active}
-          value={run.value}
-          onChange={(v) => {
-            demo.pause();
-            run.setValue(v);
-          }}
-        />
-      </div>
+      {!card && (
+        <div className={styles.answer}>
+          {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
+          <AnswerSlider
+            key={run.step === 0 ? 'intro' : 'questions'}
+            demo={demo.active}
+            value={run.value}
+            onChange={(v) => {
+              demo.pause();
+              run.setValue(v);
+            }}
+          />
+        </div>
+      )}
 
       <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
         <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>
@@ -149,7 +185,20 @@ function TestRun({ id }: { id: number }) {
           <span className={styles.chevron} data-dir="prev" aria-hidden="true" />
           {TEST_TEXTS.exit}
         </Link>
-        <TestProgress title={test.title} imageUrl={test.image_url} current={run.step} total={run.total} />
+        {card ? (
+          <span
+            className={styles.count}
+            role="progressbar"
+            aria-label={t('TEST_TEXTS.progress', { title: test.title })}
+            aria-valuemin={0}
+            aria-valuemax={run.total}
+            aria-valuenow={run.current}
+          >
+            {run.current}/{run.total}
+          </span>
+        ) : (
+          <TestProgress title={test.title} imageUrl={test.image_url} current={run.current} total={run.total} />
+        )}
       </div>
     </div>
   );

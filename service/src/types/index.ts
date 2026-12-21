@@ -48,7 +48,17 @@ export interface ApiTestSummary {
   locale: string;
 }
 
+export interface ApiEducationCard {
+  key: string;
+  placement: 'before_test' | 'after_question' | 'after_block';
+  after_position?: number;
+  when?: { question: number; min?: number; max?: number };
+  title?: string;
+  text: string;
+}
+
 export interface ApiTest extends ApiTestSummary {
+  education?: ApiEducationCard[];
   version: number;
   categories?: ApiCategory[];
   scales: { key: string; title: string }[];
@@ -84,6 +94,7 @@ interface ReviewAnswer {
 }
 
 export interface ApiTestReview {
+  analysis?: { text: string }[];
   locale: string;
   summary: string;
   observations: (ReviewAnswer & { contrast?: ReviewAnswer })[];

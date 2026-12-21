@@ -267,3 +267,79 @@
     align-items: flex-start;
   }
 }
+
+/* An educational step replaces the slider, without adding a question. */
+.card {
+  display: grid;
+  gap: clamp(1.5rem, 8svh, 4.5rem);
+  width: min(100%, 24rem);
+  color: var(--text-h);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-wrap: balance;
+
+  & .heading {
+    font-size: 1.375rem;
+  }
+}
+
+.typing {
+  display: grid;
+
+  & > span {
+    grid-area: 1 / 1;
+  }
+
+  & > span:first-child {
+    opacity: 0;
+  }
+}
+
+.page[data-card] {
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: clamp(2rem, 21svh, 11rem);
+  padding-block: 1rem 5rem;
+
+  & .bottom {
+    align-items: center;
+  }
+
+  & .exit, & .count {
+    color: var(--text);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-text);
+  }
+
+  & .exit {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+
+    & .chevron { display: none; }
+  }
+
+  & .nav {
+    grid-row: 2;
+  }
+
+  @media (max-width: 640px) {
+    position: relative;
+    grid-template-rows: 1fr auto;
+    gap: 2rem;
+    padding-block: 5.625rem max(1rem, env(safe-area-inset-bottom));
+
+    & .bottom {
+      position: absolute;
+      top: 1.875rem;
+    }
+
+    & .arrow {
+      width: 4rem;
+      height: 3rem;
+    }
+  }
+}

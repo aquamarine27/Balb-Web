@@ -208,20 +208,12 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
       </div>
     );
 
+  const paragraphs = review.analysis?.map((paragraph) => paragraph.text?.trim()).filter(Boolean);
   return (
     <div className={styles.review} lang={review.locale ?? locale}>
-      <p>{review.summary}</p>
-      {!!review.observations?.length && (
-        <details>
-          <summary>{TEST_TEXTS.observations}</summary>
-          {review.observations.map((item) => (
-            <div key={item.question_id}>
-              <p>{item.question} <strong>{item.agreement_hundredths / 100}</strong></p>
-              {item.contrast && <p>{item.contrast.question} <strong>{item.contrast.agreement_hundredths / 100}</strong></p>}
-            </div>
-          ))}
-        </details>
-      )}
+      {paragraphs?.length
+        ? paragraphs.map((text, index) => <p key={index}>{text}</p>)
+        : <p>{review.summary}</p>}
     </div>
   );
 }
