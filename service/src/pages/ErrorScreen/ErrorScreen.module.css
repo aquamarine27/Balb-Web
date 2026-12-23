@@ -1,0 +1,156 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100svh;
+  min-height: 100dvh;
+  width: 100%;
+  padding: max(env(safe-area-inset-top), clamp(1rem, 4svh, 3rem)) 0
+    max(env(safe-area-inset-bottom), clamp(1rem, 4svh, 3rem));
+  color: var(--text-h);
+  background: var(--bg);
+  text-align: center;
+}
+
+.header {
+  width: min(100%, 75rem);
+  height: 2.75rem;
+  text-align: left;
+  padding-inline: clamp(0.5rem, 2vw, 1.5rem);
+}
+
+.exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.75rem;
+  min-height: 2.75rem;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  font-size: 1rem;
+  font-weight: 400;
+  text-decoration: none;
+  border-radius: 1rem;
+}
+
+.field {
+  display: block;
+  width: min(100%, 28rem);
+  height: clamp(11rem, 37svh, 19rem);
+  margin-block: clamp(0.25rem, 4svh, 2.5rem) clamp(0.875rem, 3svh, 1.5rem);
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.field:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 50% 50%, black 45%, transparent 100%);
+}
+
+.copy {
+  width: min(100%, 28rem);
+  padding-inline: clamp(1.25rem, 8vw, 2rem);
+  text-wrap: balance;
+}
+
+.copy h1 {
+  margin: 0 0 0.625rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.copy p {
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  white-space: pre-line;
+}
+
+.actions {
+  margin-top: auto;
+  padding: 1rem 1.8125rem 0;
+  width: min(100%, 26rem);
+}
+
+.hint {
+  color: color-mix(in srgb, var(--text-h) 56%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  padding-bottom: 0.875rem;
+}
+
+.retry {
+  border: 0;
+  border-radius: 999px;
+  width: 100%;
+  min-height: 3.25rem;
+  font:
+    bold 1.1875rem Arial,
+    sans-serif;
+  color: #fff;
+  background: #8a5aca;
+  box-shadow:
+    inset 0 0.2rem 0.25rem #ffffff40,
+    inset 0 -0.2rem 0.25rem #36185c44,
+    0 0.25rem 0.9375rem #0002;
+  cursor: pointer;
+}
+
+.retry:active {
+  background: #794bb8;
+}
+
+.screen :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .exit:hover {
+    color: var(--accent);
+  }
+  .retry:hover {
+    background: #8051c1;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen {
+    padding-block: 0.25rem 0.75rem;
+  }
+  .field {
+    width: 18rem;
+    height: 9rem;
+    margin: 0;
+  }
+  .copy h1 {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  .copy p {
+    font-size: 0.9375rem;
+  }
+  .actions {
+    padding-top: 0.5rem;
+  }
+  .hint {
+    padding-bottom: 0.375rem;
+  }
+  .retry {
+    min-height: 2.75rem;
+  }
+}

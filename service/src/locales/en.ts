@@ -163,12 +163,22 @@ export default {
     cardTitle: "By the way"
   },
 
-  // Missing page (NotFound)
-  NOT_FOUND: {
-    title: "This page doesn't exist",
-    text: "The link may be broken or the page was removed. Try a test instead.",
-    home: "Back to tests",
-    search: "Search tests"
+  ERRORS: {
+    "exit": "Exit",
+    "retry": "try again",
+    "hint": "tap the dots to launch a glider",
+    "404": {
+      "title": "Nothing here",
+      "text": "This page wandered off. The dots are playing Life while you decide where to go next."
+    },
+    "OFF": {
+      "title": "No connection",
+      "text": "Check your internet and try again. The dots will keep living in the meantime."
+    },
+    "451": {
+      "title": "Not available here",
+      "text": "Balb isn't available in your region yet.\nWe're working on it."
+    }
   },
 
   // Legal page (Terms)

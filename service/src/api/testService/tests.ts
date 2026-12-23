@@ -1,7 +1,8 @@
 import { getLocale } from '../../i18n';
 import axios from 'axios';
 import api from '../axiosInstance';
-import { BASE_URL, TESTS } from '../endpoints';
+import { publicApi } from '../availability';
+import { TESTS } from '../endpoints';
 import type { ApiCategory, ApiReviewAccess, ApiTest, ApiTestPreview, ApiTestResult, ApiTestReview, ApiTestSummary, Test } from '../../types';
 
 
@@ -59,7 +60,7 @@ interface Submission {
 }
 
 export async function previewResult(id: number, body: Submission, signal?: AbortSignal) {
-  const { data } = await axios.post<ApiTestPreview>(TESTS.preview(id), body, { baseURL: BASE_URL, signal, params: { locale: getLocale() } });
+  const { data } = await publicApi.post<ApiTestPreview>(TESTS.preview(id), body, { signal, params: { locale: getLocale() } });
   return data;
 }
 

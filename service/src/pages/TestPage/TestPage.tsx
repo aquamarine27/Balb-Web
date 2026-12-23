@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 
 import AnswerSlider from '../../components/AnswerSlider/AnswerSlider';
 import Loader from '../../components/Loader/Loader';
-import NotFound from '../NotFound/NotFound';
+import ErrorScreen from '../ErrorScreen/ErrorScreen';
 import StatusMessage from '../../components/StatusMessage/StatusMessage';
 import TestProgress from '../../components/TestProgress/TestProgress';
 import TestResult from '../../components/TestResult/TestResult';
@@ -24,7 +24,7 @@ export default function TestPage() {
   const { loading } = useAuth();
   if (loading) return <Loader />;
   const testId = Number(id);
-  if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <NotFound meta={SEO.missing} />;
+  if (!Number.isSafeInteger(testId) || testId <= 0 && testId != -2047) return <ErrorScreen kind="404" meta={SEO.missing} />;
   return <TestRun key={testId} id={testId} />;
 }
 
@@ -76,7 +76,8 @@ function TestRun({ id }: { id: number }) {
   );
 
   if (run.load === 'loading') return <Loader />;
-  if (run.load === 'missing') return <NotFound meta={null} />;
+  if (run.load === 'missing') return <ErrorScreen kind="404" meta={null} onRetry={run.reload} />;
+  if (run.load === 'offline') return <ErrorScreen kind="OFF" meta={null} onRetry={run.reload} />;
   if (run.load === 'error' || !run.test)
     return (
       <StatusMessage
@@ -89,13 +90,18 @@ function TestRun({ id }: { id: number }) {
 
   const { test } = run;
 
+  if (run.finish === 'missing' && !run.result)
+    return <ErrorScreen kind="404" meta={SEO.missing} onRetry={run.submit} />;
+  if (run.finish === 'offline' && !run.result)
+    return <ErrorScreen kind="OFF" meta={null} onRetry={run.submit} />;
+
   if (run.result && run.finish !== 'updated')
     return (
       <TestResult
         result={run.result}
         currentVersion={test.version}
         saving={run.finish === 'sending'}
-        failed={run.finish === 'error'}
+        failed={run.finish === 'error' || run.finish === 'offline' || run.finish === 'missing'}
         onLogin={openLogin}
         onSave={run.submit}
         onRestart={run.restart}

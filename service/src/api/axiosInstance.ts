@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
+import { isRegionBlocked, watchRegion } from './availability';
 import { AUTH, BASE_URL } from './endpoints';
 import { endSession, refreshSession, SESSION_EXPIRED } from './authService/session';
 import { tokens } from './authService/tokens';
@@ -10,6 +11,8 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+watchRegion(api);
 
 //перехватчик для токена авторизации
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
@@ -33,7 +36,8 @@ api.interceptors.response.use(
         const { access_token } = await refreshSession();
         original.headers.Authorization = `Bearer ${access_token}`;
         return api(original);
-      } catch {
+      } catch (refreshError) {
+        if (isRegionBlocked(refreshError)) throw refreshError;
         endSession();
         window.dispatchEvent(new Event(SESSION_EXPIRED));
       }

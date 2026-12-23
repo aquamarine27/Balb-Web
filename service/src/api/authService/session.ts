@@ -1,7 +1,7 @@
-import axios from 'axios';
+import { publicApi } from '../availability';
 
 import { AUTH_SESSION } from '../../constants';
-import { AUTH, BASE_URL } from '../endpoints';
+import { AUTH } from '../endpoints';
 import { tokens } from './tokens';
 import type { TokenResponse } from '../../types';
 
@@ -49,7 +49,7 @@ export function endSession(notify = true) {
 
 export function refreshSession() {
   const run = () =>
-    axios.post<TokenResponse>(`${BASE_URL}${AUTH.refresh}`, null, { withCredentials: true }).then(({ data }) => {
+    publicApi.post<TokenResponse>(AUTH.refresh, null, { withCredentials: true }).then(({ data }) => {
       apply(data);
       notifyConsent(data.user.id, data.user.ai_consent === true);
       return data;

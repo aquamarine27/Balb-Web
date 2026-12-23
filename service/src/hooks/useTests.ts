@@ -1,6 +1,7 @@
 import { useMessages } from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 
+import { isOffline } from '../api/availability';
 import { searchTests } from '../api/testService/tests';
 import type { Test } from '../types';
 
@@ -19,6 +20,7 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(false);
   const [requestedCategory, setRequestedCategory] = useState(categoryId);
   const [lastSearch, setLastSearch] = useState<{ query: string; language: string }>();
 
@@ -36,12 +38,13 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
           setStatus('ready');
           setFailed(false);
         })
-        .catch(() => {
+        .catch((error) => {
           if (controller.signal.aborted) return;
           setTests([]);
           setRequestedCategory(categoryId);
           setStatus('error');
           setFailed(true);
+          setOffline(isOffline(error));
         });
     }, delay);
     return () => {
@@ -74,5 +77,5 @@ export function useTests(query: string, limit: number, { enabled = true, delay =
   }, [enabled, status, retry]);
 
   if (requestedCategory !== categoryId) return { tests: [], status: 'loading' as const, failed: false, retry, resetIfStale };
-  return { tests, status, failed, retry, resetIfStale };
+  return { tests, status, failed, retry, resetIfStale, offline: status === 'error' && offline };
 }

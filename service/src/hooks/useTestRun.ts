@@ -3,14 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { isAxiosError } from 'axios';
 
+import { isOffline } from '../api/availability';
 import { getLatestResult, getTest, previewResult, submitResult } from '../api/testService/tests';
 import { STORAGE_KEYS } from '../constants';
 import { useAuth } from './useAuth';
 import { testSteps } from './testSteps';
 import type { ApiTest, ApiTestPreview, ApiTestResult } from '../types';
 
-export type TestLoad = 'loading' | 'ready' | 'error' | 'missing';
-export type TestFinish = 'idle' | 'sending' | 'error' | 'updated' | 'done';
+export type TestLoad = 'loading' | 'ready' | 'error' | 'offline' | 'missing';
+export type TestFinish = 'idle' | 'sending' | 'error' | 'offline' | 'missing' | 'updated' | 'done';
 
 export interface TestRunResult extends ApiTestPreview {
   completed_at: string;
@@ -105,7 +106,7 @@ export function useTestRun(id: number) {
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : 'error');
+        setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : isOffline(err) ? 'offline' : 'error');
       });
     return () => controller.abort();
   }, [id, load, retaking, user?.id, language, loadedLanguage, result, finish, test, step, previewAnswers]);
@@ -141,7 +142,10 @@ export function useTestRun(id: number) {
       }
       setFinish('done');
     } catch (error) {
-      setFinish(isAxiosError(error) && error.response?.status === 409 ? 'updated' : 'error');
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 409) setFinish('updated');
+      else if (status === 404) setFinish('missing');
+      else setFinish(isOffline(error) ? 'offline' : 'error');
     }
   }, [user, id, test, questions, answers, result]);
 

@@ -10,6 +10,7 @@ import { useTests } from '../../hooks/useTests';
 import { useScrollToElement } from '../../hooks/useLogoClick';
 import Card from '../../components/Card/Card';
 import CardSkeleton from '../../components/CardSkeleton/CardSkeleton';
+import ErrorScreen from '../ErrorScreen/ErrorScreen';
 import Hero from '../../components/Hero/Hero';
 import StatusMessage from '../../components/StatusMessage/StatusMessage';
 import styles from './Home.module.css';
@@ -89,7 +90,14 @@ export default function Home() {
     });
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [showSkeletons]);
+  }, [showSkeletons, catalog.offline]);
+
+  if (catalog.offline && !category && location.pathname === '/') {
+    return <ErrorScreen kind="OFF" meta={null} onRetry={() => {
+      retry();
+      if (categoriesFailed) retryCategories();
+    }} />;
+  }
 
   return (
     <div className={styles.home}>
