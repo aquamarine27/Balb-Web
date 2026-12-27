@@ -16,6 +16,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { useSliderDemo } from '../../hooks/useSliderDemo';
 import { useSize } from '../../hooks/useSize';
 import { useTestRun } from '../../hooks/useTestRun';
+import AnswerOptions from './AnswerOptions';
 import styles from './TestPage.module.css';
 
 export default function TestPage() {
@@ -66,7 +67,11 @@ function TestRun({ id }: { id: number }) {
   const [, setParams] = useSearchParams();
   const [questionRef, questionSize] = useSize<HTMLDivElement>();
   const openLogin = () => setParams((p) => (p.set('auth', 'login'), p));
-  const demo = useSliderDemo(run.load === 'ready' && run.step === 0);
+  const discrete = run.scale?.mode === 'discrete';
+  const demo = useSliderDemo(run.load === 'ready' && run.step === 0 && !discrete);
+  useEffect(() => {
+    if (run.test?.schema_version === 2) window.scrollTo(0, 0);
+  }, [run.step, run.test?.schema_version]);
   usePageMeta(
     run.test ? {
       title: `${run.test.title} · Balb`,
@@ -100,6 +105,7 @@ function TestRun({ id }: { id: number }) {
       <TestResult
         result={run.result}
         currentVersion={test.version}
+        schemaVersion={test.schema_version}
         saving={run.finish === 'sending'}
         failed={run.finish === 'error' || run.finish === 'offline' || run.finish === 'missing'}
         onLogin={openLogin}
@@ -131,10 +137,12 @@ function TestRun({ id }: { id: number }) {
     );
 
   const { card, isLast } = run;
-  const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : run.question?.text ?? TEST_INTRO.title;
+  const introTitle = discrete ? TEST_INTRO.choose : TEST_INTRO.title;
+  const introHint = discrete ? TEST_INTRO.practice : run.scale ? TEST_INTRO.scale : TEST_INTRO.text;
+  const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : run.question?.text ?? introTitle;
 
   return (
-    <div className={styles.page} data-card={card ? true : undefined}>
+    <div className={styles.page} data-card={card ? true : undefined} data-choice={!card && discrete || undefined}>
       <motion.div className={styles.questionBox} animate={{ height: questionSize?.height ?? 'auto' }} transition={{ duration: 0.5, ease: EASE }}>
         <div ref={questionRef} className={styles.questionInner}>
           <AnimatePresence mode="wait" initial={false}>
@@ -143,33 +151,36 @@ function TestRun({ id }: { id: number }) {
               className={card ? styles.card : styles.question}
               initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -12, filter: 'blur(4px)' }}
+              exit={test.schema_version === 2 ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -12, filter: 'blur(4px)' }}
               transition={{ duration: 0.4, ease: EASE }}
               aria-live="polite"
             >
               {run.step === 0 && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
               <h1 className={styles.heading}>{heading}</h1>
               {card && <CardText key={card.text} text={card.text} />}
-              {run.step === 0 && <p className={styles.hint}>{TEST_INTRO.text}</p>}
+              {run.step === 0 && <p className={styles.hint}>{introHint}</p>}
             </motion.div>
           </AnimatePresence>
         </div>
       </motion.div>
 
-      {!card && (
+      {!card && (run.scale?.mode === 'discrete' ? (
+        <AnswerOptions key={run.step} options={run.scale.options} value={run.value} onChange={run.setValue} />
+      ) : (
         <div className={styles.answer}>
           {/* новый экземпляр после вступления: ползунок не едет из демо-позиции на первом вопросе */}
           <AnswerSlider
             key={run.step === 0 ? 'intro' : 'questions'}
             demo={demo.active}
-            value={run.value}
+            scale={run.scale}
+            value={run.value ?? 0}
             onChange={(v) => {
               demo.pause();
               run.setValue(v);
             }}
           />
         </div>
-      )}
+      ))}
 
       <nav className={styles.nav} aria-label={TEST_TEXTS.nav}>
         <button type="button" className={styles.arrow} onClick={run.prev} disabled={run.step === 0} aria-label={TEST_TEXTS.prev}>
@@ -179,6 +190,7 @@ function TestRun({ id }: { id: number }) {
           type="button"
           className={styles.arrow}
           onClick={run.next}
+          disabled={!run.canAdvance}
           aria-label={isLast ? TEST_TEXTS.finish : TEST_TEXTS.next}
           data-last={isLast}
         >
@@ -187,7 +199,7 @@ function TestRun({ id }: { id: number }) {
       </nav>
 
       <div className={styles.bottom}>
-        <Link to="/" className={styles.exit}>
+        <Link to="/" className={styles.exit} onClick={run.clearRun}>
           <span className={styles.chevron} data-dir="prev" aria-hidden="true" />
           {TEST_TEXTS.exit}
         </Link>

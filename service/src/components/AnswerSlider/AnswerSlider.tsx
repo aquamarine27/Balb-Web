@@ -5,10 +5,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EASE, ANSWER_THRESHOLDS } from '../../constants';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { demoValue } from './demoPath';
+import type { ResponseScale } from '../../types';
 import { buildDots, drawDots, spring, type Dot } from './dotField';
 import styles from './AnswerSlider.module.css';
 
 interface Props {
+  scale?: Extract<ResponseScale, { mode: 'continuous' }>;
   value: number;
   onChange: (value: number) => void;
   demo?: boolean; // ползунок сам показывает варианты, пока его не тронут
@@ -29,7 +31,7 @@ const labelMotion = {
 };
 
 
-export default function AnswerSlider({ value, onChange, demo = false }: Props) {
+export default function AnswerSlider({ scale, value, onChange, demo = false }: Props) {
   const { ANSWER_LABELS, TEST_TEXTS } = useMessages();
   const fieldRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -149,7 +151,8 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const keys: Record<string, number> = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP };
+    const step = scale ? 0.01 : STEP;
+    const keys: Record<string, number> = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step };
     const from = demo ? anim.current.pos : value;
     if (e.key in keys) onChange(Math.round(clamp(from + keys[e.key]) * 100) / 100);
     else if (e.key === 'Home') onChange(-1);
@@ -165,13 +168,20 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
 
   return (
     <div className={styles.slider}>
-      <div className={styles.label} aria-hidden="true">
-        <AnimatePresence initial={false} custom={shown.dir}>
-          <motion.span key={label} custom={shown.dir} variants={labelMotion} initial="enter" animate="center" exit="exit">
-            {label}
-          </motion.span>
-        </AnimatePresence>
-      </div>
+      {scale ? (
+        <div className={styles.poles} aria-hidden="true">
+          <span>{scale.min_label}</span>
+          <span>{scale.max_label}</span>
+        </div>
+      ) : (
+        <div className={styles.label} aria-hidden="true">
+          <AnimatePresence initial={false} custom={shown.dir}>
+            <motion.span key={label} custom={shown.dir} variants={labelMotion} initial="enter" animate="center" exit="exit">
+              {label}
+            </motion.span>
+          </AnimatePresence>
+        </div>
+      )}
 
       <div
         ref={fieldRef}
@@ -188,11 +198,11 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
           className={styles.knob}
           role="slider"
           tabIndex={0}
-          aria-label={TEST_TEXTS.answer}
+          aria-label={scale ? [TEST_TEXTS.answer, scale.min_label, scale.max_label].join(', ') : TEST_TEXTS.answer}
           aria-valuemin={-1}
           aria-valuemax={1}
           aria-valuenow={value}
-          aria-valuetext={label}
+          aria-valuetext={scale ? undefined : label}
           onKeyDown={onKeyDown}
         />
       </div>

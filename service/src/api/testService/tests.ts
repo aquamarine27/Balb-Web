@@ -28,7 +28,7 @@ function toTest(raw: ApiTestSummary): Test {
 // пустой query — все тесты
 export async function searchTests(query = '', limit = 20, signal?: AbortSignal, categoryId?: number) {
   const { data } = await api.get<{ tests: ApiTestSummary[]; total: number }>(TESTS.list, {
-    params: { q: query || undefined, limit, categories: categoryId, locale: getLocale() },
+    params: { max_schema_version: 2, q: query || undefined, limit, categories: categoryId, locale: getLocale() },
     signal,
   });
   return { tests: data.tests.map(toTest), total: data.total };
@@ -49,12 +49,16 @@ export async function getCategories(signal?: AbortSignal) {
   return categories;
 }
 
-export async function getTest(id: number, signal?: AbortSignal) {
-  const { data } = await api.get<ApiTest>(TESTS.one(id), { signal, params: { locale: getLocale() } });
+export async function getTest(id: number, signal?: AbortSignal, seed?: string) {
+  const { data } = await api.get<ApiTest>(TESTS.one(id), {
+    signal,
+    params: { locale: getLocale(), max_schema_version: 2, order_seed: seed },
+  });
   return { ...data, image_url: safeImageUrl(data.image_url) ?? undefined };
 }
 
 interface Submission {
+  order_seed?: string;
   test_version: number;
   answers: { question_id: number; value: number }[];
 }

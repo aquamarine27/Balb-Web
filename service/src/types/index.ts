@@ -50,22 +50,35 @@ export interface ApiTestSummary {
 
 export interface ApiEducationCard {
   key: string;
-  placement: 'before_test' | 'after_question' | 'after_block';
+  placement: 'before_test' | 'after_question' | 'after_block' | 'after_result';
   after_position?: number;
   when?: { question: number; min?: number; max?: number };
   title?: string;
   text: string;
 }
 
+export type ResponseScale = {
+  type: 'agreement' | 'frequency' | 'likelihood' | 'importance' | 'intensity' | 'confidence' | 'preference' | 'profundity' | 'custom';
+  min_label: string;
+  max_label: string;
+} & (
+  | { mode: 'continuous' }
+  | { mode: 'discrete'; options: { label: string; raw_value: number; value: number }[] }
+);
+
 export interface ApiTest extends ApiTestSummary {
+  schema_version?: 1 | 2;
+  order_seed?: string;
+  response_scale?: ResponseScale;
   education?: ApiEducationCard[];
   version: number;
   categories?: ApiCategory[];
   scales: { key: string; title: string }[];
-  questions: { id: number; position: number; text: string }[];
+  questions: { id: number; position: number; text: string; response_scale?: ResponseScale }[];
 }
 
 export interface ApiTestPreview {
+  education?: ApiEducationCard[];
   review_enabled?: boolean;
   show_scales?: boolean;
   result?: {

@@ -15,6 +15,7 @@ import styles from './TestResult.module.css';
 interface Props {
   result: TestRunResult;
   currentVersion: number;
+  schemaVersion?: number;
   saving: boolean;
   failed: boolean;
   onLogin: () => void;
@@ -218,7 +219,7 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
   );
 }
 
-export default function TestResult({ result, currentVersion, saving, failed, onLogin, onSave, onRestart }: Props) {
+export default function TestResult({ result, currentVersion, schemaVersion, saving, failed, onLogin, onSave, onRestart }: Props) {
   const { TEST_TEXTS, language } = useMessages();
   const { saved, scores, result: main } = result;
   const image = safeImageUrl(main?.image_url);
@@ -245,9 +246,16 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
         <h1>{result.test_title}</h1>
         <time dateTime={result.completed_at}>{dateFormat(language).format(new Date(result.completed_at))}</time>
         {image && <img className={styles.resultImage} src={image} alt="" />}
-        {main && (main.type === 'numeric'
-          ? <Score title={main.title} value={main.score} />
-          : <p className={styles.verdict}>{main.title}</p>)}
+        {main && main.type !== 'numeric' && <p className={styles.verdict}>{main.title}</p>}
+        {main?.type === 'numeric' && (
+          // V2 also returns differences of means. The API does not expose a range for the main score.
+          schemaVersion === 2 || main.score < 0 || main.score > 100 ? (
+            <div className={styles.outcome}>
+              <p className={styles.numeric}>{main.score.toLocaleString(language, { maximumFractionDigits: 2 })}</p>
+              {main.title}
+            </div>
+          ) : <Score title={main.title} value={main.score} />
+        )}
         {main?.description && <p className={styles.description}>{main.description}</p>}
         {legacyOverall && <Score title={legacyOverall.title} value={legacyOverall.normalized_score} />}
         {scales.length > 0 && (
@@ -257,6 +265,13 @@ export default function TestResult({ result, currentVersion, saving, failed, onL
             ))}
           </ul>
         )}
+
+        {result.education?.map((card) => card.placement === 'after_result' && card.text?.trim() && (
+          <section key={card.key} className={styles.education}>
+            <h2>{card.title?.trim() || TEST_TEXTS.cardTitle}</h2>
+            <p>{card.text}</p>
+          </section>
+        ))}
 
         {canReview && <h2>{TEST_TEXTS.analysis}</h2>}
         {!canReview && saved && currentVersion !== result.test_version && <p>{TEST_TEXTS.outdatedReview}</p>}

@@ -79,3 +79,19 @@
     outline-offset: 3px;
   }
 }
+
+.poles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  font-weight: var(--fw-heading);
+  font-size: var(--fs-text);
+
+  & > :last-child {
+    text-align: right;
+  }
+}

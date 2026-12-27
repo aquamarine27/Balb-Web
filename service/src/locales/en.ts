@@ -85,6 +85,9 @@ export default {
 
   // Test introduction (TestPage)
   TEST_INTRO: {
+    choose: "Choose an answer",
+    practice: "Try selecting an option. Your answers count from the first question.",
+    scale: "Pick a point between the two labels. Move the circle closer to the label that better describes your answer.",
     title: "Drag the circle to answer.",
     text: "Totally agree? Mostly? Honestly not sure? Put it anywhere — every spot is a real answer."
   },
