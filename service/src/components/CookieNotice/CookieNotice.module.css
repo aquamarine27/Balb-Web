@@ -61,7 +61,7 @@
   height: 2.75rem;
   border: 0;
   border-radius: 999px;
-  /* Если браузер не распознает цвет темы, под ним останется сплошной фон. */
+  /* Solid color fallback */
   background-color: #7546ad;
   background-image: linear-gradient(var(--accent), var(--accent));
   color: var(--nav-on-accent, #fff);

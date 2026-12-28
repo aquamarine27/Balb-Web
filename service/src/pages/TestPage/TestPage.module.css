@@ -30,7 +30,7 @@
   text-align: center;
 }
 
-/* плашка «How it works» над вступлением */
+/* Intro label (TestPage) */
 .eyebrow {
   user-select: none;
   padding: 0.3rem 0.8rem;
@@ -109,7 +109,7 @@
     outline-offset: 3px;
   }
 
-  /* последний вопрос — кнопка к результату */
+  /* Final answer (TestPage) */
   &[data-last='true'] {
     background: var(--accent);
     color: var(--nav-on-accent);
@@ -145,7 +145,7 @@
     background: var(--accent-bg);
     color: var(--accent);
 
-    /* шеврон подаётся в сторону перехода */
+    /* Chevron motion (TestPage) */
     & .chevron {
       translate: calc(-15% + var(--nudge)) 0;
     }
@@ -234,7 +234,7 @@
   }
 }
 
-/*для телефона */
+/* Mobile layout (TestPage) */
 @media (max-width: 640px) {
   .page {
     grid-template-rows: minmax(0, 1fr) auto minmax(0, 0.35fr) auto;
@@ -250,7 +250,7 @@
     align-self: center;
   }
 
-  /* точки от края до края экрана */
+  /* Full-width dots (AnswerSlider) */
   .answer {
     justify-self: start;
     width: 100vw;
@@ -268,7 +268,7 @@
   }
 }
 
-/* An educational step replaces the slider, without adding a question. */
+/* Education card (TestPage) */
 .card {
   display: grid;
   gap: clamp(1.5rem, 8svh, 4.5rem);

@@ -5,14 +5,15 @@ export interface Size {
   height: number;
 }
 
-// следит за размером элемента, чтобы плавно анимировать обёртку под него
+// Border box (useSize)
 export function useSize<T extends HTMLElement>() {
   const [size, setSize] = useState<Size | null>(null);
   const observer = useRef<ResizeObserver | null>(null);
 
-  const ref = useCallback((node: T | null) => {
+  const measureRef = useCallback((node: T | null) => {
     observer.current?.disconnect();
     if (!node) return;
+
     observer.current = new ResizeObserver(([entry]) => {
       const box = entry.borderBoxSize[0];
       setSize({ width: box.inlineSize, height: box.blockSize });
@@ -20,5 +21,5 @@ export function useSize<T extends HTMLElement>() {
     observer.current.observe(node);
   }, []);
 
-  return [ref, size] as const;
+  return [measureRef, size] as const;
 }

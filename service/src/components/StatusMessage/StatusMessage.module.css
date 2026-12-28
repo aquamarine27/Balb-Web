@@ -37,7 +37,7 @@
   }
 }
 
-/* сервер не отвечает  */
+/* Server error (StatusMessage) */
 .error .ghosts span {
   filter: grayscale(1) brightness(0.9);
 }

@@ -1,53 +1,60 @@
-import { useMessages, setLanguage } from '../../../i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 
+import { useMessages, setLanguage } from '../../../i18n';
 import { LANGUAGES } from '../../../constants';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+
 import ThemeButton from './ThemeButton';
+
 import styles from '../Navbar.module.css';
 
 export default function Preferences() {
   const { language, common } = useMessages();
-  const previews = useMediaQuery('(min-width: 768px) and (min-height: 540px)');
-  const [open, setOpen] = useState(false);
-  const picker = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const showPreviews = useMediaQuery('(min-width: 768px) and (min-height: 540px)');
+  const [isOpen, setIsOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    if (document.activeElement === document.body) trigger.current?.focus({ preventScroll: true });
-    const dismiss = (event: Event) => {
-      if (!picker.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('focusin', dismiss);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('focusin', dismiss);
-    };
-  }, [open, previews]);
+    if (!isOpen) return;
+    if (document.activeElement === document.body) triggerRef.current?.focus({ preventScroll: true });
 
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
-  };
+    const handleDismiss = (event: Event) => {
+      if (!pickerRef.current?.contains(event.target as Node)) setIsOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handleDismiss);
+    document.addEventListener('focusin', handleDismiss);
+    return () => {
+      document.removeEventListener('pointerdown', handleDismiss);
+      document.removeEventListener('focusin', handleDismiss);
+    };
+  }, [isOpen, showPreviews]);
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!isOpen || event.key !== 'Escape') return;
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+
+  function handleToggle(event: MouseEvent<HTMLButtonElement>) {
+    event.currentTarget.focus({ preventScroll: true });
+    setIsOpen(!isOpen);
+  }
 
   return (
     <div className={styles.preferences}
-      ref={picker}
-      onKeyDown={(e) => { if (open && e.key === 'Escape') close(); }}
+      ref={pickerRef}
+      onKeyDown={handleKeyDown}
     >
       <button className={styles.settings}
-        ref={trigger}
+        ref={triggerRef}
         type="button"
         data-adaptive
         aria-label={common.settings}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-controls="nav-preferences"
-        onClick={(e) => {
-          e.currentTarget.focus({ preventScroll: true });
-          setOpen(!open);
-        }}
+        onClick={handleToggle}
       >
         <svg
           viewBox="0 0 24 24"
@@ -74,12 +81,12 @@ export default function Preferences() {
         id="nav-preferences"
         role="group"
         aria-label={common.settings}
-        data-previews={previews || undefined}
-        inert={!open}
+        data-previews={showPreviews || undefined}
+        inert={!isOpen}
         data-lenis-prevent
       >
-        <ThemeButton previews={previews} />
-        {previews && <span className={styles.caption}>{common.language}</span>}
+        <ThemeButton previews={showPreviews} />
+        {showPreviews && <span className={styles.caption}>{common.language}</span>}
         {LANGUAGES.map((item) => (
           <button
             type="button"

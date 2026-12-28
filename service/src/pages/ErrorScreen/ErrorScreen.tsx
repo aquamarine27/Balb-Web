@@ -4,7 +4,9 @@ import { Link, useLocation, useOutletContext } from 'react-router';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { usePageMeta, type PageMeta } from '../../hooks/usePageMeta';
 import { useMessages } from '../../i18n';
-import { mountLife, type Seed } from './life';
+
+import { mountLife, REDUCED_MOTION_QUERY, type Seed } from './life';
+
 import styles from './ErrorScreen.module.css';
 
 interface Props {
@@ -15,31 +17,26 @@ interface Props {
 
 export default function ErrorScreen({ kind, onRetry, meta }: Props) {
   const { ERRORS, SEO } = useMessages();
-  const { title, text } = ERRORS[kind];
   const { pathname } = useLocation();
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const fullscreen = useOutletContext<((value: boolean) => void) | undefined>();
-  usePageMeta(
-    meta === undefined
-      ? kind === '404'
-        ? SEO.notFound
-        : {
-            title: title + ' · Balb',
-            description: text,
-            noindex: true,
-          }
-      : meta,
-  );
+  const shouldReduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const setFullscreen = useOutletContext<((value: boolean) => void) | undefined>();
+
+  const { title, text } = ERRORS[kind];
+  const showExit = pathname !== '/';
+  const fieldLabel = shouldReduceMotion ? kind : kind + '. ' + ERRORS.hint;
+  const defaultMeta = kind === '404' ? SEO.notFound : { title: title + ' · Balb', description: text, noindex: true };
+
+  usePageMeta(meta === undefined ? defaultMeta : meta);
 
   useLayoutEffect(() => {
-    fullscreen?.(true);
+    setFullscreen?.(true);
     window.scrollTo(0, 0);
-    return () => fullscreen?.(false);
-  }, [fullscreen]);
+    return () => setFullscreen?.(false);
+  }, [setFullscreen]);
 
   useEffect(() => {
-    if (canvas.current) return mountLife(canvas.current, kind);
+    if (canvasRef.current) return mountLife(canvasRef.current, kind);
   }, [kind]);
 
   return (
@@ -47,7 +44,7 @@ export default function ErrorScreen({ kind, onRetry, meta }: Props) {
       aria-labelledby="error-title"
     >
       <div className={styles.header}>
-        {pathname !== '/' && (
+        {showExit && (
           <Link className={styles.exit}
             to="/"
             replace
@@ -74,22 +71,17 @@ export default function ErrorScreen({ kind, onRetry, meta }: Props) {
       </div>
       <button className={styles.field}
         type="button"
-        disabled={reduced}
-        aria-label={reduced ? kind : kind + '. ' + ERRORS.hint}
+        disabled={shouldReduceMotion}
+        aria-label={fieldLabel}
       >
-        <canvas
-          ref={canvas}
-          aria-hidden="true"
-        />
+        <canvas ref={canvasRef} aria-hidden="true" />
       </button>
       <div className={styles.copy}>
-        <h1
-          id="error-title"
-        >{title}</h1>
+        <h1 id="error-title">{title}</h1>
         <p>{text}</p>
       </div>
       <div className={styles.actions}>
-        {!reduced && <p className={styles.hint}>{ERRORS.hint}</p>}
+        {!shouldReduceMotion && <p className={styles.hint}>{ERRORS.hint}</p>}
         {onRetry && (
           <button className={styles.retry}
             type="button"

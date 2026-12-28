@@ -1,15 +1,21 @@
 import styles from '../AuthModal.module.css';
 
 export default function Typed({ text, caret }: { text: string; caret: boolean }) {
+  const tokens = [...text.matchAll(/\S+|\s+/g)];
+
   return (
     <span aria-hidden="true">
-      {[...text.matchAll(/\S+|\s+/g)].map(({ 0: token, index }) =>
+      {tokens.map(({ 0: token, index }) =>
         /\s/.test(token) ? (
           <span key={index}> </span>
         ) : (
-          <span key={index} className={styles.word}>
+          <span className={styles.word}
+            key={index}
+          >
             {[...token].map((char, i) => (
-              <span key={i} className={styles.char}>
+              <span className={styles.char}
+                key={i}
+              >
                 {char}
               </span>
             ))}

@@ -32,7 +32,7 @@
   }
 }
 
-/* For New Year */
+/* New Year (Profile) */
 :global([data-season='new-year']) .avatar {
   margin-block-start: 0.65rem;
 }

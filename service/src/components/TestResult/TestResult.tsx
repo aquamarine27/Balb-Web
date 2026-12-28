@@ -1,4 +1,3 @@
-import { useMessages } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
@@ -10,6 +9,8 @@ import { EASE } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
 import type { TestRunResult } from '../../hooks/useTestRun';
 import type { ApiReviewAccess, ApiTestReview } from '../../types';
+import { useMessages } from '../../i18n';
+
 import styles from './TestResult.module.css';
 
 interface Props {
@@ -23,49 +24,51 @@ interface Props {
   onRestart: () => void;
 }
 
-const dateFormat = (language: string) => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, { day: 'numeric', month: 'short' });
+// Score animation (TestResult)
+const GAUGE_PATH = 'M8 100a92 92 0 0 1 184 0';
+const MAX_STAGGER_INDEX = 8;
+
+function dateFormat(language: string) {
+  return new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+    day: 'numeric',
+    month: 'short',
+  });
+}
 
 function Score({ title, value, index }: { title: string; value: number; index?: number }) {
-  const reduced = useReducedMotion();
-  const progress = useMotionValue(reduced ? value : 0);
+  const shouldReduceMotion = useReducedMotion();
+  const progress = useMotionValue(shouldReduceMotion ? value : 0);
   const number = useTransform(progress, (score) => Math.round(score));
   const fraction = useTransform(progress, (score) => score / 100);
   const offset = useTransform(progress, (score) => `${score - 100}%`);
 
   useEffect(() => {
-    if (reduced) {
+    if (shouldReduceMotion) {
       progress.set(value);
       return;
     }
     const animation = animate(progress, value, {
       duration: index === undefined ? 1.95 : 1.55,
-      delay: index === undefined ? 0.12 : 0.26 + Math.min(index, 8) * 0.065,
+      delay: index === undefined ? 0.12 : 0.26 + Math.min(index, MAX_STAGGER_INDEX) * 0.065,
       ease: [0.37, 0, 0.24, 1],
     });
     return () => animation.stop();
-  }, [index, progress, reduced, value]);
+  }, [index, progress, shouldReduceMotion, value]);
 
-  if (index === undefined)
+  if (index === undefined) {
     return (
       <div className={styles.outcome}>
         <div className={styles.gauge}>
-          <svg
-            viewBox="0 0 200 106"
-            aria-hidden="true"
-          >
-            <path
-              d="M8 100a92 92 0 0 1 184 0"
-            />
-            <motion.path
-              d="M8 100a92 92 0 0 1 184 0"
-              style={{ pathLength: fraction }}
-            />
+          <svg viewBox="0 0 200 106" aria-hidden="true">
+            <path d={GAUGE_PATH} />
+            <motion.path d={GAUGE_PATH} style={{ pathLength: fraction }} />
           </svg>
           <motion.span>{number}</motion.span>
         </div>
         {title}
       </div>
     );
+  }
 
   return (
     <li className={styles.scale}>
@@ -82,6 +85,7 @@ function Score({ title, value, index }: { title: string; value: number; index?: 
 
 function ReviewLoader({ generating }: { generating: boolean }) {
   const { TEST_TEXTS } = useMessages();
+
   return (
     <div className={styles.loader}
       role="status"
@@ -98,6 +102,7 @@ function ReviewLoader({ generating }: { generating: boolean }) {
 
 function ConsentPrompt({ testId }: { testId: number }) {
   const { TEST_TEXTS } = useMessages();
+
   return (
     <Link className={`${styles.locked} ${styles.consent}`}
       to="/profile#ai-analysis"
@@ -113,13 +118,8 @@ function ConsentPrompt({ testId }: { testId: number }) {
           strokeLinecap="round"
           strokeWidth="2.5"
         >
-          <path
-            d="M10 15h13M10 36h5m5 0h5m5 0h6M10 44h12"
-          />
-          <path
-            d="M12 28v-4m7 4v-8m7 8v-5m7 5V13"
-            strokeWidth="4"
-          />
+          <path d="M10 15h13M10 36h5m5 0h5m5 0h6M10 44h12" />
+          <path d="M12 28v-4m7 4v-8m7 8v-5m7 5V13" strokeWidth="4" />
         </svg>
         <span className={styles.lock} />
       </span>
@@ -129,13 +129,8 @@ function ConsentPrompt({ testId }: { testId: number }) {
       </span>
       <span className={styles.unlock}>
         {TEST_TEXTS.aiSettings}
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            d="M4 12h16m-7-7 7 7-7 7"
-          />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
         </svg>
       </span>
     </Link>
@@ -145,18 +140,30 @@ function ConsentPrompt({ testId }: { testId: number }) {
 function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: number; locale: string }) {
   const { TEST_TEXTS, LOAD_ERROR, language, t } = useMessages();
   const { user } = useAuth();
-  const enabled = user?.aiConsent === true;
   const [review, setReview] = useState<ApiTestReview>();
   const [access, setAccess] = useState<ApiReviewAccess>();
-  const [checking, setChecking] = useState(true);
+  const [isChecking, setChecking] = useState(true);
   const [checkAttempt, setCheckAttempt] = useState(0);
-  const [pending, setPending] = useState(false);
+  const [isPending, setPending] = useState(false);
   const [error, setError] = useState<keyof typeof TEST_TEXTS | null>(null);
+
+  const hasConsent = user?.aiConsent === true;
+  const allowance = access?.free_monthly?.features.reviews;
+  const isFree = access && !access.subscribed;
+  const isReserved = isFree && allowance?.remaining === 0 && allowance.reserved > 0;
+  const hasMonthlyLimit = error === 'monthlyLimit' || (isFree && allowance?.remaining === 0 && !isReserved);
+  const canRequest = error !== 'outdatedReview' && error !== 'reviewSubscription' && error !== 'reviewDisabled';
+  const showRetry = Boolean(error || isReserved);
+  const shouldCheckAccess = !access || isReserved || error === 'busy';
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.allSettled([enabled ? getReviewAccess(signal) : undefined, getSavedReview(attemptId, signal)]).then(([profile, saved]) => {
+
+    Promise.allSettled([
+      hasConsent ? getReviewAccess(signal) : undefined,
+      getSavedReview(attemptId, signal),
+    ]).then(([profile, saved]) => {
       if (signal.aborted) return;
       if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value);
       else setError('unavailable');
@@ -164,16 +171,16 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
       setChecking(false);
     });
     return () => controller.abort();
-  }, [attemptId, checkAttempt, enabled]);
+  }, [attemptId, checkAttempt, hasConsent]);
 
-  const retryCheck = () => {
+  const handleRetryCheck = () => {
     setChecking(true);
     setError(null);
     setCheckAttempt((count) => count + 1);
   };
 
-  const generate = async () => {
-    if (!enabled || pending) return;
+  const handleGenerate = async () => {
+    if (!hasConsent || isPending) return;
     setPending(true);
     setError(null);
     try {
@@ -195,39 +202,33 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
     }
   };
 
-  if (checking || pending) return <ReviewLoader
-    generating={pending}
-  />;
-  if (!review && (!enabled || error === 'aiOff')) return <ConsentPrompt
-    testId={testId}
-  />;
+  if (isChecking || isPending) return <ReviewLoader generating={isPending} />;
+  if (!review && (!hasConsent || error === 'aiOff')) return <ConsentPrompt testId={testId} />;
 
-  const allowance = access?.free_monthly?.features.reviews;
-  const free = access && !access.subscribed;
-  const reserved = free && allowance?.remaining === 0 && allowance.reserved > 0;
-  const monthlyLimit = error === 'monthlyLimit' || (free && allowance?.remaining === 0 && !reserved);
-  if (!review && monthlyLimit)
+  if (!review && hasMonthlyLimit) {
     return (
       <p className={styles.prompt}>
         {TEST_TEXTS.monthlyLimit}
         {access?.free_monthly && <> {TEST_TEXTS.resets} {dateFormat(language).format(new Date(access.free_monthly.resets_at))}</>}
       </p>
     );
-  if (!review)
+  }
+
+  if (!review) {
     return (
       <div className={styles.prompt}>
-        {error || reserved ? <p>{TEST_TEXTS[error ?? 'busy']}</p> : allowance && free && (
+        {showRetry ? <p>{TEST_TEXTS[error ?? 'busy']}</p> : allowance && isFree && (
           <p className={styles.allowance}>
             {t('TEST_TEXTS.reviewsLeft', { remaining: allowance.remaining, limit: allowance.limit })}
           </p>
         )}
-        {error !== 'outdatedReview' && error !== 'reviewSubscription' && error !== 'reviewDisabled' && (
+        {canRequest && (
           <button className={styles.action}
             type="button"
-            data-comic={!error && !reserved || undefined}
-            onClick={!access || reserved || error === 'busy' ? retryCheck : generate}
+            data-comic={!showRetry || undefined}
+            onClick={shouldCheckAccess ? handleRetryCheck : handleGenerate}
           >
-            {!error && !reserved && (
+            {!showRetry && (
               <svg className={styles.ink}
                 viewBox="0 0 200 50"
                 preserveAspectRatio="none"
@@ -255,11 +256,12 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
                 d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3M19 0Q19.5 4.5 24 5Q19.5 5.5 19 10Q18.5 5.5 14 5Q18.5 4.5 19 0"
               />
             </svg>
-            {error || reserved ? LOAD_ERROR.action : TEST_TEXTS.generate}
+            {showRetry ? LOAD_ERROR.action : TEST_TEXTS.generate}
           </button>
         )}
       </div>
     );
+  }
 
   const paragraphs = review.analysis?.map((paragraph) => paragraph.text?.trim()).filter(Boolean);
   return (
@@ -267,9 +269,7 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
       lang={review.locale ?? locale}
     >
       {paragraphs?.length
-        ? paragraphs.map((text, index) => <p
-          key={index}
-        >{text}</p>)
+        ? paragraphs.map((text, index) => <p key={index}>{text}</p>)
         : <p>{review.summary}</p>}
     </div>
   );
@@ -277,55 +277,51 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
 
 export default function TestResult({ result, currentVersion, schemaVersion, saving, failed, onLogin, onSave, onRestart }: Props) {
   const { TEST_TEXTS, language } = useMessages();
+  const { user } = useAuth();
+  const shouldReduceMotion = useReducedMotion();
+
   const { saved, scores, result: main } = result;
   const image = safeImageUrl(main?.image_url);
   const canReview = result.review_enabled !== false;
   const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall');
   const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall);
-  const { user } = useAuth();
-  const reduced = useReducedMotion();
-  if (saved && saved.owner !== user?.id)
+  const showOutdatedReview = !canReview && saved && currentVersion !== result.test_version;
+  // V2 scores can represent unbounded differences of means.
+  const showRawScore = main?.type === 'numeric' && (schemaVersion === 2 || main.score < 0 || main.score > 100);
+
+  if (saved && saved.owner !== user?.id) {
     return (
       <div className={styles.result}>
         <p>{TEST_TEXTS.otherAccount}</p>
-        <Link
-          to="/"
-        >{TEST_TEXTS.resultExit}</Link>
+        <Link to="/">{TEST_TEXTS.resultExit}</Link>
       </div>
     );
+  }
+
   return (
     <section className={styles.result}>
       <motion.div className={styles.content}
-        initial={reduced ? false : { opacity: 0, y: 16 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.65, ease: EASE }}
       >
         <h1>{result.test_title}</h1>
-        <time
-          dateTime={result.completed_at}
-        >{dateFormat(language).format(new Date(result.completed_at))}</time>
+        <time dateTime={result.completed_at}>{dateFormat(language).format(new Date(result.completed_at))}</time>
         {image && <img className={styles.resultImage}
           src={image}
           alt=""
         />}
         {main && main.type !== 'numeric' && <p className={styles.verdict}>{main.title}</p>}
         {main?.type === 'numeric' && (
-          // V2 also returns differences of means. The API does not expose a range for the main score.
-          schemaVersion === 2 || main.score < 0 || main.score > 100 ? (
+          showRawScore ? (
             <div className={styles.outcome}>
               <p className={styles.numeric}>{main.score.toLocaleString(language, { maximumFractionDigits: 2 })}</p>
               {main.title}
             </div>
-          ) : <Score
-            title={main.title}
-            value={main.score}
-          />
+          ) : <Score title={main.title} value={main.score} />
         )}
         {main?.description && <p className={styles.description}>{main.description}</p>}
-        {legacyOverall && <Score
-          title={legacyOverall.title}
-          value={legacyOverall.normalized_score}
-        />}
+        {legacyOverall && <Score title={legacyOverall.title} value={legacyOverall.normalized_score} />}
         {scales.length > 0 && (
           <ul className={styles.scales}>
             {scales.map((score, i) => (
@@ -349,7 +345,7 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
         ))}
 
         {canReview && <h2>{TEST_TEXTS.analysis}</h2>}
-        {!canReview && saved && currentVersion !== result.test_version && <p>{TEST_TEXTS.outdatedReview}</p>}
+        {showOutdatedReview && <p>{TEST_TEXTS.outdatedReview}</p>}
         {(canReview || !saved) && <div className={styles.analysis}
           aria-live="polite"
         >
@@ -366,13 +362,8 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
               <span>{canReview ? TEST_TEXTS.unlock : TEST_TEXTS.savePrompt}</span>
               <span className={styles.unlock}>
                 {canReview ? TEST_TEXTS.unlockAction : TEST_TEXTS.login}
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M4 12h16m-7-7 7 7-7 7"
-                  />
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
                 </svg>
               </span>
             </button>
@@ -401,13 +392,8 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
         <Link className={styles.exit}
           to="/"
         >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              d="M20 12H4m7-7-7 7 7 7"
-            />
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H4m7-7-7 7 7 7" />
           </svg>
           {TEST_TEXTS.resultExit}
         </Link>
@@ -416,13 +402,8 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
           onClick={onRestart}
           disabled={saving}
         >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              d="M3.5 10a8.5 8.5 0 1 1 1.8 7M3.5 4v6h6"
-            />
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 10a8.5 8.5 0 1 1 1.8 7M3.5 4v6h6" />
           </svg>
           {TEST_TEXTS.again}
         </button>

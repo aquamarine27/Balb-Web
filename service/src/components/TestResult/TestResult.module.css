@@ -251,7 +251,7 @@
   }
 }
 
-/* Each new outline is drawn over the previous one before it fades. */
+/* Overlapping outlines (TestResult) */
 @keyframes redraw {
   0% { opacity: 1; stroke-dasharray: 0 1; }
   15%, 33.33% { opacity: 1; stroke-dasharray: 1 1; }

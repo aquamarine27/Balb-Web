@@ -1,8 +1,9 @@
-import { useMessages } from '../../i18n';
-import type { ResponseScale } from '../../types';
+import { useMessages } from '../../../i18n';
+import type { ResponseScale } from '../../../types';
 
-import styles from './TestPage.module.css';
+import styles from '../TestPage.module.css';
 
+// Radio limit (AnswerOptions)
 const MAX_RADIO_OPTIONS = 7;
 
 interface Props {
@@ -21,15 +22,13 @@ export default function AnswerOptions({ options, value, onChange }: Props) {
         value={value ?? ''}
         onChange={(event) => onChange(Number(event.target.value))}
       >
-        <option
-          value=""
-          disabled
-        >{TEST_INTRO.choose}</option>
+        <option value="" disabled>
+          {TEST_INTRO.choose}
+        </option>
         {options.map((option) => (
-          <option
-            key={option.raw_value}
-            value={option.value}
-          >{option.label}</option>
+          <option key={option.raw_value} value={option.value}>
+            {option.label}
+          </option>
         ))}
       </select>
     );

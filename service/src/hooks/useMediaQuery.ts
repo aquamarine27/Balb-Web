@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// следит за media-запросом
+// Media subscription (useMediaQuery)
 export function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {

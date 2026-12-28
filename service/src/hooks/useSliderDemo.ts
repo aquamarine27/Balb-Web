@@ -3,19 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import { SLIDER_DEMO } from '../constants';
 import { useMediaQuery } from './useMediaQuery';
 
-// демо ползунка на вступлении теста
-export function useSliderDemo(enabled: boolean) {
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [idle, setIdle] = useState(true);
+// Practice slider (TestPage)
+export function useSliderDemo(isEnabled: boolean) {
+  const shouldReduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [isIdle, setIsIdle] = useState(true);
   const timer = useRef(0);
+
+  const isActive = isEnabled && isIdle && !shouldReduceMotion;
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const pause = () => {
-    setIdle(false);
+    setIsIdle(false);
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setIdle(true), SLIDER_DEMO.restartAfter);
+    timer.current = window.setTimeout(() => setIsIdle(true), SLIDER_DEMO.restartAfter);
   };
 
-  return { active: enabled && idle && !reducedMotion, pause };
+  return { active: isActive, pause };
 }

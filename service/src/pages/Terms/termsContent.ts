@@ -1,4 +1,3 @@
-
 export type Block = string | string[] | 'contacts';
 
 export interface TermsSection {

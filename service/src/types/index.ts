@@ -7,7 +7,7 @@ export interface User {
   aiConsent: boolean;
 }
 
-// пользователь из API
+// Session data (AuthProvider)
 export interface ApiUser {
   id: string;
   username: string | null;
@@ -34,7 +34,7 @@ export interface Test {
   duration: number | null;
 }
 
-// тесты из API
+// Test catalog (Home, SearchModal)
 export interface ApiCategory {
   id: number;
   title: string;
@@ -48,6 +48,7 @@ export interface ApiTestSummary {
   locale: string;
 }
 
+// Test content (TestPage)
 export interface ApiEducationCard {
   key: string;
   placement: 'before_test' | 'after_question' | 'after_block' | 'after_result';
@@ -58,13 +59,19 @@ export interface ApiEducationCard {
 }
 
 export type ResponseScale = {
-  type: 'agreement' | 'frequency' | 'likelihood' | 'importance' | 'intensity' | 'confidence' | 'preference' | 'profundity' | 'custom';
+  type:
+    | 'agreement'
+    | 'frequency'
+    | 'likelihood'
+    | 'importance'
+    | 'intensity'
+    | 'confidence'
+    | 'preference'
+    | 'profundity'
+    | 'custom';
   min_label: string;
   max_label: string;
-} & (
-  | { mode: 'continuous' }
-  | { mode: 'discrete'; options: { label: string; raw_value: number; value: number }[] }
-);
+} & ({ mode: 'continuous' } | { mode: 'discrete'; options: { label: string; raw_value: number; value: number }[] });
 
 export interface ApiTest extends ApiTestSummary {
   schema_version?: 1 | 2;
@@ -77,6 +84,7 @@ export interface ApiTest extends ApiTestSummary {
   questions: { id: number; position: number; text: string; response_scale?: ResponseScale }[];
 }
 
+// Test results (TestResult)
 export interface ApiTestPreview {
   education?: ApiEducationCard[];
   review_enabled?: boolean;
@@ -100,6 +108,7 @@ export interface ApiTestResult extends ApiTestPreview {
   completed_at: string;
 }
 
+// AI analysis (TestResult)
 interface ReviewAnswer {
   question_id: number;
   question: string;
@@ -121,7 +130,7 @@ export interface ApiReviewAccess {
   };
 }
 
-// экраны модалки входа
+// Auth forms (AuthModal)
 export type AuthMode = 'login' | 'register' | 'forgot';
 export type AuthStep = 'email' | 'code' | 'details' | 'reset';
 export type AuthFieldName = 'email' | 'code' | 'username' | 'password' | 'confirm' | 'form';

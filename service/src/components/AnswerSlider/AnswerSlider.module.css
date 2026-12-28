@@ -18,7 +18,7 @@
   font-weight: var(--fw-heading);
   white-space: nowrap;
 
-  /* старая и новая подпись в одной клетке — плавно сменяют друг друга */
+  /* Label crossfade */
   & > * {
     grid-area: 1 / 1;
     justify-self: center;

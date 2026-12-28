@@ -6,7 +6,8 @@ import surfboard from '../../assets/avatars/surfboard.png';
 import teddyBear from '../../assets/avatars/teddy-bear.png';
 import walker from '../../assets/avatars/walker.png';
 
-// Индексы хранятся в профиле. Порядок в массиве определяет порядок в карусели.
+// Stable profile IDs
+// Avatar order (AvatarPicker)
 export const AVATARS = [
   { index: 1, image: alien },
   { index: 2, image: teddyBear },
@@ -17,6 +18,7 @@ export const AVATARS = [
   { index: 7, image: surfboard },
 ] as const;
 
+// Background order (AvatarPicker)
 export const AVATAR_BACKGROUNDS = [
   { index: 1, color: 'lavender' },
   { index: 2, color: 'periwinkle' },

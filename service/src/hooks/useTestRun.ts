@@ -1,4 +1,3 @@
-import { useMessages } from '../i18n';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { isAxiosError } from 'axios';
@@ -6,9 +5,11 @@ import { isAxiosError } from 'axios';
 import { isOffline } from '../api/availability';
 import { getLatestResult, getTest, previewResult, submitResult } from '../api/testService/tests';
 import { STORAGE_KEYS } from '../constants';
-import { useAuth } from './useAuth';
-import { answerValue, submission, testSteps } from './testSteps';
+import { useMessages } from '../i18n';
 import type { ApiTest, ApiTestPreview, ApiTestResult } from '../types';
+
+import { answerValue, submission, testSteps } from './testSteps';
+import { useAuth } from './useAuth';
 
 export type TestLoad = 'loading' | 'ready' | 'error' | 'offline' | 'missing';
 export type TestFinish = 'idle' | 'sending' | 'error' | 'offline' | 'missing' | 'updated' | 'done';
@@ -16,10 +17,6 @@ export type TestFinish = 'idle' | 'sending' | 'error' | 'offline' | 'missing' | 
 export interface TestRunResult extends ApiTestPreview {
   completed_at: string;
   saved?: { owner: string; attemptId: number };
-}
-
-function savedResult(data: ApiTestResult, owner: string): TestRunResult {
-  return { ...data, saved: { owner, attemptId: data.attempt_id } };
 }
 
 interface RunSnapshot {
@@ -34,6 +31,10 @@ interface RunSnapshot {
   result?: TestRunResult;
 }
 
+function savedResult(data: ApiTestResult, owner: string): TestRunResult {
+  return { ...data, saved: { owner, attemptId: data.attempt_id } };
+}
+
 function restoreRun(id: number, key: string, owner?: string) {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEYS.testResult);
@@ -43,8 +44,14 @@ function restoreRun(id: number, key: string, owner?: string) {
     if (!Number.isSafeInteger(entry.step) || entry.step < 0 || !Number.isSafeInteger(entry.version)) return null;
     if (entry.seed !== undefined && !/^[a-f0-9]{16}$/i.test(entry.seed)) return null;
     const { result } = entry;
-    if (result && (result.saved || result.test_id !== id || result.test_version !== entry.version ||
-        !Array.isArray(result.scores) || !Number.isFinite(Date.parse(result.completed_at)))) return null;
+    if (result && (
+      result.saved ||
+      result.test_id !== id ||
+      result.test_version !== entry.version ||
+      !Array.isArray(result.scores) ||
+      !Number.isFinite(Date.parse(result.completed_at))
+    )) return null;
+
     return entry;
   } catch {
     return null;
@@ -55,11 +62,11 @@ function clearRun() {
   try {
     sessionStorage.removeItem(STORAGE_KEYS.testResult);
   } catch {
-    // Storage may be disabled.
+    // Storage unavailable
   }
 }
 
-// весь workflow прохождения теста
+// Test lifecycle (TestPage)
 export function useTestRun(id: number) {
   const { language } = useMessages();
   const [loadedLanguage, setLoadedLanguage] = useState<string>();
@@ -69,7 +76,7 @@ export function useTestRun(id: number) {
   const [ownerId, setOwnerId] = useState(user?.id);
   const [test, setTest] = useState<ApiTest | null>(null);
   const [load, setLoad] = useState<TestLoad>('loading');
-  const [retaking, setRetaking] = useState(false);
+  const [isRetaking, setIsRetaking] = useState(false);
   const [step, setStep] = useState(restored?.step ?? 0);
   const [answers, setAnswers] = useState<Record<number, number>>(restored?.answers ?? {});
   const [practice, setPractice] = useState<number>();
@@ -80,7 +87,9 @@ export function useTestRun(id: number) {
   });
   const [result, setResult] = useState<TestRunResult | null>(restored?.result ?? null);
 
-  // A guest may sign in to save a preview. Never carry a signed-in run to another account.
+  const previewAnswers = result && !result.saved ? answers : null;
+
+  // Preserve guest previews (useTestRun)
   if (ownerId !== user?.id) {
     setOwnerId(user?.id);
     if (ownerId) {
@@ -90,7 +99,7 @@ export function useTestRun(id: number) {
       setStep(0);
       setPractice(undefined);
       setAnswers({});
-      setRetaking(false);
+      setIsRetaking(false);
       setFinish('idle');
       setLoad('loading');
     }
@@ -100,34 +109,46 @@ export function useTestRun(id: number) {
     if (finish === 'updated' || result?.saved || (!test && !restored)) return clearRun();
     if (!test || load !== 'ready') return;
     if (!result && test.schema_version !== 2) return clearRun();
+
     const entry: RunSnapshot = {
-      key, id, owner: ownerId, version: test.version, seed: test.order_seed,
-      language: loadedLanguage ?? test.locale, step, answers, result: result ?? undefined,
+      key,
+      id,
+      owner: ownerId,
+      version: test.version,
+      seed: test.order_seed,
+      language: loadedLanguage ?? test.locale,
+      step,
+      answers,
+      result: result ?? undefined,
     };
+
     try {
       sessionStorage.setItem(STORAGE_KEYS.testResult, JSON.stringify(entry));
     } catch {
-      // Прохождение доступно и при отключённом хранилище.
+      // Storage unavailable
     }
   }, [key, id, ownerId, test, restored, load, loadedLanguage, step, result, finish, answers]);
 
-  const previewAnswers = result && !result.saved ? answers : null;
   useEffect(() => {
-    const translating = load === 'ready' && loadedLanguage !== language;
-    if (!translating && load !== 'loading') return;
+    const isTranslating = load === 'ready' && loadedLanguage !== language;
+    if (!isTranslating && load !== 'loading') return;
     if (finish === 'sending') return;
+
     const controller = new AbortController();
     const owner = user?.id;
-    const fetchSaved = owner && (result?.saved?.owner === owner || (!retaking && !test && !restored));
+    const shouldFetchSaved = owner && (result?.saved?.owner === owner || (!isRetaking && !test && !restored));
+
     Promise.all([
       getTest(id, controller.signal, test?.order_seed ?? restored?.seed),
-      fetchSaved ? getLatestResult(id, controller.signal) : null,
+      shouldFetchSaved ? getLatestResult(id, controller.signal) : null,
     ])
       .then(async ([data, latest]) => {
         if (controller.signal.aborted) return;
         const version = test?.version ?? restored?.version;
         const seed = test?.order_seed ?? restored?.seed;
-        if (version !== undefined && (version !== data.version || seed !== data.order_seed) && !result?.saved) {
+        const hasChanged = version !== undefined && (version !== data.version || seed !== data.order_seed);
+
+        if (hasChanged && !result?.saved) {
           setResult(null);
           setFinish('updated');
         } else if (!owner && result && previewAnswers && result.locale !== language) {
@@ -135,6 +156,7 @@ export function useTestRun(id: number) {
           if (controller.signal.aborted) return;
           setResult({ ...preview, completed_at: result.completed_at });
         }
+
         setRestored(null);
         setTest(data);
         setLoadedLanguage(language);
@@ -148,12 +170,16 @@ export function useTestRun(id: number) {
         if (controller.signal.aborted) return;
         setLoad(isAxiosError(err) && err.response?.status === 404 ? 'missing' : isOffline(err) ? 'offline' : 'error');
       });
+
     return () => controller.abort();
-  }, [id, load, retaking, user?.id, language, loadedLanguage, result, finish, test, restored, previewAnswers]);
+  }, [id, load, isRetaking, user?.id, language, loadedLanguage, result, finish, test, restored, previewAnswers]);
 
   const questions = useMemo(() => [...(test?.questions ?? [])].sort((a, b) => a.position - b.position), [test]);
   const total = questions.length;
-  const steps = useMemo(() => testSteps(questions, test?.education, answers, test?.response_scale), [questions, test, answers]);
+  const steps = useMemo(
+    () => testSteps(questions, test?.education, answers, test?.response_scale),
+    [questions, test, answers],
+  );
   const { current, card } = steps[step] ?? steps[0];
   const isLast = step === steps.length - 1;
   const question = current > 0 && !card ? questions[current - 1] : null;
@@ -199,7 +225,8 @@ export function useTestRun(id: number) {
     if (isLast) return submit();
     setStep(step + 1);
   };
-  const prev = () => setStep((s) => Math.max(0, s - 1));
+
+  const prev = () => setStep((previous) => Math.max(0, previous - 1));
 
   const restart = () => {
     window.scrollTo(0, 0);
@@ -208,7 +235,7 @@ export function useTestRun(id: number) {
     setPractice(undefined);
     setStep(0);
     setResult(null);
-    setRetaking(true);
+    setIsRetaking(true);
     setFinish('idle');
     if (finish === 'updated' || test?.order_seed) {
       setTest(null);

@@ -7,39 +7,43 @@ export interface PageMeta {
   noindex?: boolean;
 }
 
-// ставит значение тега и возвращает функцию, которая вернёт как было
-function setTag(selector: string, create: () => HTMLElement, attr: string, value?: string) {
-  let el = document.head.querySelector<HTMLElement>(selector);
-  const prev = el?.getAttribute(attr) ?? null;
+// Reversible tags (usePageMeta)
+function setTag(selector: string, create: () => HTMLElement, attribute: string, value?: string) {
+  let element = document.head.querySelector<HTMLElement>(selector);
+  const previousValue = element?.getAttribute(attribute) ?? null;
+
   if (value === undefined) {
-    el?.remove();
+    element?.remove();
   } else {
-    el ??= document.head.appendChild(create());
-    el.setAttribute(attr, value);
+    element ??= document.head.appendChild(create());
+    element.setAttribute(attribute, value);
   }
+
   return () => {
-    if (prev === null) return el?.remove();
-    el ??= create();
-    el.setAttribute(attr, prev);
-    if (!el.isConnected) document.head.appendChild(el);
+    if (previousValue === null) return element?.remove();
+    element ??= create();
+    element.setAttribute(attribute, previousValue);
+    if (!element.isConnected) document.head.appendChild(element);
   };
 }
 
-function meta(attr: 'name' | 'property', key: string, value?: string) {
+function meta(attribute: 'name' | 'property', key: string, value?: string) {
   const create = () => {
-    const el = document.createElement('meta');
-    el.setAttribute(attr, key);
-    return el;
+    const element = document.createElement('meta');
+    element.setAttribute(attribute, key);
+    return element;
   };
-  return setTag(`meta[${attr}="${key}"]`, create, 'content', value);
-}
 
+  return setTag(`meta[${attribute}="${key}"]`, create, 'content', value);
+}
 
 export function usePageMeta(page: PageMeta | null) {
   const { title, description, image, noindex } = page ?? {};
+
   useEffect(() => {
     if (title === undefined || description === undefined) return;
-    const prevTitle = document.title;
+
+    const previousTitle = document.title;
     document.title = title;
     const url = location.origin + location.pathname;
     const imageUrl = image ? new URL(image, location.origin).href : undefined;
@@ -53,8 +57,9 @@ export function usePageMeta(page: PageMeta | null) {
       meta('name', 'robots', noindex ? 'noindex, nofollow' : undefined),
       setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), 'href', url),
     ];
+
     return () => {
-      document.title = prevTitle;
+      document.title = previousTitle;
       restore.forEach((undo) => undo());
     };
   }, [title, description, image, noindex]);

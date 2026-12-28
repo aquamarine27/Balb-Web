@@ -98,7 +98,7 @@
 
 .section {
   padding-top: 2.25rem;
-  /* место под шапку, если раздел открыли по якорю без JS-прокрутки */
+  /* Anchor offset (Terms) */
   scroll-margin-top: calc(var(--navbar-h-scrolled) + 2 * var(--navbar-route-drop, 0rem) + 1rem);
 
   & p,

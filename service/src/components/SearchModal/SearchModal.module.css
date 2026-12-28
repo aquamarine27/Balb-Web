@@ -29,7 +29,7 @@
   
   background: transparent;
 
-  /* держит dialog на экране, пока проигрывается анимация закрытия */
+  /* Dialog exit transition */
   transition:
     display var(--close-duration) allow-discrete,
     overlay var(--close-duration) allow-discrete;
@@ -228,7 +228,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.6s var(--soft-ease);
-    animation: sweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate paused; /* 3.2s — тот же ритм, что у слов в плейсхолдере */
+    animation: sweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate paused; /* Match placeholder timing */
   }
 
   &:focus-within {
@@ -368,7 +368,7 @@
     box-shadow 0.7s var(--soft-ease),
     transform 0.7s var(--soft-ease);
 
-  /* кольцо */
+  /* Ring */
   &::after {
     content: "";
     position: absolute;

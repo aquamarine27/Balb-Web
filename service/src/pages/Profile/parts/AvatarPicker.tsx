@@ -1,11 +1,30 @@
-import { useMessages } from '../../i18n';
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type WheelEvent,
+} from 'react';
 import { useLenis } from 'lenis/react';
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react';
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 
-import { AVATARS, AVATAR_BACKGROUNDS } from '../../components/Avatar/catalog';
-import avatarStyles from '../../components/Avatar/Avatar.module.css';
-import { getErrorCode } from '../../api/authService/auth';
+import { getErrorCode } from '../../../api/authService/auth';
+import { useMessages } from '../../../i18n';
+
+import { AVATARS, AVATAR_BACKGROUNDS } from '../../../components/Avatar/catalog';
+
+import avatarStyles from '../../../components/Avatar/Avatar.module.css';
 import styles from './AvatarPicker.module.css';
 
 interface Props {
@@ -13,6 +32,14 @@ interface Props {
   backgroundIndex: number;
   onClose: () => void;
   onSave: (avatarIndex: number, backgroundIndex: number) => Promise<void>;
+}
+
+interface OptionProps {
+  index: number;
+  current: number;
+  scroll: MotionValue<number>;
+  disabled: boolean;
+  onSelect: () => void;
 }
 
 interface Swipe {
@@ -24,20 +51,37 @@ interface Swipe {
 
 type Axis = 'x' | 'y';
 
+// Swipe threshold (px)
 const TRACK_THRESHOLD = 7;
+
+// Selection delays (ms)
 const WHEEL_SETTLE_DELAY = 120;
 const SETTLE_DELAY = 650;
+
+// Swipe physics (AvatarPicker)
+const MAX_GLIDE = 2;
+const GLIDE_DURATION = 0.12;
 const PICKER_SPRING = { stiffness: 280, damping: 29, mass: 0.72 };
-// Дублируем палитру, чтобы перестановка круга происходила уже за видимым краем.
+
+// Looping palette (AvatarPicker)
 const BACKGROUND_TRACK = [...AVATAR_BACKGROUNDS, ...AVATAR_BACKGROUNDS];
+
 const wrap = (index: number, count: number) => ((index % count) + count) % count;
 const offsetFrom = (position: number, current: number, count: number) => {
   const half = count / 2;
   return wrap(position - current + half, count) - half;
 };
 
-const avatarPosition = (index: number) => Math.max(0, AVATARS.findIndex((item) => item.index === index));
-const backgroundPosition = (index: number) => Math.max(0, AVATAR_BACKGROUNDS.findIndex((item) => item.index === index));
+const avatarPosition = (index: number) =>
+  Math.max(
+    0,
+    AVATARS.findIndex((item) => item.index === index),
+  );
+const backgroundPosition = (index: number) =>
+  Math.max(
+    0,
+    AVATAR_BACKGROUNDS.findIndex((item) => item.index === index),
+  );
 
 function itemStep(rail: HTMLDivElement, axis: Axis) {
   const diameter = rail.querySelector<HTMLElement>(`.${styles.figure}`)?.offsetWidth ?? 0;
@@ -46,13 +90,7 @@ function itemStep(rail: HTMLDivElement, axis: Axis) {
   return Math.max(1, (width - diameter) / 2);
 }
 
-function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
-  index: number;
-  current: number;
-  scroll: MotionValue<number>;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
+function BackgroundOption({ index, current, scroll, disabled, onSelect }: OptionProps) {
   const { colors } = useMessages();
   const item = BACKGROUND_TRACK[index];
   const offset = useTransform(scroll, (position) => offsetFrom(index, position, BACKGROUND_TRACK.length));
@@ -60,16 +98,15 @@ function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
   const scale = useTransform(distance, [0, 0.5, 1, 1.95], [1, 0.98, 0.72, 0.55]);
   const opacity = useTransform(distance, [0, 0.5, 1.14, 1.95], [1, 0.94, 0.78, 0]);
   const blur = useTransform(distance, [0, 1, 1.95], [0, 0.55, 1.8]);
-  const pointerEvents = useTransform(distance, (value) => value > 0.28 && value < 1.55 ? 'auto' : 'none');
+  const pointerEvents = useTransform(distance, (value) => (value > 0.28 && value < 1.55 ? 'auto' : 'none'));
   const x = useMotionTemplate`calc(-50% + ${offset} * var(--color-step))`;
   const filter = useMotionTemplate`blur(${blur}px)`;
   const selectedOffset = offsetFrom(index, current, BACKGROUND_TRACK.length);
   const isOffscreen = Math.abs(selectedOffset) > 1;
 
   return (
-    <motion.button
+    <motion.button className={`${styles.color} ${avatarStyles.swatch} ${avatarStyles.shimmer}`}
       type="button"
-      className={`${styles.color} ${avatarStyles.swatch} ${avatarStyles.shimmer}`}
       style={{ x, y: '-50%', scale, opacity, filter, pointerEvents }}
       data-color={item.color}
       aria-label={colors[item.index - 1]}
@@ -83,13 +120,7 @@ function BackgroundOption({ index, current, scroll, disabled, onSelect }: {
   );
 }
 
-function AvatarOption({ index, current, scroll, disabled, onSelect }: {
-  index: number;
-  current: number;
-  scroll: MotionValue<number>;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
+function AvatarOption({ index, current, scroll, disabled, onSelect }: OptionProps) {
   const { avatars } = useMessages();
   const item = AVATARS[index];
   const offset = useTransform(scroll, (position) => offsetFrom(index, position, AVATARS.length));
@@ -98,15 +129,14 @@ function AvatarOption({ index, current, scroll, disabled, onSelect }: {
   const opacity = useTransform(distance, [0, 1, 2, 2.6], [1, 0.83, 0.34, 0]);
   const blur = useTransform(distance, [0, 1, 2], [0, 0.45, 2.6]);
   const zIndex = useTransform(distance, (value) => Math.round((3.5 - value) * 10));
-  const pointerEvents = useTransform(distance, (value) => value < 2.25 ? 'auto' : 'none');
+  const pointerEvents = useTransform(distance, (value) => (value < 2.25 ? 'auto' : 'none'));
   const y = useMotionTemplate`calc(-50% + ${offset} * var(--avatar-step))`;
   const filter = useMotionTemplate`blur(${blur}px)`;
   const isOffscreen = Math.abs(offsetFrom(index, current, AVATARS.length)) > 2;
 
   return (
-    <motion.button
+    <motion.button className={styles.figure}
       type="button"
-      className={styles.figure}
       style={{ x: '-50%', y, scale, opacity, filter, zIndex, pointerEvents }}
       aria-label={avatars[item.index - 1]}
       aria-pressed={index === current}
@@ -116,7 +146,11 @@ function AvatarOption({ index, current, scroll, disabled, onSelect }: {
       disabled={disabled}
       onClick={onSelect}
     >
-      <img className={avatarStyles.art} src={item.image} alt="" draggable={false} />
+      <img className={avatarStyles.art}
+        src={item.image}
+        alt=""
+        draggable={false}
+      />
     </motion.button>
   );
 }
@@ -126,12 +160,12 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
   const dialogRef = useRef<HTMLDialogElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const lenis = useLenis();
-  const reducedMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotion();
   const [avatar, setAvatar] = useState(() => avatarPosition(avatarIndex));
   const [backgroundSlot, setBackgroundSlot] = useState(() => backgroundPosition(backgroundIndex));
-  const [tracking, setTracking] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [closing, setClosing] = useState(false);
+  const [isTracking, setTracking] = useState(false);
+  const [isSaving, setSaving] = useState(false);
+  const [isClosing, setClosing] = useState(false);
   const [failure, setFailure] = useState<{ selection: number; message: string } | null>(null);
   const swipe = useRef<Swipe | null>(null);
   const dragged = useRef(false);
@@ -140,11 +174,12 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
   const backgroundOffset = useMotionValue(backgroundSlot);
   const avatarSpring = useSpring(avatarOffset, PICKER_SPRING);
   const backgroundSpring = useSpring(backgroundOffset, PICKER_SPRING);
+
   const offsets = { x: backgroundOffset, y: avatarOffset };
-  const scrolls = reducedMotion ? offsets : { x: backgroundSpring, y: avatarSpring };
+  const scrolls = shouldReduceMotion ? offsets : { x: backgroundSpring, y: avatarSpring };
   const background = wrap(backgroundSlot, AVATAR_BACKGROUNDS.length);
   const selection = avatar * AVATAR_BACKGROUNDS.length + background;
-  const changed = avatar !== avatarPosition(avatarIndex) || background !== backgroundPosition(backgroundIndex);
+  const hasChanged = avatar !== avatarPosition(avatarIndex) || background !== backgroundPosition(backgroundIndex);
   const error = failure?.selection === selection ? failure.message : null;
 
   useLayoutEffect(() => {
@@ -176,14 +211,14 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
   const closePicker = useEffectEvent(onClose);
 
   useEffect(() => {
-    if (saving || tracking || error) return;
-    if (!changed) {
-      if (closing) closePicker();
+    if (isSaving || isTracking || error) return;
+    if (!hasChanged) {
+      if (isClosing) closePicker();
       return;
     }
-    const timer = window.setTimeout(() => void saveSelection(), closing ? 0 : SETTLE_DELAY);
+    const timer = window.setTimeout(() => void saveSelection(), isClosing ? 0 : SETTLE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [selection, changed, saving, tracking, closing, error]);
+  }, [selection, hasChanged, isSaving, isTracking, isClosing, error]);
 
   const select = (axis: Axis, next: number) => {
     const target = Math.round(next);
@@ -202,7 +237,7 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
     setTracking(false);
   };
 
-  const requestClose = () => {
+  const handleClose = () => {
     if (wheel.current) {
       finishWheel();
       setClosing(true);
@@ -216,32 +251,32 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
       setClosing(true);
       return;
     }
-    if (!saving && (!changed || error)) onClose();
+    if (!isSaving && (!hasChanged || error)) onClose();
     else setClosing(true);
   };
 
   const step = (axis: Axis, direction: number) => {
-    if (closing) return;
+    if (isClosing) return;
     finishWheel();
     select(axis, Math.round(offsets[axis].get()) + direction);
   };
 
-  const selectItem = (axis: Axis, index: number) => {
+  const handleSelectItem = (axis: Axis, index: number) => {
     finishWheel();
     const center = Math.round(offsets[axis].get());
     const count = axis === 'y' ? AVATARS.length : BACKGROUND_TRACK.length;
     select(axis, center + offsetFrom(index, center, count));
   };
 
-  const handleKey = (event: KeyboardEvent<HTMLDialogElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     const key = event.key;
     if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'ArrowLeft' && key !== 'ArrowRight') return;
     event.preventDefault();
     step(key === 'ArrowUp' || key === 'ArrowDown' ? 'y' : 'x', key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1);
   };
 
-  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary || event.button !== 0 || closing) return;
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0 || isClosing) return;
     finishWheel();
     dragged.current = false;
     swipe.current = {
@@ -251,7 +286,7 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
     };
   };
 
-  const moveSwipe = (event: PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const start = swipe.current;
     if (start?.id !== event.pointerId) return;
     const dx = event.clientX - start.x;
@@ -269,30 +304,30 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
     offsets[axis].set(position - (axis === 'x' ? dx : dy) / step);
   };
 
-  const finishSwipe = (event: PointerEvent<HTMLDivElement>) => {
+  const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     const start = swipe.current;
     if (start?.id !== event.pointerId) return;
     swipe.current = null;
     if (!start.track) return;
     setTracking(false);
     const { axis, position, step } = start.track;
-    const released = event.type === 'pointerup';
+    const isReleased = event.type === 'pointerup';
     const target = offsets[axis];
-    const velocity = released && !reducedMotion ? target.getVelocity() : 0;
-    const glide = Math.max(-2, Math.min(2, velocity * 0.12));
+    const velocity = isReleased && !shouldReduceMotion ? target.getVelocity() : 0;
+    const glide = Math.max(-MAX_GLIDE, Math.min(MAX_GLIDE, velocity * GLIDE_DURATION));
     const distance = axis === 'x' ? event.clientX - start.x : event.clientY - start.y;
-    select(axis, (released ? position - distance / step : target.get()) + glide);
+    select(axis, (isReleased ? position - distance / step : target.get()) + glide);
   };
 
   const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
     const amount = Math.hypot(event.deltaX, event.deltaY);
-    if (closing || swipe.current || amount === 0) return;
-    const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
-    const axis = horizontal || event.shiftKey ? 'x' : 'y';
+    if (isClosing || swipe.current || amount === 0) return;
+    const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    const axis = isHorizontal || event.shiftKey ? 'x' : 'y';
     if (wheel.current && wheel.current.axis !== axis) finishWheel();
     const step = itemStep(event.currentTarget, axis);
     const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? step : 1;
-    const delta = horizontal ? event.deltaX : event.deltaY;
+    const delta = isHorizontal ? event.deltaX : event.deltaY;
     offsets[axis].set(offsets[axis].get() + (delta * units) / step);
     setTracking(true);
     window.clearTimeout(wheel.current?.timer);
@@ -300,35 +335,39 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
   };
 
   return (
-    <dialog
+    <dialog className={styles.dialog}
       ref={dialogRef}
-      className={styles.dialog}
       aria-label={PROFILE_TEXTS.avatarPicker}
       aria-describedby="avatar-picker-controls"
-      onKeyDown={handleKey}
+      onKeyDown={handleKeyDown}
       onClick={(event) => {
-        if (event.target instanceof Element && !event.target.closest('[data-picker-control]')) requestClose();
+        if (event.target instanceof Element && !event.target.closest('[data-picker-control]')) handleClose();
       }}
       onCancel={(event) => {
         event.preventDefault();
-        requestClose();
+        handleClose();
       }}
     >
       <div className={styles.panel}>
-        <p id="avatar-picker-controls" className={styles.srOnly}>{PROFILE_TEXTS.avatarControls}</p>
-        <p className={styles.srOnly} aria-live="polite">
+        <p className={styles.srOnly}
+          id="avatar-picker-controls"
+        >
+          {PROFILE_TEXTS.avatarControls}
+        </p>
+        <p className={styles.srOnly}
+          aria-live="polite"
+        >
           {avatars[avatar]}, {colors[background]}
         </p>
-        <div
+        <div className={styles.rail}
           ref={railRef}
-          className={styles.rail}
           tabIndex={0}
-          onPointerDown={startSwipe}
-          onPointerMove={moveSwipe}
-          onPointerUp={finishSwipe}
-          onPointerCancel={finishSwipe}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
           onLostPointerCapture={(event) => {
-            if (event.target === event.currentTarget) finishSwipe(event);
+            if (event.target === event.currentTarget) handlePointerEnd(event);
           }}
           onWheel={handleWheel}
           onClickCapture={(event) => {
@@ -337,8 +376,14 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
             dragged.current = false;
           }}
         >
-          <div className={styles.avatarTrack} data-picker-control aria-hidden="true" />
-          <div className={styles.colorTrack} data-picker-control aria-hidden="true" />
+          <div className={styles.avatarTrack}
+            data-picker-control
+            aria-hidden="true"
+          />
+          <div className={styles.colorTrack}
+            data-picker-control
+            aria-hidden="true"
+          />
           <div role="group" aria-label={PROFILE_TEXTS.chooseBackground}>
             {BACKGROUND_TRACK.map((_, index) => (
               <BackgroundOption
@@ -346,8 +391,8 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
                 index={index}
                 current={backgroundSlot}
                 scroll={scrolls.x}
-                disabled={closing}
-                onSelect={() => selectItem('x', index)}
+                disabled={isClosing}
+                onSelect={() => handleSelectItem('x', index)}
               />
             ))}
           </div>
@@ -358,8 +403,8 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
                 index={index}
                 current={avatar}
                 scroll={scrolls.y}
-                disabled={closing}
-                onSelect={() => selectItem('y', index)}
+                disabled={isClosing}
+                onSelect={() => handleSelectItem('y', index)}
               />
             ))}
           </div>
@@ -367,7 +412,13 @@ export default function AvatarPicker({ avatarIndex, backgroundIndex, onClose, on
         {error && (
           <div className={styles.error}>
             <p role="alert">{error}</p>
-            <button type="button" className={styles.retry} data-picker-control onClick={() => setFailure(null)}>{PROFILE_TEXTS.retryAvatar}</button>
+            <button className={styles.retry}
+              type="button"
+              data-picker-control
+              onClick={() => setFailure(null)}
+            >
+              {PROFILE_TEXTS.retryAvatar}
+            </button>
           </div>
         )}
       </div>

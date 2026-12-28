@@ -1,26 +1,28 @@
-import { useEffect, useState } from 'react';
-import { animate, AnimatePresence, motion } from 'motion/react';
+import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
-import { useMessages } from '../../i18n';
+import { EASE } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { useSliderDemo } from '../../hooks/useSliderDemo';
 import { useSize } from '../../hooks/useSize';
 import { useTestRun } from '../../hooks/useTestRun';
-import { EASE } from '../../constants';
+import { useMessages } from '../../i18n';
 
 import AnswerSlider from '../../components/AnswerSlider/AnswerSlider';
 import Loader from '../../components/Loader/Loader';
-import ErrorScreen from '../ErrorScreen/ErrorScreen';
 import StatusMessage from '../../components/StatusMessage/StatusMessage';
 import TestProgress from '../../components/TestProgress/TestProgress';
 import TestResult from '../../components/TestResult/TestResult';
-import AnswerOptions from './AnswerOptions';
+import ErrorScreen from '../ErrorScreen/ErrorScreen';
+import AnswerOptions from './parts/AnswerOptions';
+import CardText from './parts/CardText';
+import TestNavigation from './parts/TestNavigation';
 
 import styles from './TestPage.module.css';
 
+// Special route (TestPage)
 const SPECIAL_TEST_ID = -2047;
 
 export default function TestPage() {
@@ -32,50 +34,8 @@ export default function TestPage() {
   const isValidId = Number.isSafeInteger(testId) && (testId > 0 || testId === SPECIAL_TEST_ID);
 
   if (loading) return <Loader />;
-  if (!isValidId) return <ErrorScreen
-    kind="404"
-    meta={SEO.missing}
-  />;
-  return <TestRun
-    key={testId}
-    id={testId}
-  />;
-}
-
-function CardText({ text }: { text: string }) {
-  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const [end, setEnd] = useState(0);
-
-  const shouldSkipTyping = prefersReducedMotion || typeof Intl.Segmenter !== 'function';
-  const isTyping = !shouldSkipTyping && end < text.length;
-
-  useEffect(() => {
-    if (shouldSkipTyping) return;
-    const offsets = Array.from(new Intl.Segmenter().segment(text), ({ index }) => index);
-    offsets.push(text.length);
-    const typing = animate(0, offsets.length - 1, {
-      duration: 1,
-      ease: 'linear',
-      onUpdate: (index) => setEnd(offsets[Math.floor(index)]),
-    });
-    return () => typing.stop();
-  }, [text, shouldSkipTyping]);
-
-  // Accessible typing (CardText)
-  return (
-    <p className={isTyping ? styles.typing : undefined}>
-      <span>{text}</span>
-      {isTyping && (
-        <span
-          aria-hidden="true"
-        >
-          {text.slice(0, end)}<span
-            style={{ visibility: 'hidden' }}
-          >{text.slice(end)}</span>
-        </span>
-      )}
-    </p>
-  );
+  if (!isValidId) return <ErrorScreen kind="404" meta={SEO.missing} />;
+  return <TestRun key={testId} id={testId} />;
 }
 
 function TestRun({ id }: { id: number }) {
@@ -83,30 +43,35 @@ function TestRun({ id }: { id: number }) {
   const run = useTestRun(id);
   const [, setParams] = useSearchParams();
   const [questionRef, questionSize] = useSize<HTMLDivElement>();
-  const { scale } = run;
+
+  const { scale, card, isLast } = run;
   const isIntro = run.step === 0;
   const isDiscrete = scale?.mode === 'discrete';
   const demo = useSliderDemo(run.load === 'ready' && isIntro && !isDiscrete);
 
-  const { card, isLast } = run;
   const hasSaveError = run.finish === 'error' || run.finish === 'offline' || run.finish === 'missing';
-  const questionExit = run.test?.schema_version === 2
-    ? { opacity: 0, transition: { duration: 0 } }
-    : { opacity: 0, y: -12, filter: 'blur(4px)' };
+  const questionExit =
+    run.test?.schema_version === 2
+      ? { opacity: 0, transition: { duration: 0 } }
+      : { opacity: 0, y: -12, filter: 'blur(4px)' };
   const introTitle = isDiscrete ? TEST_INTRO.choose : TEST_INTRO.title;
   const introHint = isDiscrete ? TEST_INTRO.practice : scale ? TEST_INTRO.scale : TEST_INTRO.text;
-  const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : run.question?.text ?? introTitle;
+  const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : (run.question?.text ?? introTitle);
 
   useEffect(() => {
     if (run.test?.schema_version === 2) window.scrollTo(0, 0);
   }, [run.step, run.test?.schema_version]);
 
   usePageMeta(
-    run.test ? {
-      title: `${run.test.title} · Balb`,
-      description: t('common.test', { title: run.test.title, count: run.total }),
-      image: run.test.image_url,
-    } : run.load === 'missing' ? SEO.missing : SEO.testFallback,
+    run.test
+      ? {
+          title: `${run.test.title} · Balb`,
+          description: t('common.test', { title: run.test.title, count: run.total }),
+          image: run.test.image_url,
+        }
+      : run.load === 'missing'
+        ? SEO.missing
+        : SEO.testFallback,
   );
 
   function handleLogin() {
@@ -123,17 +88,17 @@ function TestRun({ id }: { id: number }) {
   }
 
   if (run.load === 'loading') return <Loader />;
-  if (run.load === 'missing') return <ErrorScreen
-    kind="404"
-    meta={null}
-    onRetry={run.reload}
-  />;
-  if (run.load === 'offline') return <ErrorScreen
-    kind="OFF"
-    meta={null}
-    onRetry={run.reload}
-  />;
-  if (run.load === 'error' || !run.test)
+  if (run.load === 'missing' || run.load === 'offline') {
+    return (
+      <ErrorScreen
+        kind={run.load === 'missing' ? '404' : 'OFF'}
+        meta={null}
+        onRetry={run.reload}
+      />
+    );
+  }
+
+  if (run.load === 'error' || !run.test) {
     return (
       <StatusMessage
         tone="error"
@@ -142,23 +107,22 @@ function TestRun({ id }: { id: number }) {
         action={{ label: LOAD_ERROR.action, onClick: run.reload }}
       />
     );
+  }
 
   const { test } = run;
 
-  if (run.finish === 'missing' && !run.result)
-    return <ErrorScreen
-      kind="404"
-      meta={SEO.missing}
-      onRetry={run.submit}
-    />;
-  if (run.finish === 'offline' && !run.result)
-    return <ErrorScreen
-      kind="OFF"
-      meta={null}
-      onRetry={run.submit}
-    />;
+  if (!run.result && (run.finish === 'missing' || run.finish === 'offline')) {
+    const isMissing = run.finish === 'missing';
+    return (
+      <ErrorScreen
+        kind={isMissing ? '404' : 'OFF'}
+        meta={isMissing ? SEO.missing : null}
+        onRetry={run.submit}
+      />
+    );
+  }
 
-  if (run.result && run.finish !== 'updated')
+  if (run.result && run.finish !== 'updated') {
     return (
       <TestResult
         result={run.result}
@@ -171,13 +135,12 @@ function TestRun({ id }: { id: number }) {
         onRestart={run.restart}
       />
     );
+  }
 
-  if (run.finish !== 'idle')
+  if (run.finish !== 'idle') {
     return (
       <div className={styles.page}>
-        {run.finish === 'sending' && <Loader
-          text={TEST_TEXTS.counting}
-        />}
+        {run.finish === 'sending' && <Loader text={TEST_TEXTS.counting} />}
         {run.finish === 'updated' && (
           <StatusMessage
             title={TEST_TEXTS.updated}
@@ -195,6 +158,7 @@ function TestRun({ id }: { id: number }) {
         )}
       </div>
     );
+  }
 
   return (
     <div className={styles.page}
@@ -208,10 +172,7 @@ function TestRun({ id }: { id: number }) {
         <div className={styles.questionInner}
           ref={questionRef}
         >
-          <AnimatePresence
-            mode="wait"
-            initial={false}
-          >
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div className={card ? styles.card : styles.question}
               key={run.step}
               initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
@@ -222,59 +183,41 @@ function TestRun({ id }: { id: number }) {
             >
               {isIntro && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
               <h1 className={styles.heading}>{heading}</h1>
-              {card && <CardText
-                key={card.text}
-                text={card.text}
-              />}
+              {card && <CardText key={card.text} text={card.text} />}
               {isIntro && <p className={styles.hint}>{introHint}</p>}
             </motion.div>
           </AnimatePresence>
         </div>
       </motion.div>
 
-      {!card && (isDiscrete ? (
-        <AnswerOptions
-          key={run.step}
-          options={scale.options}
-          value={run.value}
-          onChange={run.setValue}
-        />
-      ) : (
-        <div className={styles.answer}>
-          {/* Reset demo (AnswerSlider) */}
-          <AnswerSlider
-            key={isIntro ? 'intro' : 'questions'}
-            demo={demo.active}
-            scale={scale}
-            value={run.value ?? 0}
-            onChange={handleSliderChange}
+      {!card &&
+        (isDiscrete ? (
+          <AnswerOptions
+            key={run.step}
+            options={scale.options}
+            value={run.value}
+            onChange={run.setValue}
           />
-        </div>
-      ))}
+        ) : (
+          <div className={styles.answer}>
+            {/* Reset demo (AnswerSlider) */}
+            <AnswerSlider
+              key={isIntro ? 'intro' : 'questions'}
+              demo={demo.active}
+              scale={scale}
+              value={run.value ?? 0}
+              onChange={handleSliderChange}
+            />
+          </div>
+        ))}
 
-      <nav className={styles.nav}
-        aria-label={TEST_TEXTS.nav}
-      >
-        <button className={styles.arrow}
-          type="button"
-          onClick={run.prev}
-          disabled={isIntro}
-          aria-label={TEST_TEXTS.prev}
-        >
-          <span className={styles.chevron}
-            data-dir="prev"
-          />
-        </button>
-        <button className={styles.arrow}
-          type="button"
-          onClick={run.next}
-          disabled={!run.canAdvance}
-          aria-label={isLast ? TEST_TEXTS.finish : TEST_TEXTS.next}
-          data-last={isLast}
-        >
-          <span className={styles.chevron} />
-        </button>
-      </nav>
+      <TestNavigation
+        isIntro={isIntro}
+        isLast={isLast}
+        canAdvance={run.canAdvance}
+        onPrev={run.prev}
+        onNext={run.next}
+      />
 
       <div className={styles.bottom}>
         <Link className={styles.exit}

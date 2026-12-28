@@ -5,8 +5,7 @@ import { STORAGE_KEYS } from '../constants';
 
 type Theme = 'light' | 'dark';
 
-
-// хук который устанавливает тему
+// Initial theme (useTheme)
 function getInitialTheme(): Theme {
   const saved = document.documentElement.dataset.theme;
   if (saved === 'light' || saved === 'dark') return saved;
@@ -15,14 +14,14 @@ function getInitialTheme(): Theme {
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const requested = useRef(theme);
+  const requestedTheme = useRef(theme);
 
   const selectTheme = (next: Theme) => {
-    if (requested.current === next) return;
-    requested.current = next;
+    if (requestedTheme.current === next) return;
+    requestedTheme.current = next;
 
-    const apply = () => {
-      if (requested.current !== next) return;
+    const applyTheme = () => {
+      if (requestedTheme.current !== next) return;
       document.documentElement.dataset.theme = next;
       flushSync(() => setTheme(next));
     };
@@ -30,13 +29,14 @@ export function useTheme() {
     try {
       localStorage.setItem(STORAGE_KEYS.theme, next);
     } catch {
+      // Storage unavailable
     }
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (document.startViewTransition && !reduceMotion) {
+    const shouldReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !shouldReduceMotion) {
       const root = document.documentElement;
       const transition = document.startViewTransition(() => {
-        apply();
+        applyTheme();
         // Keep controls interactive
         root.style.viewTransitionName = 'none';
       });
@@ -45,9 +45,12 @@ export function useTheme() {
           if (error.name !== 'AbortError') throw error;
         })
         .finally(() => root.style.removeProperty('view-transition-name'));
-    } else apply();
+    } else {
+      applyTheme();
+    }
   };
 
-  const toggleTheme = () => selectTheme(requested.current === 'dark' ? 'light' : 'dark');
+  const toggleTheme = () => selectTheme(requestedTheme.current === 'dark' ? 'light' : 'dark');
+
   return { theme, toggleTheme, selectTheme };
 }
