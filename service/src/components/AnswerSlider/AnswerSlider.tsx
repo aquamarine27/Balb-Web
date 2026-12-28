@@ -1,43 +1,85 @@
-import { useMessages } from '../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 
-import { EASE, ANSWER_THRESHOLDS } from '../../constants';
+import { useMessages } from '../../i18n';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { ANSWER_THRESHOLDS, EASE } from '../../constants';
+import type { ResponseScale } from '../../types';
+
 import { demoValue } from './demoPath';
 import { buildDots, drawDots, spring, type Dot } from './dotField';
+
 import styles from './AnswerSlider.module.css';
 
 interface Props {
+  scale?: Extract<ResponseScale, { mode: 'continuous' }>;
   value: number;
   onChange: (value: number) => void;
-  demo?: boolean; // ползунок сам показывает варианты, пока его не тронут
+  demo?: boolean;
 }
 
+// Slider geometry
+const BASE_FONT_SIZE = 16;
 const KNOB = 76;
 const HALO = 6;
 const INSET = KNOB / 2 + HALO;
-const STEP = 0.1;
 const MAX_DPR = 2;
+
+// Keyboard steps
+const DEFAULT_STEP = 0.1;
+const SCALE_STEP = 0.01;
+
+// Knob animation
+const FRAME_MS = 16.67;
+const STIFFNESS = 0.07;
+const DAMPING = 0.74;
+const REST_THRESHOLD = 1e-4;
+const LABEL_SHIFT = 14;
+
 const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 const labelIndex = (v: number) => ANSWER_THRESHOLDS.findIndex((max) => v <= max);
-const LABEL_SHIFT = 14;
+const roundAnswer = (value: number) => Math.round(clamp(value) * 100) / 100;
+
 const labelMotion = {
   enter: (dir: number) => ({ opacity: 0, x: dir * LABEL_SHIFT, filter: 'blur(2px)' }),
   center: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: EASE } },
   exit: (dir: number) => ({ opacity: 0, x: -dir * LABEL_SHIFT, filter: 'blur(2px)', transition: { duration: 0.35, ease: EASE } }),
 };
 
-
-export default function AnswerSlider({ value, onChange, demo = false }: Props) {
-  const { ANSWER_LABELS, TEST_TEXTS } = useMessages();
+export default function AnswerSlider({ scale, value, onChange, demo = false }: Props) {
+  const { ANSWER_LABELS, SCALE_LABELS, TEST_TEXTS } = useMessages();
   const fieldRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const anim = useRef({ pos: value, vel: 0, last: 0, target: value, dragging: false, frame: 0, dots: [] as Dot[], width: 0, height: 0, demo, demoStart: 0, demoFrom: value, demoIndex: labelIndex(value) });
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const animationRef = useRef({
+    position: value,
+    velocity: 0,
+    last: 0,
+    target: value,
+    isDragging: false,
+    frame: 0,
+    dots: [] as Dot[],
+    width: 0,
+    height: 0,
+    demo,
+    demoStart: 0,
+    demoFrom: value,
+    demoIndex: labelIndex(value),
+  });
   const [demoIndex, setDemoIndex] = useState(() => labelIndex(value));
-  const kick = useRef<() => void>(() => {});
+  const requestFrameRef = useRef<() => void>(() => {});
+
+  const index = demo ? demoIndex : labelIndex(value);
+  const [shown, setShown] = useState({ index, dir: 1 });
+
+  const labels = scale
+    ? [scale.min_label, ...(SCALE_LABELS[scale.type] ?? SCALE_LABELS.custom), scale.max_label]
+    : ANSWER_LABELS;
+  const label = labels[index];
+  const sliderLabel = scale ? [TEST_TEXTS.answer, scale.min_label, scale.max_label].join(', ') : TEST_TEXTS.answer;
+
+  if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 });
 
   useLayoutEffect(() => {
     const field = fieldRef.current;
@@ -45,155 +87,184 @@ export default function AnswerSlider({ value, onChange, demo = false }: Props) {
     const knob = knobRef.current;
     const ctx = canvas?.getContext('2d');
     if (!field || !canvas || !knob || !ctx) return;
-    const a = anim.current;
+
+    const animation = animationRef.current;
     let colors = { dot: '', accent: '' };
+
     const readColors = () => {
       const style = getComputedStyle(field);
       colors = { dot: style.color, accent: style.caretColor };
     };
 
-    let scale = 1;
-    const render = (f = 1) => {
-      const x = INSET + ((clamp(a.pos) + 1) / 2) * (a.width - INSET * 2);
-      knob.style.transform = `translate(${(x - KNOB / 2) * scale}px, -50%)`;
-      return drawDots(ctx, a.dots, x, a.height / 2, KNOB / 2 + HALO, colors.dot, colors.accent, f);
+    let layoutScale = 1;
+    const render = (frameDelta = 1) => {
+      const x = INSET + ((clamp(animation.position) + 1) / 2) * (animation.width - INSET * 2);
+      knob.style.transform = `translate(${(x - KNOB / 2) * layoutScale}px, -50%)`;
+      return drawDots(ctx, animation.dots, x, animation.height / 2, INSET, colors.dot, colors.accent, frameDelta);
     };
 
     const tick = (now: number) => {
-      const f = a.last ? Math.min(3, Math.max(0.25, (now - a.last) / 16.67)) : 1;
-      a.last = now;
-      if (a.demo) {
-        a.demoStart ||= now;
-        a.pos = a.target = demoValue(now - a.demoStart, a.demoFrom);
-        a.vel = 0;
-        const i = labelIndex(a.pos);
-        if (i !== a.demoIndex) setDemoIndex((a.demoIndex = i));
-      } else if (reducedMotion) {
-        a.pos = a.target;
-        a.vel = 0;
+      const frameDelta = animation.last ? Math.min(3, Math.max(0.25, (now - animation.last) / FRAME_MS)) : 1;
+      animation.last = now;
+      if (animation.demo) {
+        animation.demoStart ||= now;
+        animation.position = animation.target = demoValue(now - animation.demoStart, animation.demoFrom);
+        animation.velocity = 0;
+        const nextIndex = labelIndex(animation.position);
+        if (nextIndex !== animation.demoIndex) {
+          animation.demoIndex = nextIndex;
+          setDemoIndex(nextIndex);
+        }
+      } else if (prefersReducedMotion) {
+        animation.position = animation.target;
+        animation.velocity = 0;
       } else {
-        [a.pos, a.vel] = spring(a.pos, a.vel, a.target, 0.07, 0.74, f);
+        [animation.position, animation.velocity] = spring(
+          animation.position, animation.velocity, animation.target, STIFFNESS, DAMPING, frameDelta,
+        );
       }
-      if (Math.abs(a.target - a.pos) < 1e-4 && Math.abs(a.vel) < 1e-4) {
-        a.pos = a.target;
-        a.vel = 0;
+
+      const isAtRest = Math.abs(animation.target - animation.position) < REST_THRESHOLD
+        && Math.abs(animation.velocity) < REST_THRESHOLD;
+      if (isAtRest) {
+        animation.position = animation.target;
+        animation.velocity = 0;
       }
-      const dotsMoving = render(f);
-      a.frame = a.demo || a.pos !== a.target || dotsMoving ? requestAnimationFrame(tick) : 0;
-      if (!a.frame) a.last = 0;
-    };
-    kick.current = () => {
-      if (!a.frame) a.frame = requestAnimationFrame(tick);
+
+      const areDotsMoving = render(frameDelta);
+      const shouldAnimate = animation.demo || animation.position !== animation.target || areDotsMoving;
+      animation.frame = shouldAnimate ? requestAnimationFrame(tick) : 0;
+      if (!animation.frame) animation.last = 0;
     };
 
-    const resize = () => {
+    requestFrameRef.current = () => {
+      if (!animation.frame) animation.frame = requestAnimationFrame(tick);
+    };
+
+    const handleResize = () => {
       const dpr = Math.min(MAX_DPR, window.devicePixelRatio || 1);
       const { width, height } = field.getBoundingClientRect();
-      scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-      a.width = width / scale;
-      a.height = height / scale;
+      layoutScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / BASE_FONT_SIZE;
+      animation.width = width / layoutScale;
+      animation.height = height / layoutScale;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      ctx.setTransform(canvas.width / a.width, 0, 0, canvas.height / a.height, 0, 0);
-      a.dots = buildDots(a.width, a.height);
+      ctx.setTransform(canvas.width / animation.width, 0, 0, canvas.height / animation.height, 0, 0);
+      animation.dots = buildDots(animation.width, animation.height);
       readColors();
       render();
-      kick.current();
+      requestFrameRef.current();
     };
 
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(field);
-    const onTheme = () => {
+    handleResize();
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(field);
+
+    const handleThemeChange = () => {
       readColors();
-      kick.current();
+      requestFrameRef.current();
     };
-    const theme = new MutationObserver(onTheme);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const system = matchMedia('(prefers-color-scheme: dark)');
-    system.addEventListener('change', onTheme);
+
+    const themeObserver = new MutationObserver(handleThemeChange);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    systemTheme.addEventListener('change', handleThemeChange);
+
     return () => {
-      observer.disconnect();
-      theme.disconnect();
-      system.removeEventListener('change', onTheme);
-      cancelAnimationFrame(a.frame);
-      a.frame = 0;
+      resizeObserver.disconnect();
+      themeObserver.disconnect();
+      systemTheme.removeEventListener('change', handleThemeChange);
+      cancelAnimationFrame(animation.frame);
+      animation.frame = 0;
     };
-  }, [reducedMotion]);
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
-    const a = anim.current;
-    a.demo = demo;
-    a.demoStart = 0;
-    a.demoFrom = a.pos;
-    if (!demo) a.target = value;
-    kick.current();
+    const animation = animationRef.current;
+    animation.demo = demo;
+    animation.demoStart = 0;
+    animation.demoFrom = animation.position;
+    if (!demo) animation.target = value;
+    requestFrameRef.current();
   }, [demo, value]);
 
   const valueAt = (clientX: number) => {
     const rect = fieldRef.current!.getBoundingClientRect();
-    const inset = INSET * rect.width / anim.current.width;
+    const inset = INSET * rect.width / animationRef.current.width;
     const v = ((clientX - rect.left - inset) / (rect.width - inset * 2)) * 2 - 1;
-    return Math.round(clamp(v) * 100) / 100;
+    return roundAnswer(v);
   };
 
-  const onPointerDown = (e: PointerEvent) => {
+  const handlePointerDown = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    anim.current.dragging = true;
+    animationRef.current.isDragging = true;
     onChange(valueAt(e.clientX));
     knobRef.current?.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
   };
-  const onPointerMove = (e: PointerEvent) => anim.current.dragging && onChange(valueAt(e.clientX));
-  const onPointerUp = () => {
-    anim.current.dragging = false;
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (animationRef.current.isDragging) onChange(valueAt(e.clientX));
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    const keys: Record<string, number> = { ArrowLeft: -STEP, ArrowDown: -STEP, ArrowRight: STEP, ArrowUp: STEP };
-    const from = demo ? anim.current.pos : value;
-    if (e.key in keys) onChange(Math.round(clamp(from + keys[e.key]) * 100) / 100);
+  const handlePointerUp = () => {
+    animationRef.current.isDragging = false;
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    const step = scale ? SCALE_STEP : DEFAULT_STEP;
+    const keys: Record<string, number> = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step };
+    const from = demo ? animationRef.current.position : value;
+    if (e.key in keys) onChange(roundAnswer(from + keys[e.key]));
     else if (e.key === 'Home') onChange(-1);
     else if (e.key === 'End') onChange(1);
     else return;
     e.preventDefault();
   };
 
-  const index = demo ? demoIndex : labelIndex(value);
-  const label = ANSWER_LABELS[index] ?? '';
-  const [shown, setShown] = useState({ index, dir: 1 });
-  if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 });
-
   return (
     <div className={styles.slider}>
-      <div className={styles.label} aria-hidden="true">
-        <AnimatePresence initial={false} custom={shown.dir}>
-          <motion.span key={label} custom={shown.dir} variants={labelMotion} initial="enter" animate="center" exit="exit">
+      <div className={styles.label}
+        aria-hidden="true"
+      >
+        <AnimatePresence
+          initial={false}
+          custom={shown.dir}
+        >
+          <motion.span
+            key={label}
+            custom={shown.dir}
+            variants={labelMotion}
+            initial="enter"
+            animate="center"
+            exit="exit"
+          >
             {label}
           </motion.span>
         </AnimatePresence>
       </div>
 
-      <div
+      <div className={styles.field}
         ref={fieldRef}
-        className={styles.field}
-        style={{ '--knob': `${KNOB / 16}rem` } as CSSProperties}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        style={{ '--knob': `${KNOB / BASE_FONT_SIZE}rem` } as CSSProperties}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
       >
-        <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
-        <div
+        <canvas className={styles.canvas}
+          ref={canvasRef}
+          aria-hidden="true"
+        />
+        <div className={styles.knob}
           ref={knobRef}
-          className={styles.knob}
           role="slider"
           tabIndex={0}
-          aria-label={TEST_TEXTS.answer}
+          aria-label={sliderLabel}
           aria-valuemin={-1}
           aria-valuemax={1}
           aria-valuenow={value}
           aria-valuetext={label}
-          onKeyDown={onKeyDown}
+          onKeyDown={handleKeyDown}
         />
       </div>
     </div>

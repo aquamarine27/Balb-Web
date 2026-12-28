@@ -1,7 +1,13 @@
 import axios, { isAxiosError, type AxiosInstance } from 'axios';
+
 import { BASE_URL } from './endpoints';
 
+// Region event (App)
 export const REGION_UNAVAILABLE = 'balb:region-unavailable';
+
+// Connectivity errors (Pages)
+const NETWORK_ERRORS = ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'];
+const OFFLINE_STATUSES = [502, 503, 504];
 
 export function isRegionBlocked(error: unknown) {
   return (
@@ -10,15 +16,13 @@ export function isRegionBlocked(error: unknown) {
   );
 }
 
-// Only use this for page-level operations. Optional requests (e.g. AI
-// reviews) keep their own retry state and never hide a completed result.
+// Page requests only
 export function isOffline(error: unknown) {
   if (!isAxiosError(error) || axios.isCancel(error)) return false;
-  if (!error.response) return ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(error.code ?? '');
-  return (
-    [502, 503, 504].includes(error.response.status) &&
-    error.response.data?.error?.code !== 'generation_unavailable'
-  );
+  if (!error.response) return NETWORK_ERRORS.includes(error.code ?? '');
+
+  const { status, data } = error.response;
+  return OFFLINE_STATUSES.includes(status) && data?.error?.code !== 'generation_unavailable';
 }
 
 export function watchRegion(client: AxiosInstance) {
@@ -28,6 +32,6 @@ export function watchRegion(client: AxiosInstance) {
   });
 }
 
-// Refresh and guest previews must stay independent of the bearer-token interceptor.
+// No bearer token
 export const publicApi = axios.create({ baseURL: BASE_URL });
 watchRegion(publicApi);

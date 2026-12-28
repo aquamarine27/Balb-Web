@@ -1,15 +1,20 @@
-import { useMessages } from '../../i18n';
-import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import {
+  memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState,
+  type ChangeEvent, type KeyboardEvent, type SyntheticEvent,
+} from 'react';
 import { useLenis } from 'lenis/react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { SEARCH_DELAY } from '../../constants';
+
+import { useMessages } from '../../i18n';
 import { useTests } from '../../hooks/useTests';
+import { EASE, SEARCH_DELAY } from '../../constants';
 import type { Test } from '../../types';
+
 import Card from '../Card/Card';
 import Loader from '../Loader/Loader';
 import StatusMessage from '../StatusMessage/StatusMessage';
-import styles from './SearchModal.module.css';
 
+import styles from './SearchModal.module.css';
 
 interface Props {
   open: boolean;
@@ -18,11 +23,29 @@ interface Props {
   onQueryChange?: (query: string) => void;
 }
 
-//функция для построения плейсхолдеро в поле поиска
+interface SearchResultsProps {
+  results: Test[];
+}
+
+// Result limit (SearchModal)
+const RESULT_LIMIT = 30;
+
+// Card animation (SearchResults)
+const RESULT_DURATION = 0.7;
+const STAGGER_DELAY = 0.07;
+const MAX_STAGGER_INDEX = 8;
+
 function SearchPlaceholder() {
   const { common, SEARCH_PLACEHOLDER: { start, prefix, topics, end } } = useMessages();
   const [step, setStep] = useState(0);
+
   const topic = topics[step - 1];
+  const word = topic ?? (step === 0 ? start : end);
+  const stepCount = topics.length + 2;
+
+  function handleAnimationEnd() {
+    setStep((current) => (current + 1) % stepCount);
+  }
 
   return (
     <span className={styles.placeholder}
@@ -38,9 +61,9 @@ function SearchPlaceholder() {
       )}
       <span className={styles.placeholderWord}
         key={step}
-        onAnimationEnd={() => setStep((current) => (current + 1) % (topics.length + 2))}
+        onAnimationEnd={handleAnimationEnd}
       >
-        {topic ?? (step === 0 ? start : end)}
+        {word}
       </span>
     </span>
   );
@@ -62,13 +85,8 @@ function SearchIllustration() {
           x2=".35"
           y2="1"
         >
-          <stop
-            stopColor="white"
-          />
-          <stop
-            offset="1"
-            stopColor="var(--nav-on-dark)"
-          />
+          <stop stopColor="white" />
+          <stop offset="1" stopColor="var(--nav-on-dark)" />
         </linearGradient>
       </defs>
       <ellipse
@@ -95,28 +113,16 @@ function SearchIllustration() {
           stroke="white"
           strokeWidth="5"
         />
-        <path
-          d="M62 50v7M92 50v7"
-          strokeWidth="8"
-        />
-        <path
-          d="M71 68q4-4 8 0"
-          fill="none"
-        />
+        <path d="M62 50v7M92 50v7" strokeWidth="8" />
+        <path d="M71 68q4-4 8 0" fill="none" />
         <path
           d="M52 65h6"
           stroke="var(--score-lilac)"
           strokeWidth="5"
         />
-        <path
-          d="M42 75Q24 69 26 82Q27 90 40 90"
-          fill="url(#ghost-body)"
-        />
+        <path d="M42 75Q24 69 26 82Q27 90 40 90" fill="url(#ghost-body)" />
         <g className={styles.glass}>
-          <path
-            d="M109 73l20 22"
-            strokeWidth="13"
-          />
+          <path d="M109 73l20 22" strokeWidth="13" />
           <path
             d="M109 73l20 22"
             stroke="var(--accent)"
@@ -140,19 +146,13 @@ function SearchIllustration() {
             stroke="white"
             strokeWidth="3.5"
           />
-          <path
-            d="M94 50v9"
-            strokeWidth="13"
-          />
+          <path d="M94 50v9" strokeWidth="13" />
           <path
             d="M92 51h.1"
             stroke="white"
             strokeWidth="4"
           />
-          <path
-            d="M110 92q-7-7 2-13t12 4q2 6-6 10-4 2-8-1Z"
-            fill="url(#ghost-body)"
-          />
+          <path d="M110 92q-7-7 2-13t12 4q2 6-6 10-4 2-8-1Z" fill="url(#ghost-body)" />
         </g>
       </g>
     </svg>
@@ -161,23 +161,18 @@ function SearchIllustration() {
 
 export default function SearchModal({ open, onClose, initialQuery = '', onQueryChange }: Props) {
   const { common, LOAD_ERROR } = useMessages();
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
   const [query, setQuery] = useState(initialQuery);
-  const { tests: results, status, failed, retry, resetIfStale } = useTests(query, 30, {
+  const { tests: results, status, failed, retry, resetIfStale } = useTests(query, RESULT_LIMIT, {
     enabled: open,
     delay: query ? SEARCH_DELAY : 0,
   });
 
-  function closeSearch() {
-    if (!ref.current?.open) return;
-    ref.current.close();
-    onClose();
-  }
+  const showPlaceholder = open && !query;
 
-  
   const syncDialog = useEffectEvent(() => {
-    const dialog = ref.current;
+    const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
       resetIfStale(initialQuery);
@@ -189,10 +184,10 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
       dialog.close();
     }
   });
+
   useLayoutEffect(() => {
     syncDialog();
   }, [open]);
-
 
   useEffect(() => {
     if (open) lenis?.stop();
@@ -200,18 +195,56 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   }, [open, lenis]);
 
 
+  function handleClose() {
+    if (!dialogRef.current?.open) return;
+    dialogRef.current.close();
+    onClose();
+  }
+
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    handleClose();
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === 'Escape' && !event.nativeEvent.isComposing) handleCancel(event);
+  }
+
+  function handleQueryChange(event: ChangeEvent<HTMLInputElement>) {
+    const nextQuery = event.target.value;
+    setQuery(nextQuery);
+    onQueryChange?.(nextQuery);
+  }
+
+  function renderPanel() {
+    if (failed) {
+      return (
+        <StatusMessage
+          tone="error"
+          title={LOAD_ERROR.title}
+          text={LOAD_ERROR.text}
+          action={{ label: LOAD_ERROR.action, onClick: retry }}
+        />
+      );
+    }
+
+    if (results.length > 0) return <SearchResults results={results} />;
+    if (status === 'loading') return <Loader />;
+
+    return (
+      <div className={styles.empty}>
+        <SearchIllustration />
+        <p className={styles.emptyTitle}>{common.nothing}</p>
+        <p>{common.trySearch}</p>
+      </div>
+    );
+  }
+
   return (
     <dialog className={styles.dialog}
-      ref={ref}
-      onCancel={(e) => {
-        e.preventDefault();
-        closeSearch();
-      }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || e.nativeEvent.isComposing) return;
-        e.preventDefault();
-        closeSearch();
-      }}
+      ref={dialogRef}
+      onCancel={handleCancel}
+      onKeyDown={handleKeyDown}
     >
       <div className={styles.searchRow}>
         <label className={styles.field}>
@@ -221,69 +254,50 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
               type="search"
               aria-label={common.search}
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                onQueryChange?.(e.target.value);
-              }}
+              onChange={handleQueryChange}
             />
 
-            {open && !query && <SearchPlaceholder />}
+            {showPlaceholder && <SearchPlaceholder />}
           </span>
         </label>
 
         <button className={styles.close}
           type="button"
           aria-label={common.closeSearch}
-          onClick={closeSearch}
+          onClick={handleClose}
         >
           <span className={`${styles.icon} ${styles.closeIcon}`} />
         </button>
       </div>
 
-
-      <motion.div className={styles.panel} data-lenis-prevent layoutScroll>
-        {failed ? (
-          <StatusMessage
-            tone="error"
-            title={LOAD_ERROR.title}
-            text={LOAD_ERROR.text}
-            action={{ label: LOAD_ERROR.action, onClick: retry }}
-          />
-        ) : status === 'loading' && results.length === 0 ? (
-          <Loader />
-        ) : results.length > 0 ? (
-          <SearchResults results={results} />
-        ) : (
-          <div className={styles.empty}>
-            <SearchIllustration />
-            <p className={styles.emptyTitle}>{common.nothing}</p>
-            <p>{common.trySearch}</p>
-          </div>
-        )}
+      <motion.div className={styles.panel}
+        data-lenis-prevent
+        layoutScroll
+      >
+        {renderPanel()}
       </motion.div>
     </dialog>
   );
 }
 
-const SearchResults = memo(function SearchResults({ results }: { results: Test[] }) {
+const SearchResults = memo(function SearchResults({ results }: SearchResultsProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className={styles.results}>
         <AnimatePresence mode="popLayout">
           {results.map((test, i) => (
-            <motion.div
+            <motion.div className={styles.result}
               key={test.id}
-              className={styles.result}
               layout
               layoutDependency={results}
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }}
               transition={{
-                duration: 0.7,
-                ease: [0.22, 1, 0.36, 1],
-                delay: Math.min(i, 8) * 0.07,
-                layout: { type: 'spring', visualDuration: 0.7, bounce: 0 },
+                duration: RESULT_DURATION,
+                ease: EASE,
+                delay: Math.min(i, MAX_STAGGER_INDEX) * STAGGER_DELAY,
+                layout: { type: 'spring', visualDuration: RESULT_DURATION, bounce: 0 },
               }}
             >
               <Card test={test} />

@@ -31,8 +31,21 @@
   height: 100%;
 }
 
+.frame[data-premium]::before {
+  content: '';
+  position: absolute;
+  inset: clamp(-0.375rem, -7%, -0.25rem);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--avatar-bg), var(--nav-on-dark) 45%, var(--accent) 80%);
+  pointer-events: none;
+}
+
 .badge {
   overflow: hidden;
+}
+
+.frame[data-premium] .badge {
+  box-shadow: 0 0 0 0.125rem var(--bg);
 }
 
 /* For New Year */

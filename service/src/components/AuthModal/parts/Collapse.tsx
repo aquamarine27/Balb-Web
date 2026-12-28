@@ -2,6 +2,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import { PresenceContext, motion, useIsPresent } from 'motion/react';
 
 import { MODAL_EASE } from '../../../constants';
+
 import styles from '../AuthModal.module.css';
 
 interface Props {
@@ -11,15 +12,18 @@ interface Props {
 }
 
 export default function Collapse({ children, inner = styles.collapseInner, field = false }: Props) {
-  const shownWithoutAnimation = useContext(PresenceContext)?.initial === false;
-  const [animating, setAnimating] = useState(!shownWithoutAnimation);
+  const isInitiallyVisible = useContext(PresenceContext)?.initial === false;
+  const [isAnimating, setIsAnimating] = useState(!isInitiallyVisible);
+
+  const isPresent = useIsPresent();
+  const shouldClip = isAnimating && !field;
 
   return (
     <motion.div
-      inert={!useIsPresent()}
-      style={{ overflow: animating && !field ? 'hidden' : 'visible' }}
-      onAnimationStart={() => setAnimating(true)}
-      onAnimationComplete={() => setAnimating(false)}
+      inert={!isPresent}
+      style={{ overflow: shouldClip ? 'hidden' : 'visible' }}
+      onAnimationStart={() => setIsAnimating(true)}
+      onAnimationComplete={() => setIsAnimating(false)}
       initial={{ height: 0, opacity: 0 }}
       animate={{
         height: 'auto',

@@ -1,5 +1,6 @@
-import { useMessages } from '../../i18n';
 import type { CSSProperties } from 'react';
+
+import { useMessages } from '../../i18n';
 
 import styles from './Loader.module.css';
 
@@ -9,19 +10,27 @@ interface Props {
 
 export default function Loader({ text }: Props) {
   const { common } = useMessages();
-  const letters = [...(text ?? common.loading)];
+
+  const label = text ?? common.loading;
+  const letters = [...label];
 
   return (
-    <div className={styles.loader} role="status" aria-label={text ?? common.loading}>
+    <div className={styles.loader}
+      role="status"
+      aria-label={label}
+    >
       <div className={styles.dots}>
         <span />
         <span />
         <span />
       </div>
-      <p className={styles.text} aria-hidden="true" style={{ '--n': letters.length } as CSSProperties}>
-        {letters.map((char, i) => (
-          <span key={i} style={{ '--i': i } as CSSProperties}>
-            {char === ' ' ? ' ' : char}
+      <p className={styles.text}
+        aria-hidden="true"
+        style={{ '--n': letters.length } as CSSProperties}
+      >
+        {letters.map((char, index) => (
+          <span key={index} style={{ '--i': index } as CSSProperties}>
+            {char === ' ' ? '\u00A0' : char}
           </span>
         ))}
       </p>

@@ -1,31 +1,37 @@
 import { LEGACY_TOKEN_KEYS, STORAGE_KEYS } from '../../constants';
 
-let access: string | null = null;
+let accessToken: string | null = null;
 
-function store(fn: (s: Storage) => void) {
+function withStorage(action: (storage: Storage) => void) {
   try {
-    fn(localStorage);
+    action(localStorage);
   } catch {
+    // Storage unavailable
   }
 }
 
-store((s) => LEGACY_TOKEN_KEYS.forEach((key) => s.removeItem(key)));
+withStorage((storage) => LEGACY_TOKEN_KEYS.forEach((key) => storage.removeItem(key)));
 
 export const tokens = {
   get access() {
-    return access;
+    return accessToken;
   },
+
   get hasSession() {
-    let on = false;
-    store((s) => (on = s.getItem(STORAGE_KEYS.session) === '1'));
-    return on;
+    let hasSession = false;
+    withStorage((storage) => {
+      hasSession = storage.getItem(STORAGE_KEYS.session) === '1';
+    });
+    return hasSession;
   },
+
   set(token: string) {
-    access = token;
-    store((s) => s.setItem(STORAGE_KEYS.session, '1'));
+    accessToken = token;
+    withStorage((storage) => storage.setItem(STORAGE_KEYS.session, '1'));
   },
+
   clear() {
-    access = null;
-    store((s) => s.removeItem(STORAGE_KEYS.session));
+    accessToken = null;
+    withStorage((storage) => storage.removeItem(STORAGE_KEYS.session));
   },
 };

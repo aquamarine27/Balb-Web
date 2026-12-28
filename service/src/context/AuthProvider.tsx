@@ -4,49 +4,79 @@ import { logout, restoreSession } from '../api/authService/auth';
 import { onConsentChange, onSessionChange, SESSION_EXPIRED } from '../api/authService/session';
 import { tokens } from '../api/authService/tokens';
 import { AuthContext } from '../hooks/useAuth';
+import { useSubscription } from '../hooks/useSubscription';
 import type { User } from '../types';
 
-export default function AuthProvider({ children }: { children: ReactNode }) {
+import ErrorScreen from '../pages/ErrorScreen/ErrorScreen';
+
+interface Props {
+  children: ReactNode;
+}
+
+export default function AuthProvider({ children }: Props) {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(() => tokens.hasSession);
+  const [isLoading, setIsLoading] = useState(() => tokens.hasSession);
+  const [isUnavailable, setIsUnavailable] = useState(false);
+  const { access, refreshAccess } = useSubscription(user?.id);
 
-  useEffect(() => onConsentChange((id, aiConsent) => {
-    setUser((current) => current && current.id === id && current.aiConsent !== aiConsent
-      ? { ...current, aiConsent }
-      : current);
-  }), []);
+  useEffect(() => {
+    return onConsentChange((id, aiConsent) => {
+      setUser((current) => {
+        if (!current || current.id !== id || current.aiConsent === aiConsent) return current;
+        return { ...current, aiConsent };
+      });
+    });
+  }, []);
 
-  // восстанавливаем сессию по cookie
+  // Session restore (AuthProvider)
   useEffect(() => {
     if (!tokens.hasSession) return;
-    let cancelled = false;
+    let isCancelled = false;
+
     restoreSession()
-      .then((me) => !cancelled && setUser(me))
-      .finally(() => !cancelled && setLoading(false));
+      .then((me) => !isCancelled && setUser(me))
+      .catch(() => !isCancelled && setIsUnavailable(true))
+      .finally(() => !isCancelled && setIsLoading(false));
+
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, []);
 
   useEffect(() => {
-    const onExpired = () => setUser(null);
-    window.addEventListener(SESSION_EXPIRED, onExpired);
-    const off = onSessionChange((event) => {
-      if (event === 'logout') setUser(null);
-      else void restoreSession().then(setUser);
+    const handleSessionExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED, handleSessionExpired);
+
+    const unsubscribe = onSessionChange((event) => {
+      if (event === 'logout') {
+        setUser(null);
+        return;
+      }
+
+      void restoreSession().then(setUser).catch(() => setIsUnavailable(true));
     });
+
     return () => {
-      window.removeEventListener(SESSION_EXPIRED, onExpired);
-      off();
+      window.removeEventListener(SESSION_EXPIRED, handleSessionExpired);
+      unsubscribe();
     };
   }, []);
 
-  const signOut = useCallback(async () => {
+  const handleSignOut = useCallback(async () => {
     setUser(null);
     await logout();
   }, []);
 
-  const value = useMemo(() => ({ user, loading, signIn: setUser, signOut }), [user, loading, signOut]);
+  const value = useMemo(() => ({
+    user,
+    access,
+    refreshAccess,
+    loading: isLoading,
+    signIn: setUser,
+    signOut: handleSignOut,
+  }), [user, access, refreshAccess, isLoading, handleSignOut]);
+
+  if (isUnavailable) return <ErrorScreen kind="OFF" onRetry={() => window.location.reload()} />;
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

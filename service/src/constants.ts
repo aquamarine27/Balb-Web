@@ -1,12 +1,12 @@
 import type { AuthFieldName, AuthMode } from './types';
 
-// Navbar languages
+// Supported languages (Preferences, i18n)
 export const LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'ru', name: 'Русский' },
 ] as const;
 
-// Search delay, ms (SearchModal)
+// Search delay (ms, SearchModal)
 export const SEARCH_DELAY = 300;
 
 // Email format (AuthModal)
@@ -37,10 +37,10 @@ export const STORAGE_KEYS = {
   oauthState: 'oauth_state',
 } as const;
 
-// Legacy token keys
+// Legacy token keys (tokens)
 export const LEGACY_TOKEN_KEYS = ['access_token', 'refresh_token'];
 
-// Session synchronization
+// Session synchronization (authService)
 export const AUTH_SESSION = {
   channel: 'balb-auth', // Auth channel
   lock: 'balb-auth-refresh', // Refresh lock
@@ -48,7 +48,7 @@ export const AUTH_SESSION = {
   minDelay: 5_000, // Minimum interval (ms)
 };
 
-// Auth modes
+// Auth modes (NavBar)
 export const AUTH_MODES = ['login', 'register', 'forgot'] as const;
 
 // Auth mode validation (NavBar)
@@ -69,43 +69,43 @@ export const PHONE_QUERY = '(max-width: 640px)';
 // Default easing
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-// Slider demo (TestPage)
+// Slider demo (AnswerSlider, TestPage)
 export const SLIDER_DEMO = {
   stops: [0.45, 1, 0, -0.45, -1, 0], // Slider positions
   delay: 700, // Initial delay (ms)
   hold: 900, // Pause duration (ms)
   moveBase: 450, // Base duration (ms)
   movePerUnit: 450, // Milliseconds per unit
-  restartAfter: 6000, // Restart delay (ms)
+  restartAfter: 6_000, // Restart delay (ms)
 };
 
-// Terms anchor scrolling
+// Anchor scrolling (Terms)
 export const TERMS_ARRIVE = {
-  delay: 1000, // Scroll delay (ms)
+  delay: 1_000, // Scroll delay (ms)
   duration: 2.6, // Scroll duration (s)
   easing: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
 };
 
-// Answer thresholds
+// Answer thresholds (AnswerSlider)
 export const ANSWER_THRESHOLDS = [-0.6, -0.2, 0.2, 0.6, 1];
 
-// Cookie notice delay
-export const COOKIE_DELAY = 1200;
+// Notice delay (ms, CookieNotice)
+export const COOKIE_DELAY = 1_200;
 
-// Auth error fields
+// Auth error fields (useAuthForm)
 export const AUTH_FIELDS = {
-  'invalid_credentials': 'password',
-  'email_not_verified': 'email',
-  'email_taken': 'email',
-  'send_limit': 'email',
-  'mail_delivery_failed': 'email',
-  'invalid_code': 'code',
-  'too_many_attempts': 'code',
-  'username_taken': 'username',
-  'invalid_reset_token': 'email',
-  'invalid_request': 'form',
-  'network': 'form',
-  'invalid_google_token': 'form',
-  'google_email_unverified': 'form',
-  'oauth_disabled': 'form'
+  invalid_credentials: 'password',
+  email_not_verified: 'email',
+  email_taken: 'email',
+  send_limit: 'email',
+  mail_delivery_failed: 'email',
+  invalid_code: 'code',
+  too_many_attempts: 'code',
+  username_taken: 'username',
+  invalid_reset_token: 'email',
+  invalid_request: 'form',
+  network: 'form',
+  invalid_google_token: 'form',
+  google_email_unverified: 'form',
+  oauth_disabled: 'form',
 } satisfies Record<string, AuthFieldName>;

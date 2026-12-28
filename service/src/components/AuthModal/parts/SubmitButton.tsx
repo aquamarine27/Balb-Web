@@ -2,13 +2,16 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import styles from '../AuthModal.module.css';
 
-// кнопка которая плавно следует за курсором
+// Cursor tracking (SubmitButton)
+const FOLLOW_FACTOR = 0.12;
+const REST_DISTANCE = 0.5;
+
 export default function SubmitButton({ children, pending = false }: { children: ReactNode; pending?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+    const button = ref.current;
+    if (!button) return;
     let x = 0;
     let y = 0;
     let targetX = 0;
@@ -16,20 +19,21 @@ export default function SubmitButton({ children, pending = false }: { children: 
     let frame = 0;
 
     const tick = () => {
-      x += (targetX - x) * 0.12;
-      y += (targetY - y) * 0.12;
-      el.style.setProperty('--x', `${x}px`);
-      el.style.setProperty('--y', `${y}px`);
-      frame = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+      x += (targetX - x) * FOLLOW_FACTOR;
+      y += (targetY - y) * FOLLOW_FACTOR;
+      button.style.setProperty('--x', `${x}px`);
+      button.style.setProperty('--y', `${y}px`);
+      const distance = Math.abs(targetX - x) + Math.abs(targetY - y);
+      frame = distance > REST_DISTANCE ? requestAnimationFrame(tick) : 0;
     };
 
     const setTarget = (e: PointerEvent) => {
-      const rect = el.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
       targetX = e.clientX - rect.left;
       targetY = e.clientY - rect.top;
     };
 
-    const onEnter = (e: PointerEvent) => {
+    const handlePointerEnter = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       setTarget(e);
       x = targetX;
@@ -37,23 +41,28 @@ export default function SubmitButton({ children, pending = false }: { children: 
       tick();
     };
 
-    const onMove = (e: PointerEvent) => {
+    const handlePointerMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       setTarget(e);
       if (!frame) frame = requestAnimationFrame(tick);
     };
 
-    el.addEventListener('pointerenter', onEnter);
-    el.addEventListener('pointermove', onMove);
+    button.addEventListener('pointerenter', handlePointerEnter);
+    button.addEventListener('pointermove', handlePointerMove);
     return () => {
-      el.removeEventListener('pointerenter', onEnter);
-      el.removeEventListener('pointermove', onMove);
+      button.removeEventListener('pointerenter', handlePointerEnter);
+      button.removeEventListener('pointermove', handlePointerMove);
       cancelAnimationFrame(frame);
     };
   }, []);
 
   return (
-    <button ref={ref} type="submit" className={styles.submit} disabled={pending} aria-busy={pending}>
+    <button className={styles.submit}
+      ref={ref}
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+    >
       {children}
     </button>
   );

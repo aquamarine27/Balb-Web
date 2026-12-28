@@ -496,6 +496,7 @@
 }
 
 .avatar {
+  position: relative;
   display: grid;
   place-items: center;
   width: calc(var(--btn) * 1.08);
@@ -509,8 +510,6 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
-
-
 
 .login {
   padding: 0 0 0.125rem;

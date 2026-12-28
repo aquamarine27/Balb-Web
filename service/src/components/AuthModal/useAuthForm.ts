@@ -1,6 +1,6 @@
-import { useMessages } from '../../i18n';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
+import { useMessages } from '../../i18n';
 import {
   completeRegistration,
   confirmRegistration,
@@ -15,13 +15,18 @@ import { CODE_LENGTH, EMAIL_PATTERN, PASSWORD_MAX, PASSWORD_MIN, AUTH_FIELDS } f
 import { validateUsername } from '../../utils/validateUsername';
 import type { AuthErrors, AuthFieldName, AuthMode, AuthStep, User } from '../../types';
 
-// вся логика формы: состояние, валидация, шаги и запросы к бекенду
+interface AuthRequest {
+  controller: AbortController;
+  isVerifying: boolean;
+  isBackground: boolean;
+}
+
 export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialToken?: string) {
   const { auth, AUTH_ERRORS, t } = useMessages();
   const { user, loading, signIn, signOut } = useAuth();
+
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [flowStep, setStep] = useState<AuthStep>(initialToken ? 'reset' : 'email');
-  const step = mode === 'register' || flowStep === 'reset' ? flowStep : 'email';
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [username, setUsername] = useState('');
@@ -30,21 +35,21 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
   const [errors, setErrors] = useState<AuthErrors>({});
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const setupToken = useRef('');
-  const resetToken = useRef('');
-  const request = useRef<{ controller: AbortController; verifying: boolean; background: boolean } | null>(null);
+  const [isPending, setIsPending] = useState(false);
 
-  useEffect(() => () => request.current?.controller.abort(), []);
+  const setupTokenRef = useRef('');
+  const resetTokenRef = useRef('');
+  const requestRef = useRef<AuthRequest | null>(null);
 
+  const step = mode === 'register' || flowStep === 'reset' ? flowStep : 'email';
   const isLogin = mode === 'login';
   const isForgot = mode === 'forgot';
   const trimmedEmail = email.trim();
 
   const showCode = step === 'code';
   const showUsername = step === 'details';
-  const showPassword = isLogin || step === 'details' || step === 'reset';
-  const showConfirm = step === 'details' || step === 'reset';
+  const showConfirm = showUsername || step === 'reset';
+  const showPassword = isLogin || showConfirm;
 
   const canSubmit = isLogin
     ? password.length > 0
@@ -54,6 +59,8 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
         ? code.length === CODE_LENGTH
         : confirm.length > 0;
 
+  useEffect(() => () => requestRef.current?.controller.abort(), []);
+
   const clearFields = () => {
     setPassword('');
     setConfirm('');
@@ -62,9 +69,9 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
   };
 
   const cancelRequest = () => {
-    request.current?.controller.abort();
-    request.current = null;
-    setPending(false);
+    requestRef.current?.controller.abort();
+    requestRef.current = null;
+    setIsPending(false);
   };
 
   const resetFlow = () => {
@@ -73,17 +80,17 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     setStep('email');
     setCode('');
     setUsername('');
-    setupToken.current = '';
-    resetToken.current = '';
+    setupTokenRef.current = '';
+    resetTokenRef.current = '';
   };
 
-  // при каждом открытии модалки
+  // Dialog reset
   const resetAll = (initial: AuthMode, token?: string) => {
     setMode(initial);
     setEmail('');
     resetFlow();
     if (token) {
-      resetToken.current = token;
+      resetTokenRef.current = token;
       setStep('reset');
     } else if (token === '') {
       setErrors({ email: AUTH_ERRORS.invalid_reset_token });
@@ -95,7 +102,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     if (flowStep === 'reset') resetFlow();
     else {
       // Keep code verification
-      if (request.current?.verifying) request.current.background = next !== 'register';
+      if (requestRef.current?.isVerifying) requestRef.current.isBackground = next !== 'register';
       else cancelRequest();
       clearFields();
     }
@@ -132,15 +139,19 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     return found;
   };
 
-  const run = async (action: (signal: AbortSignal) => Promise<void>) => {
-    if (request.current) return;
-    const active = { controller: new AbortController(), verifying: showCode, background: false };
-    request.current = active;
-    setPending(true);
+  const runRequest = async (action: (signal: AbortSignal) => Promise<void>) => {
+    if (requestRef.current) return;
+    const active: AuthRequest = {
+      controller: new AbortController(),
+      isVerifying: showCode,
+      isBackground: false,
+    };
+    requestRef.current = active;
+    setIsPending(true);
     try {
       await action(active.controller.signal);
     } catch (err) {
-      if (active.controller.signal.aborted || active.background) return;
+      if (active.controller.signal.aborted || active.isBackground) return;
       const errorCode = getErrorCode(err);
       if (errorCode === 'invalid_reset_token') resetFlow();
       if (errorCode === 'invalid_setup_token') {
@@ -153,20 +164,20 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
       const message = AUTH_ERRORS[key] ?? auth.unknown;
       showErrors({ [field]: message });
     } finally {
-      if (request.current === active) {
-        request.current = null;
-        setPending(false);
+      if (requestRef.current === active) {
+        requestRef.current = null;
+        setIsPending(false);
       }
     }
   };
 
-  const finish = (user: User) => {
-    signIn(user);
+  const finishAuth = (account: User) => {
+    signIn(account);
     onClose();
   };
 
   const sendCode = () =>
-    run(async (signal) => {
+    runRequest(async (signal) => {
       await startRegistration(trimmedEmail, signal);
       setErrors({});
       setCode('');
@@ -174,8 +185,8 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     });
 
   const verifyCode = (value: string) =>
-    run(async (signal) => {
-      setupToken.current = await confirmRegistration(trimmedEmail, value, signal);
+    runRequest(async (signal) => {
+      setupTokenRef.current = await confirmRegistration(trimmedEmail, value, signal);
       setCode('');
       setStep('details');
       setNotice(null);
@@ -183,25 +194,25 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (pending) return;
+    if (isPending) return;
     const found = validate();
     showErrors(found);
     if (Object.keys(found).length > 0) return;
 
     if (isLogin) {
-      run(async (signal) => finish(await login(trimmedEmail, password, signal)));
+      runRequest(async (signal) => finishAuth(await login(trimmedEmail, password, signal)));
     } else if (mode === 'register') {
       if (step === 'email') sendCode();
       else if (step === 'code') verifyCode(code);
-      else run(async (signal) => finish(await completeRegistration(setupToken.current, username.trim(), password, signal)));
+      else runRequest(async (signal) => finishAuth(await completeRegistration(setupTokenRef.current, username.trim(), password, signal)));
     } else if (step === 'email') {
-      run(async (signal) => {
+      runRequest(async (signal) => {
         await forgotPassword(trimmedEmail, signal);
         setNotice(t('auth.link', { email: trimmedEmail }));
       });
     } else {
-      run(async (signal) => {
-        await resetPassword(resetToken.current, password, signal);
+      runRequest(async (signal) => {
+        await resetPassword(resetTokenRef.current, password, signal);
         if (user) await signOut();
         if (signal.aborted) return;
         goTo('login');
@@ -210,32 +221,32 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     }
   };
 
-  const changeEmail = (value: string) => {
+  const handleEmailChange = (value: string) => {
     setEmail(value);
     clearError('email');
-    // другой email — начинаем шаги заново
-    if (flowStep !== 'email' || pending) resetFlow();
+    // Restart registration
+    if (flowStep !== 'email' || isPending) resetFlow();
     else setNotice(null);
   };
 
-  const changeCode = (raw: string) => {
+  const handleCodeChange = (raw: string) => {
     const value = raw.replace(/\D/g, '').slice(0, CODE_LENGTH);
     setCode(value);
     clearError('code');
     if (value.length === CODE_LENGTH) verifyCode(value);
   };
 
-  const changeUsername = (value: string) => {
+  const handleUsernameChange = (value: string) => {
     setUsername(value);
     setErrors((prev) => ({ ...prev, username: validateUsername(value, 'input'), form: undefined }));
   };
 
-  const changePassword = (value: string) => {
+  const handlePasswordChange = (value: string) => {
     setPassword(value);
     clearError('password');
   };
 
-  const changeConfirm = (value: string) => {
+  const handleConfirmChange = (value: string) => {
     setConfirm(value);
     clearError('confirm');
   };
@@ -251,7 +262,7 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     errors,
     attempt,
     notice: showCode ? t('auth.sent', { count: CODE_LENGTH, email: trimmedEmail }) : notice,
-    pending,
+    isPending,
     isLogin,
     isForgot,
     showModeSwitch: !isForgot || (!loading && !user),
@@ -265,10 +276,10 @@ export function useAuthForm(onClose: () => void, initialMode: AuthMode, initialT
     goTo,
     sendCode,
     handleSubmit,
-    changeEmail,
-    changeCode,
-    changeUsername,
-    changePassword,
-    changeConfirm,
+    handleEmailChange,
+    handleCodeChange,
+    handleUsernameChange,
+    handlePasswordChange,
+    handleConfirmChange,
   };
 }

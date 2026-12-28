@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
 
-import type { User } from '../types';
+import type { ApiReviewAccess, User } from '../types';
 
 export interface AuthState {
   user: User | null;
+  access: ApiReviewAccess | null | undefined;
+  refreshAccess: () => Promise<ApiReviewAccess | undefined>;
   loading: boolean;
   signIn: (user: User) => void;
   signOut: () => Promise<void>;
@@ -12,7 +14,8 @@ export interface AuthState {
 export const AuthContext = createContext<AuthState | null>(null);
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
-  return ctx;
+  const context = useContext(AuthContext);
+
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>');
+  return context;
 }

@@ -1,20 +1,30 @@
-import { publicApi } from '../availability';
+import { isAxiosError } from 'axios';
 
 import { AUTH_SESSION } from '../../constants';
-import { AUTH } from '../endpoints';
-import { tokens } from './tokens';
 import type { TokenResponse } from '../../types';
 
-export const SESSION_EXPIRED = 'auth:session-expired';
+import { publicApi } from '../availability';
+import { AUTH } from '../endpoints';
+import { tokens } from './tokens';
 
 type SessionEvent = 'login' | 'logout' | 'settings';
+type ConsentListener = (id: string, enabled: boolean) => void;
 
+// Session event (AuthProvider)
+export const SESSION_EXPIRED = 'auth:session-expired';
+
+// Cross-tab sync
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_SESSION.channel);
-let timer = 0;
-let refreshing: Promise<TokenResponse> | null = null;
-const consentListeners = new Set<(id: string, enabled: boolean) => void>();
+const consentListeners = new Set<ConsentListener>();
 
-export function onConsentChange(listener: (id: string, enabled: boolean) => void) {
+let refreshTimer = 0;
+let refreshing: Promise<TokenResponse> | null = null;
+
+export function isSessionRejected(error: unknown) {
+  return isAxiosError(error) && error.response?.status === 401;
+}
+
+export function onConsentChange(listener: ConsentListener) {
   consentListeners.add(listener);
   return () => { consentListeners.delete(listener); };
 }
@@ -23,38 +33,40 @@ function notifyConsent(id: string, enabled: boolean) {
   consentListeners.forEach((listener) => listener(id, enabled));
 }
 
-function schedule(expiresIn: number) {
-  clearTimeout(timer);
+function scheduleRefresh(expiresIn: number) {
+  clearTimeout(refreshTimer);
   const delay = Math.max(AUTH_SESSION.minDelay, expiresIn * 1000 - AUTH_SESSION.refreshAhead);
-  timer = window.setTimeout(() => void refreshSession().catch(() => {}), delay);
+  refreshTimer = window.setTimeout(() => void refreshSession().catch(() => {}), delay);
 }
 
-function apply(data: TokenResponse) {
+function applySession(data: TokenResponse) {
   tokens.set(data.access_token);
-  schedule(data.expires_in);
+  scheduleRefresh(data.expires_in);
 }
 
-// refresh_token
 export function startSession(data: TokenResponse) {
-  apply(data);
+  applySession(data);
   channel?.postMessage('login' satisfies SessionEvent);
 }
 
-export function endSession(notify = true) {
-  clearTimeout(timer);
+export function endSession(shouldNotify = true) {
+  clearTimeout(refreshTimer);
   tokens.clear();
-  if (notify) channel?.postMessage('logout' satisfies SessionEvent);
+  if (shouldNotify) channel?.postMessage('logout' satisfies SessionEvent);
 }
 
+async function requestRefresh() {
+  const { data } = await publicApi.post<TokenResponse>(AUTH.refresh, null, { withCredentials: true });
+  applySession(data);
+  notifyConsent(data.user.id, data.user.ai_consent === true);
+  return data;
+}
 
 export function refreshSession() {
-  const run = () =>
-    publicApi.post<TokenResponse>(AUTH.refresh, null, { withCredentials: true }).then(({ data }) => {
-      apply(data);
-      notifyConsent(data.user.id, data.user.ai_consent === true);
-      return data;
-    });
-  refreshing ??= (navigator.locks ? navigator.locks.request(AUTH_SESSION.lock, run) : run()).finally(() => {
+  if (refreshing) return refreshing;
+
+  const request = navigator.locks ? navigator.locks.request(AUTH_SESSION.lock, requestRefresh) : requestRefresh();
+  refreshing = request.finally(() => {
     refreshing = null;
   });
   return refreshing;
@@ -72,14 +84,16 @@ export async function syncConsent(id: string, enabled: boolean) {
   return refreshSettings();
 }
 
-// вход или выход в другой вкладке
+// Cross-tab events
 export function onSessionChange(listener: (event: SessionEvent) => void) {
   if (!channel) return () => {};
-  const handle = ({ data }: MessageEvent<SessionEvent>) => {
+
+  const handleMessage = ({ data }: MessageEvent<SessionEvent>) => {
     if (data === 'logout') endSession(false);
     if (data === 'settings' && tokens.hasSession) void refreshSettings().catch(() => {});
     if (data === 'login' || data === 'logout') listener(data);
   };
-  channel.addEventListener('message', handle);
-  return () => channel.removeEventListener('message', handle);
+
+  channel.addEventListener('message', handleMessage);
+  return () => channel.removeEventListener('message', handleMessage);
 }

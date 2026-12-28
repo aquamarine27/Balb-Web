@@ -1,5 +1,7 @@
+// API base URL
 export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1';
 
+// Account routes (Auth)
 export const AUTH = {
   register: '/auth/register',
   registerConfirm: '/auth/register/confirm',
@@ -13,6 +15,7 @@ export const AUTH = {
   me: '/auth/me',
 } as const;
 
+// Test routes (Tests)
 export const TESTS = {
   list: '/tests',
   categories: '/tests/categories',

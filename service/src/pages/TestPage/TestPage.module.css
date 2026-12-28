@@ -16,8 +16,11 @@
 }
 
 .questionInner {
+  position: relative;
   display: grid;
   justify-items: center;
+  overflow: clip;
+  overflow-clip-margin: 0.25rem;
 }
 
 .question {
@@ -30,7 +33,7 @@
   text-align: center;
 }
 
-/* плашка «How it works» над вступлением */
+/* Intro label (TestPage) */
 .eyebrow {
   user-select: none;
   padding: 0.3rem 0.8rem;
@@ -109,7 +112,7 @@
     outline-offset: 3px;
   }
 
-  /* последний вопрос — кнопка к результату */
+  /* Final answer (TestPage) */
   &[data-last='true'] {
     background: var(--accent);
     color: var(--nav-on-accent);
@@ -145,7 +148,7 @@
     background: var(--accent-bg);
     color: var(--accent);
 
-    /* шеврон подаётся в сторону перехода */
+    /* Chevron motion (TestPage) */
     & .chevron {
       translate: calc(-15% + var(--nudge)) 0;
     }
@@ -234,7 +237,7 @@
   }
 }
 
-/*для телефона */
+/* Mobile layout (TestPage) */
 @media (max-width: 640px) {
   .page {
     grid-template-rows: minmax(0, 1fr) auto minmax(0, 0.35fr) auto;
@@ -250,7 +253,7 @@
     align-self: center;
   }
 
-  /* точки от края до края экрана */
+  /* Full-width dots (AnswerSlider) */
   .answer {
     justify-self: start;
     width: 100vw;
@@ -268,21 +271,30 @@
   }
 }
 
-/* An educational step replaces the slider, without adding a question. */
+/* Education card (TestPage) */
 .card {
   display: grid;
-  gap: clamp(1.5rem, 8svh, 4.5rem);
-  width: min(100%, 24rem);
+  gap: clamp(1rem, 3svh, 1.75rem);
+  width: min(100%, 28rem);
   color: var(--text-h);
   text-align: center;
   overflow-wrap: anywhere;
   white-space: pre-line;
   font-size: 1rem;
-  line-height: 1.25;
+  line-height: 1.5;
   text-wrap: balance;
 
   & .heading {
     font-size: 1.375rem;
+  }
+
+  @media (width > 900px) {
+    width: min(100%, 31.5rem);
+    font-size: 1.125rem;
+
+    & .heading {
+      font-size: 1.625rem;
+    }
   }
 }
 
@@ -298,28 +310,50 @@
   }
 }
 
-.page[data-card] {
-  grid-template-rows: auto auto;
-  align-content: center;
-  gap: clamp(2rem, 21svh, 11rem);
-  padding-block: 1rem 5rem;
+.stepContent {
+  display: contents;
+}
 
-  & .bottom {
-    align-items: center;
+@media (prefers-reduced-motion: reduce) {
+  .arrow,
+  .arrow .chevron {
+    transition: none;
   }
+}
 
-  & .exit, & .count {
-    color: var(--text);
-    font-size: var(--fs-small);
-    font-weight: var(--fw-text);
+.stepContent:has(.options, .select) .question {
+  min-height: 0;
+}
+
+.page[data-choice] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 3svh, 2rem);
+  overflow-wrap: anywhere;
+
+  @media (max-width: 640px) {
+    position: relative;
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    & .nav { grid-row: 3; }
+    & .bottom { position: absolute; top: 1.875rem; }
+    & .arrow { width: 4rem; height: 3rem; }
   }
+}
 
-  & .exit {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
+/* Stable navigation (TestPage) */
+.page[data-education] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: clamp(1rem, 3svh, 2rem);
 
-    & .chevron { display: none; }
+  & .stepContent {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    justify-items: center;
+    align-content: center;
+    gap: inherit;
   }
 
   & .nav {
@@ -328,9 +362,6 @@
 
   @media (max-width: 640px) {
     position: relative;
-    grid-template-rows: 1fr auto;
-    gap: 2rem;
-    padding-block: 5.625rem max(1rem, env(safe-area-inset-bottom));
 
     & .bottom {
       position: absolute;
@@ -342,4 +373,68 @@
       height: 3rem;
     }
   }
+}
+
+.page[data-card] .arrow:last-child {
+  background: var(--accent);
+  color: light-dark(var(--nav-on-accent), var(--bg));
+  box-shadow: 0 0.25rem 0.875rem color-mix(in srgb, var(--accent) 25%, transparent);
+
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      background: color-mix(in srgb, var(--accent) 90%, var(--text-h));
+      color: light-dark(var(--nav-on-accent), var(--bg));
+    }
+  }
+}
+
+.options, .select {
+  width: min(100%, 28rem);
+}
+
+.options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option, .select {
+  min-height: 2.875rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  background: var(--surface);
+  color: var(--text-h);
+  font: inherit;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  text-align: left;
+  transition: background-color 0.15s, border-color 0.15s;
+
+  & input {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  &:has(:checked) {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    &:hover { border-color: var(--accent); }
+  }
+}
+
+.select:focus-visible, .option:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

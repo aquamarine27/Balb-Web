@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-import Typed from './Typed';
 import { useTyping } from './useTyping';
+
+import Typed from './Typed';
+
 import styles from '../AuthModal.module.css';
+
+// Phrase delays (ms)
+const AUTO_DELAY = 6000;
+const HOVER_DELAY = 2000;
 
 interface Props {
   children: string;
@@ -13,43 +19,46 @@ interface Props {
 
 export default function TextLink({ children, phrases, auto = false, onClick }: Props) {
   const ref = useRef<HTMLButtonElement>(null);
-  const [active, setActive] = useState(false);
+  const [isActive, setIsActive] = useState(false);
   const [index, setIndex] = useState(0);
+
   const sequence = auto ? [children, ...phrases] : phrases;
-  const target = auto || active ? sequence[index % sequence.length] : children;
+  const target = auto || isActive ? sequence[index % sequence.length] : children;
   const text = useTyping(target, children);
+
+  const showCaret = (isActive && !auto) || text !== target;
 
   useEffect(() => {
     if (text !== target) return;
-    if (!auto && !active) {
+    if (!auto && !isActive) {
       if (ref.current) ref.current.style.width = '';
       return;
     }
-    const id = setTimeout(() => setIndex((i) => (i + 1) % sequence.length), auto ? 6000 : 2000);
+    const id = setTimeout(() => setIndex((i) => (i + 1) % sequence.length), auto ? AUTO_DELAY : HOVER_DELAY);
     return () => clearTimeout(id);
-  }, [text, target, active, auto, sequence.length]);
+  }, [text, target, isActive, auto, sequence.length]);
 
-  const on = () => {
+  const handleActivate = () => {
     if (auto) return;
     if (ref.current) ref.current.style.width = `${ref.current.offsetWidth}px`;
     setIndex(0);
-    setActive(true);
+    setIsActive(true);
   };
-  const off = () => setActive(false);
+
+  const handleDeactivate = () => setIsActive(false);
 
   return (
-    <button
+    <button className={styles.link}
       ref={ref}
       type="button"
-      className={styles.link}
       aria-label={children}
       onClick={onClick}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && on()}
-      onPointerLeave={off}
-      onFocus={on}
-      onBlur={off}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && handleActivate()}
+      onPointerLeave={handleDeactivate}
+      onFocus={handleActivate}
+      onBlur={handleDeactivate}
     >
-      <Typed text={text} caret={(active && !auto) || text !== target} />
+      <Typed text={text} caret={showCaret} />
     </button>
   );
 }

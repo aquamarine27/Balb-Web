@@ -12,13 +12,17 @@
 .label {
   user-select: none;
   display: grid;
-  height: 1.5em;
+  min-height: 1.5em;
+  width: 100%;
+  padding-inline: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--accent);
   font-size: var(--fs-text);
   font-weight: var(--fw-heading);
-  white-space: nowrap;
+  text-wrap: balance;
 
-  /* старая и новая подпись в одной клетке — плавно сменяют друг друга */
+  /* Label crossfade */
   & > * {
     grid-area: 1 / 1;
     justify-self: center;
