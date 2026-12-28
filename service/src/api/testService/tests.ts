@@ -1,10 +1,37 @@
+import { isAxiosError } from 'axios';
+
 import { getLocale } from '../../i18n';
-import axios from 'axios';
+import type {
+  ApiCategory,
+  ApiReviewAccess,
+  ApiTest,
+  ApiTestPreview,
+  ApiTestResult,
+  ApiTestReview,
+  ApiTestSummary,
+  Test,
+} from '../../types';
+
 import api from '../axiosInstance';
 import { publicApi } from '../availability';
 import { TESTS } from '../endpoints';
-import type { ApiCategory, ApiReviewAccess, ApiTest, ApiTestPreview, ApiTestResult, ApiTestReview, ApiTestSummary, Test } from '../../types';
 
+interface Submission {
+  order_seed?: string;
+  test_version: number;
+  answers: { question_id: number; value: number }[];
+}
+
+interface SavedReview {
+  attempt_id: number;
+  result: ApiTestReview;
+}
+
+// Supported test schema
+const MAX_SCHEMA_VERSION = 2;
+
+// Default page size
+const DEFAULT_PAGE_SIZE = 20;
 
 export function safeImageUrl(url?: string) {
   if (!url) return null;
@@ -25,10 +52,16 @@ function toTest(raw: ApiTestSummary): Test {
   };
 }
 
-// пустой query — все тесты
-export async function searchTests(query = '', limit = 20, signal?: AbortSignal, categoryId?: number) {
+// Test catalog
+export async function searchTests(query = '', limit = DEFAULT_PAGE_SIZE, signal?: AbortSignal, categoryId?: number) {
   const { data } = await api.get<{ tests: ApiTestSummary[]; total: number }>(TESTS.list, {
-    params: { max_schema_version: 2, q: query || undefined, limit, categories: categoryId, locale: getLocale() },
+    params: {
+      max_schema_version: MAX_SCHEMA_VERSION,
+      q: query || undefined,
+      limit,
+      categories: categoryId,
+      locale: getLocale(),
+    },
     signal,
   });
   return { tests: data.tests.map(toTest), total: data.total };
@@ -52,19 +85,17 @@ export async function getCategories(signal?: AbortSignal) {
 export async function getTest(id: number, signal?: AbortSignal, seed?: string) {
   const { data } = await api.get<ApiTest>(TESTS.one(id), {
     signal,
-    params: { locale: getLocale(), max_schema_version: 2, order_seed: seed },
+    params: { locale: getLocale(), max_schema_version: MAX_SCHEMA_VERSION, order_seed: seed },
   });
   return { ...data, image_url: safeImageUrl(data.image_url) ?? undefined };
 }
 
-interface Submission {
-  order_seed?: string;
-  test_version: number;
-  answers: { question_id: number; value: number }[];
-}
-
+// Guest preview
 export async function previewResult(id: number, body: Submission, signal?: AbortSignal) {
-  const { data } = await publicApi.post<ApiTestPreview>(TESTS.preview(id), body, { signal, params: { locale: getLocale() } });
+  const { data } = await publicApi.post<ApiTestPreview>(TESTS.preview(id), body, {
+    signal,
+    params: { locale: getLocale() },
+  });
   return data;
 }
 
@@ -83,7 +114,7 @@ export async function getLatestResult(id: number, signal: AbortSignal) {
     const { data } = await api.get<ApiTestResult>(TESTS.results(id), { signal, params: { locale: getLocale() } });
     return data;
   } catch (error) {
-    if (axios.isAxiosError(error) && error.response?.status === 404) return null;
+    if (isAxiosError(error) && error.response?.status === 404) return null;
     throw error;
   }
 }
@@ -94,12 +125,17 @@ export async function getReviewAccess(signal: AbortSignal) {
 }
 
 export async function getSavedReview(attemptId: number, signal: AbortSignal) {
-  const { data } = await api.get<{ reviews: { attempt_id: number; result: ApiTestReview }[] }>(TESTS.reviews, { signal, params: { locale: getLocale() } });
+  const { data } = await api.get<{ reviews: SavedReview[] }>(TESTS.reviews, {
+    signal,
+    params: { locale: getLocale() },
+  });
   return data.reviews?.find((item) => item.attempt_id === attemptId)?.result;
 }
 
-// placeholder: для последних результатов в профиле
-export async function getMyResults(limit = 20) {
-  const { data } = await api.get<{ results: ApiTestResult[]; total: number }>(TESTS.myResults, { params: { limit, locale: getLocale() } });
+// Result history (Profile)
+export async function getMyResults(limit = DEFAULT_PAGE_SIZE) {
+  const { data } = await api.get<{ results: ApiTestResult[]; total: number }>(TESTS.myResults, {
+    params: { limit, locale: getLocale() },
+  });
   return data;
 }
