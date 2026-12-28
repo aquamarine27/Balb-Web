@@ -4,11 +4,11 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 
 import { getErrorCode } from '../../api/authService/auth';
 import { refreshSession } from '../../api/authService/session';
-import { getReviewAccess, getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests';
+import { getSavedReview, getTestReview, safeImageUrl } from '../../api/testService/tests';
 import { EASE } from '../../constants';
 import { useAuth } from '../../hooks/useAuth';
 import type { TestRunResult } from '../../hooks/useTestRun';
-import type { ApiReviewAccess, ApiTestReview } from '../../types';
+import type { ApiTestReview } from '../../types';
 import { useMessages } from '../../i18n';
 
 import EducationSlider from './parts/EducationSlider';
@@ -141,9 +141,8 @@ function ConsentPrompt({ testId }: { testId: number }) {
 
 function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: number; locale: string }) {
   const { TEST_TEXTS, LOAD_ERROR, language, t } = useMessages();
-  const { user } = useAuth();
+  const { user, access, refreshAccess } = useAuth();
   const [review, setReview] = useState<ApiTestReview>();
-  const [access, setAccess] = useState<ApiReviewAccess>();
   const [isChecking, setChecking] = useState(true);
   const [checkAttempt, setCheckAttempt] = useState(0);
   const [isPending, setPending] = useState(false);
@@ -163,17 +162,16 @@ function Analysis({ attemptId, testId, locale }: { attemptId: number; testId: nu
     const { signal } = controller;
 
     Promise.allSettled([
-      hasConsent ? getReviewAccess(signal) : undefined,
+      hasConsent ? refreshAccess() : undefined,
       getSavedReview(attemptId, signal),
     ]).then(([profile, saved]) => {
       if (signal.aborted) return;
-      if (profile.status === 'fulfilled' && saved.status === 'fulfilled') setAccess(profile.value);
-      else setError('unavailable');
+      if (profile.status === 'rejected' || saved.status === 'rejected') setError('unavailable');
       if (saved.status === 'fulfilled') setReview(saved.value);
       setChecking(false);
     });
     return () => controller.abort();
-  }, [attemptId, checkAttempt, hasConsent]);
+  }, [attemptId, checkAttempt, hasConsent, refreshAccess]);
 
   const handleRetryCheck = () => {
     setChecking(true);
@@ -338,8 +336,6 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
           </ul>
         )}
 
-        {cards && cards.length > 0 && <EducationSlider key={result.completed_at} cards={cards} />}
-
         {canReview && <h2>{TEST_TEXTS.analysis}</h2>}
         {showOutdatedReview && <p>{TEST_TEXTS.outdatedReview}</p>}
         {(canReview || !saved) && <div className={styles.analysis}
@@ -383,6 +379,8 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
             </>
           )}
         </div>}
+
+        {cards && cards.length > 0 && <EducationSlider key={result.completed_at} cards={cards} />}
       </motion.div>
       <div className={styles.actions}>
         <Link className={styles.exit}

@@ -12,11 +12,15 @@
 .label {
   user-select: none;
   display: grid;
-  height: 1.5em;
+  min-height: 1.5em;
+  width: 100%;
+  padding-inline: 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--accent);
   font-size: var(--fs-text);
   font-weight: var(--fw-heading);
-  white-space: nowrap;
+  text-wrap: balance;
 
   /* Label crossfade */
   & > * {
@@ -77,21 +81,5 @@
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
-  }
-}
-
-.poles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
-  width: 100%;
-  padding-inline: 1rem;
-  overflow-wrap: anywhere;
-  color: var(--accent);
-  font-weight: var(--fw-heading);
-  font-size: var(--fs-text);
-
-  & > :last-child {
-    text-align: right;
   }
 }

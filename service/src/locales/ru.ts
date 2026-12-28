@@ -87,6 +87,9 @@ export default {
 
   // Profile settings (Profile, AvatarPicker, NavBar)
   PROFILE_TEXTS: {
+    subscribed: 'Premium',
+    subscriberProfile: 'Профиль, подписка активна',
+    retrySubscription: 'Проверить подписку ещё раз',
     title: 'Профиль',
     changeAvatar: 'Изменить',
     chooseAvatar: 'Выбрать аватар',
@@ -239,6 +242,17 @@ export default {
 
   // Answer slider (AnswerSlider)
   ANSWER_LABELS: ['Не согласен', 'Скорее не согласен', 'Не уверен', 'Скорее согласен', 'Согласен'],
+  SCALE_LABELS: {
+    agreement: ['Скорее не согласен', 'Не уверен', 'Скорее согласен'],
+    frequency: ['Редко', 'Иногда', 'Часто'],
+    likelihood: ['Маловероятно', 'Шансы равны', 'Вероятно'],
+    importance: ['Скорее не важно', 'Умеренно важно', 'Скорее важно'],
+    intensity: ['Слабо', 'Умеренно', 'Сильно'],
+    confidence: ['Скорее не уверен', 'Сомневаюсь', 'Скорее уверен'],
+    preference: ['Скорее не нравится', 'Нейтрально', 'Скорее нравится'],
+    profundity: ['Скорее не глубоко', 'Средне', 'Скорее глубоко'],
+    custom: ['Ближе к началу шкалы', 'Посередине', 'Ближе к концу шкалы'],
+  },
 
   // Search placeholders (SearchModal)
   SEARCH_PLACEHOLDER: {

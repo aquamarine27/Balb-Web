@@ -86,6 +86,9 @@ export default {
 
   // Profile settings (Profile, AvatarPicker, NavBar)
   PROFILE_TEXTS: {
+    subscribed: 'Premium',
+    subscriberProfile: 'Profile, active subscription',
+    retrySubscription: 'Retry subscription check',
     title: 'Profile',
     changeAvatar: 'change',
     chooseAvatar: 'Choose an avatar',
@@ -239,6 +242,17 @@ export default {
 
   // Answer slider (AnswerSlider)
   ANSWER_LABELS: ['Disagree', 'Mostly disagree', 'Not sure', 'Mostly agree', 'Agree'],
+  SCALE_LABELS: {
+    agreement: ['Mostly disagree', 'Not sure', 'Mostly agree'],
+    frequency: ['Rarely', 'Sometimes', 'Often'],
+    likelihood: ['Unlikely', 'Even odds', 'Likely'],
+    importance: ['Slightly important', 'Moderately important', 'Quite important'],
+    intensity: ['Weak', 'Moderate', 'Strong'],
+    confidence: ['Not very confident', 'Somewhat confident', 'Quite confident'],
+    preference: ['Somewhat dislike', 'Neutral', 'Somewhat like'],
+    profundity: ['Slightly profound', 'Moderately profound', 'Quite profound'],
+    custom: ['Near the start', 'In the middle', 'Near the end'],
+  },
 
   // Search placeholders (SearchModal)
   SEARCH_PLACEHOLDER: {

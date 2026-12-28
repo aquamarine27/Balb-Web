@@ -4,6 +4,7 @@ import { logout, restoreSession } from '../api/authService/auth';
 import { onConsentChange, onSessionChange, SESSION_EXPIRED } from '../api/authService/session';
 import { tokens } from '../api/authService/tokens';
 import { AuthContext } from '../hooks/useAuth';
+import { useSubscription } from '../hooks/useSubscription';
 import type { User } from '../types';
 
 import ErrorScreen from '../pages/ErrorScreen/ErrorScreen';
@@ -16,6 +17,7 @@ export default function AuthProvider({ children }: Props) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(() => tokens.hasSession);
   const [isUnavailable, setIsUnavailable] = useState(false);
+  const { access, refreshAccess } = useSubscription(user?.id);
 
   useEffect(() => {
     return onConsentChange((id, aiConsent) => {
@@ -67,10 +69,12 @@ export default function AuthProvider({ children }: Props) {
 
   const value = useMemo(() => ({
     user,
+    access,
+    refreshAccess,
     loading: isLoading,
     signIn: setUser,
     signOut: handleSignOut,
-  }), [user, isLoading, handleSignOut]);
+  }), [user, access, refreshAccess, isLoading, handleSignOut]);
 
   if (isUnavailable) return <ErrorScreen kind="OFF" onRetry={() => window.location.reload()} />;
 

@@ -124,7 +124,7 @@ export interface ApiTestReview {
 
 export interface ApiReviewAccess {
   subscribed: boolean;
-  free_monthly: {
+  free_monthly?: {
     resets_at: string;
     features: { reviews: { remaining: number; limit: number; reserved: number } };
   };

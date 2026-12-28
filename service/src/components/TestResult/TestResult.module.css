@@ -106,13 +106,14 @@
 
 .scale {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3ch;
+  grid-template-columns: minmax(0, 1fr) minmax(3.5ch, max-content);
   gap: 0.375rem 1rem;
   font-size: var(--fs-small);
   font-variant-numeric: tabular-nums;
 
   & > span:nth-child(2) {
     text-align: right;
+    white-space: nowrap;
   }
 
   &:nth-child(5n + 1) { --bar: var(--score-blue); }

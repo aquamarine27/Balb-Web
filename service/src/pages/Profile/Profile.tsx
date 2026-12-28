@@ -16,7 +16,7 @@ import styles from './Profile.module.css';
 
 export default function Profile() {
   const { PROFILE_TEXTS, SEO } = useMessages();
-  const { user, signIn, signOut } = useAuth();
+  const { user, signIn, signOut, access, refreshAccess } = useAuth();
   const navigate = useNavigate();
   const [isUpdatingConsent, setUpdatingConsent] = useState(false);
   const [isLeaving, setLeaving] = useState(false);
@@ -46,7 +46,11 @@ export default function Profile() {
         <div className={styles.avatar}
           aria-hidden="true"
         >
-          <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
+          <Avatar
+            index={user.avatarIndex}
+            backgroundIndex={user.backgroundIndex}
+            isSubscribed={access?.subscribed}
+          />
         </div>
         <button className={styles.change}
           type="button"
@@ -58,6 +62,14 @@ export default function Profile() {
         >
           {PROFILE_TEXTS.changeAvatar}
         </button>
+        {access === null && (
+          <button className={styles.retrySubscription}
+            type="button"
+            onClick={() => void refreshAccess().catch(() => {})}
+          >
+            {PROFILE_TEXTS.retrySubscription}
+          </button>
+        )}
         {isChoosingAvatar && (
           <AvatarPicker
             avatarIndex={user.avatarIndex}

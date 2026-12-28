@@ -23,7 +23,7 @@ interface Props {
 
 export default function NameEditor({ status, disabled, onStatusChange }: Props) {
   const { PROFILE_ERRORS, PROFILE_TEXTS } = useMessages();
-  const { user, signIn } = useAuth();
+  const { user, signIn, access } = useAuth();
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<'input' | 'submit' | keyof typeof PROFILE_ERRORS | 'saveError'>();
   const [nameContentRef, nameContentSize] = useSize<HTMLDivElement>();
@@ -144,7 +144,15 @@ export default function NameEditor({ status, disabled, onStatusChange }: Props) 
               <ProfileIcon name="name" />
               {PROFILE_TEXTS.name}
             </span>
-            <span className={styles.value}>{user.username}</span>
+            <span className={styles.identity}>
+              <span className={styles.value}>{user.username}</span>
+              {access?.subscribed && (
+                <span className={styles.premium}>
+                  <ProfileIcon name="crown" />
+                  {PROFILE_TEXTS.subscribed}
+                </span>
+              )}
+            </span>
           </button>
         )}
       </div>

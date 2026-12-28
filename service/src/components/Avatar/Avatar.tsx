@@ -7,9 +7,10 @@ import styles from './Avatar.module.css';
 interface Props {
   index: number;
   backgroundIndex: number;
+  isSubscribed?: boolean;
 }
 
-export default function Avatar({ index, backgroundIndex }: Props) {
+export default function Avatar({ index, backgroundIndex, isSubscribed }: Props) {
   const hatId = useId();
 
   const avatar = AVATARS.find((item) => item.index === index) ?? AVATARS[0];
@@ -17,6 +18,7 @@ export default function Avatar({ index, backgroundIndex }: Props) {
 
   return (
     <span className={styles.frame}
+      data-premium={isSubscribed || undefined}
       aria-hidden="true"
     >
       <span className={`${styles.badge} ${styles.swatch}`}

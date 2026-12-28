@@ -29,7 +29,7 @@ const COLOR_CHECK_INTERVAL = 500;
 
 export default function NavBar({ profile }: Props) {
   const { common, PROFILE_TEXTS } = useMessages();
-  const { user, loading } = useAuth();
+  const { user, loading, access } = useAuth();
   const handleLogoClick = useLogoClick();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -152,11 +152,16 @@ export default function NavBar({ profile }: Props) {
         {user ? (
           <Link className={styles.avatar}
             to="/profile"
-            aria-label={PROFILE_TEXTS.title}
+            aria-label={access?.subscribed ? PROFILE_TEXTS.subscriberProfile : PROFILE_TEXTS.title}
+            title={access?.subscribed ? PROFILE_TEXTS.subscriberProfile : undefined}
             draggable={false}
             {...onIntent(Profile.preload)}
           >
-            <Avatar index={user.avatarIndex} backgroundIndex={user.backgroundIndex} />
+            <Avatar
+              index={user.avatarIndex}
+              backgroundIndex={user.backgroundIndex}
+              isSubscribed={access?.subscribed}
+            />
           </Link>
         ) : (
           !loading && (

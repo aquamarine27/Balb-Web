@@ -47,7 +47,7 @@ const labelMotion = {
 };
 
 export default function AnswerSlider({ scale, value, onChange, demo = false }: Props) {
-  const { ANSWER_LABELS, TEST_TEXTS } = useMessages();
+  const { ANSWER_LABELS, SCALE_LABELS, TEST_TEXTS } = useMessages();
   const fieldRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
@@ -73,7 +73,10 @@ export default function AnswerSlider({ scale, value, onChange, demo = false }: P
   const index = demo ? demoIndex : labelIndex(value);
   const [shown, setShown] = useState({ index, dir: 1 });
 
-  const label = ANSWER_LABELS[index] ?? '';
+  const labels = scale
+    ? [scale.min_label, ...(SCALE_LABELS[scale.type] ?? SCALE_LABELS.custom), scale.max_label]
+    : ANSWER_LABELS;
+  const label = labels[index];
   const sliderLabel = scale ? [TEST_TEXTS.answer, scale.min_label, scale.max_label].join(', ') : TEST_TEXTS.answer;
 
   if (shown.index !== index) setShown({ index, dir: index > shown.index ? 1 : -1 });
@@ -220,34 +223,25 @@ export default function AnswerSlider({ scale, value, onChange, demo = false }: P
 
   return (
     <div className={styles.slider}>
-      {scale ? (
-        <div className={styles.poles}
-          aria-hidden="true"
+      <div className={styles.label}
+        aria-hidden="true"
+      >
+        <AnimatePresence
+          initial={false}
+          custom={shown.dir}
         >
-          <span>{scale.min_label}</span>
-          <span>{scale.max_label}</span>
-        </div>
-      ) : (
-        <div className={styles.label}
-          aria-hidden="true"
-        >
-          <AnimatePresence
-            initial={false}
+          <motion.span
+            key={label}
             custom={shown.dir}
+            variants={labelMotion}
+            initial="enter"
+            animate="center"
+            exit="exit"
           >
-            <motion.span
-              key={label}
-              custom={shown.dir}
-              variants={labelMotion}
-              initial="enter"
-              animate="center"
-              exit="exit"
-            >
-              {label}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-      )}
+            {label}
+          </motion.span>
+        </AnimatePresence>
+      </div>
 
       <div className={styles.field}
         ref={fieldRef}
@@ -269,7 +263,7 @@ export default function AnswerSlider({ scale, value, onChange, demo = false }: P
           aria-valuemin={-1}
           aria-valuemax={1}
           aria-valuenow={value}
-          aria-valuetext={scale ? undefined : label}
+          aria-valuetext={label}
           onKeyDown={handleKeyDown}
         />
       </div>

@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
 
-import type { User } from '../types';
+import type { ApiReviewAccess, User } from '../types';
 
 export interface AuthState {
   user: User | null;
+  access: ApiReviewAccess | null | undefined;
+  refreshAccess: () => Promise<ApiReviewAccess | undefined>;
   loading: boolean;
   signIn: (user: User) => void;
   signOut: () => Promise<void>;
