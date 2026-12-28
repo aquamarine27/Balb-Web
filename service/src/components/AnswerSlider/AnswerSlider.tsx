@@ -169,33 +169,48 @@ export default function AnswerSlider({ scale, value, onChange, demo = false }: P
   return (
     <div className={styles.slider}>
       {scale ? (
-        <div className={styles.poles} aria-hidden="true">
+        <div className={styles.poles}
+          aria-hidden="true"
+        >
           <span>{scale.min_label}</span>
           <span>{scale.max_label}</span>
         </div>
       ) : (
-        <div className={styles.label} aria-hidden="true">
-          <AnimatePresence initial={false} custom={shown.dir}>
-            <motion.span key={label} custom={shown.dir} variants={labelMotion} initial="enter" animate="center" exit="exit">
+        <div className={styles.label}
+          aria-hidden="true"
+        >
+          <AnimatePresence
+            initial={false}
+            custom={shown.dir}
+          >
+            <motion.span
+              key={label}
+              custom={shown.dir}
+              variants={labelMotion}
+              initial="enter"
+              animate="center"
+              exit="exit"
+            >
               {label}
             </motion.span>
           </AnimatePresence>
         </div>
       )}
 
-      <div
+      <div className={styles.field}
         ref={fieldRef}
-        className={styles.field}
         style={{ '--knob': `${KNOB / 16}rem` } as CSSProperties}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
-        <div
+        <canvas className={styles.canvas}
+          ref={canvasRef}
+          aria-hidden="true"
+        />
+        <div className={styles.knob}
           ref={knobRef}
-          className={styles.knob}
           role="slider"
           tabIndex={0}
           aria-label={scale ? [TEST_TEXTS.answer, scale.min_label, scale.max_label].join(', ') : TEST_TEXTS.answer}

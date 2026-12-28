@@ -4,11 +4,13 @@ import { logout, restoreSession } from '../api/authService/auth';
 import { onConsentChange, onSessionChange, SESSION_EXPIRED } from '../api/authService/session';
 import { tokens } from '../api/authService/tokens';
 import { AuthContext } from '../hooks/useAuth';
+import ErrorScreen from '../pages/ErrorScreen/ErrorScreen';
 import type { User } from '../types';
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(() => tokens.hasSession);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => onConsentChange((id, aiConsent) => {
     setUser((current) => current && current.id === id && current.aiConsent !== aiConsent
@@ -22,6 +24,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     restoreSession()
       .then((me) => !cancelled && setUser(me))
+      .catch(() => !cancelled && setUnavailable(true))
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
@@ -33,7 +36,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener(SESSION_EXPIRED, onExpired);
     const off = onSessionChange((event) => {
       if (event === 'logout') setUser(null);
-      else void restoreSession().then(setUser);
+      else void restoreSession().then(setUser).catch(() => setUnavailable(true));
     });
     return () => {
       window.removeEventListener(SESSION_EXPIRED, onExpired);
@@ -48,5 +51,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ user, loading, signIn: setUser, signOut }), [user, loading, signOut]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  if (unavailable) {
+    return (
+      <ErrorScreen
+        kind="OFF"
+        onRetry={() => window.location.reload()}
+      />
+    );
+  }
+
+  return (
+    <AuthContext.Provider
+      value={value}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }

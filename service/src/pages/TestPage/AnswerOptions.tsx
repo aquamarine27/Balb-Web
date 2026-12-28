@@ -1,6 +1,9 @@
 import { useMessages } from '../../i18n';
 import type { ResponseScale } from '../../types';
+
 import styles from './TestPage.module.css';
+
+const MAX_RADIO_OPTIONS = 7;
 
 interface Props {
   options: Extract<ResponseScale, { mode: 'discrete' }>['options'];
@@ -11,26 +14,36 @@ interface Props {
 export default function AnswerOptions({ options, value, onChange }: Props) {
   const { TEST_INTRO, TEST_TEXTS } = useMessages();
 
-  if (options.length > 7) {
+  if (options.length > MAX_RADIO_OPTIONS) {
     return (
-      <select
-        className={styles.select}
+      <select className={styles.select}
         aria-label={TEST_TEXTS.answer}
         value={value ?? ''}
         onChange={(event) => onChange(Number(event.target.value))}
       >
-        <option value="" disabled>{TEST_INTRO.choose}</option>
+        <option
+          value=""
+          disabled
+        >{TEST_INTRO.choose}</option>
         {options.map((option) => (
-          <option key={option.raw_value} value={option.value}>{option.label}</option>
+          <option
+            key={option.raw_value}
+            value={option.value}
+          >{option.label}</option>
         ))}
       </select>
     );
   }
 
   return (
-    <div role="radiogroup" aria-label={TEST_TEXTS.answer} className={styles.options}>
+    <div className={styles.options}
+      role="radiogroup"
+      aria-label={TEST_TEXTS.answer}
+    >
       {options.map((option) => (
-        <label key={option.raw_value} className={styles.option}>
+        <label className={styles.option}
+          key={option.raw_value}
+        >
           <input
             type="radio"
             name="answer"

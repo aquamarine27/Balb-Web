@@ -43,7 +43,7 @@ function restoreRun(id: number, key: string, owner?: string) {
     if (!Number.isSafeInteger(entry.step) || entry.step < 0 || !Number.isSafeInteger(entry.version)) return null;
     if (entry.seed !== undefined && !/^[a-f0-9]{16}$/i.test(entry.seed)) return null;
     const { result } = entry;
-    if (result && (owner || result.saved || result.test_id !== id || result.test_version !== entry.version ||
+    if (result && (result.saved || result.test_id !== id || result.test_version !== entry.version ||
         !Array.isArray(result.scores) || !Number.isFinite(Date.parse(result.completed_at)))) return null;
     return entry;
   } catch {
@@ -73,7 +73,11 @@ export function useTestRun(id: number) {
   const [step, setStep] = useState(restored?.step ?? 0);
   const [answers, setAnswers] = useState<Record<number, number>>(restored?.answers ?? {});
   const [practice, setPractice] = useState<number>();
-  const [finish, setFinish] = useState<TestFinish>(restored?.result ? 'done' : 'idle');
+  const [finish, setFinish] = useState<TestFinish>(() => {
+    if (!restored?.result) return 'idle';
+    // Retry manually (preview)
+    return restored.owner ? 'error' : 'done';
+  });
   const [result, setResult] = useState<TestRunResult | null>(restored?.result ?? null);
 
   // A guest may sign in to save a preview. Never carry a signed-in run to another account.

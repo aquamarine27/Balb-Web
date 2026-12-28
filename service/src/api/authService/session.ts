@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { publicApi } from '../availability';
 
 import { AUTH_SESSION } from '../../constants';
@@ -6,6 +7,10 @@ import { tokens } from './tokens';
 import type { TokenResponse } from '../../types';
 
 export const SESSION_EXPIRED = 'auth:session-expired';
+
+export function isSessionRejected(error: unknown) {
+  return isAxiosError(error) && error.response?.status === 401;
+}
 
 type SessionEvent = 'login' | 'logout' | 'settings';
 

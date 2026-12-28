@@ -43,11 +43,23 @@ export default function ErrorScreen({ kind, onRetry, meta }: Props) {
   }, [kind]);
 
   return (
-    <section className={styles.screen} aria-labelledby="error-title">
+    <section className={styles.screen}
+      aria-labelledby="error-title"
+    >
       <div className={styles.header}>
         {pathname !== '/' && (
-          <Link className={styles.exit} to="/" replace reloadDocument={kind === '451'}>
-            <svg width="10" height="16" viewBox="0 0 10 16" fill="none" aria-hidden="true">
+          <Link className={styles.exit}
+            to="/"
+            replace
+            reloadDocument={kind === '451'}
+          >
+            <svg
+              width="10"
+              height="16"
+              viewBox="0 0 10 16"
+              fill="none"
+              aria-hidden="true"
+            >
               <path
                 d="M8 1.5 1.5 8 8 14.5"
                 stroke="currentColor"
@@ -60,22 +72,29 @@ export default function ErrorScreen({ kind, onRetry, meta }: Props) {
           </Link>
         )}
       </div>
-      <button
-        className={styles.field}
+      <button className={styles.field}
         type="button"
         disabled={reduced}
         aria-label={reduced ? kind : kind + '. ' + ERRORS.hint}
       >
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas
+          ref={canvas}
+          aria-hidden="true"
+        />
       </button>
       <div className={styles.copy}>
-        <h1 id="error-title">{title}</h1>
+        <h1
+          id="error-title"
+        >{title}</h1>
         <p>{text}</p>
       </div>
       <div className={styles.actions}>
         {!reduced && <p className={styles.hint}>{ERRORS.hint}</p>}
         {onRetry && (
-          <button className={styles.retry} type="button" onClick={onRetry}>
+          <button className={styles.retry}
+            type="button"
+            onClick={onRetry}
+          >
             {ERRORS.retry}
           </button>
         )}

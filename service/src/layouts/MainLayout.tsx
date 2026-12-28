@@ -24,11 +24,18 @@ export default function MainLayout() {
   }, [pathname, lenis]);
 
   return (
-    <div className={fullscreen ? undefined : styles.layout} data-profile={profile || undefined} data-season={season ?? undefined}>
-      {!fullscreen && <NavBar profile={profile} />}
+    <div className={fullscreen ? undefined : styles.layout}
+      data-profile={profile || undefined}
+      data-season={season ?? undefined}
+    >
+      {!fullscreen && <NavBar
+        profile={profile}
+      />}
       <main className={fullscreen ? undefined : styles.main}>
         <Suspense>
-          <Outlet context={setFullscreen} />
+          <Outlet
+            context={setFullscreen}
+          />
         </Suspense>
       </main>
       {!fullscreen && !profile && !test && (

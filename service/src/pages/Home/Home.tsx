@@ -93,39 +93,47 @@ export default function Home() {
   }, [showSkeletons, catalog.offline]);
 
   if (catalog.offline && !category && location.pathname === '/') {
-    return <ErrorScreen kind="OFF" meta={null} onRetry={() => {
-      retry();
-      if (categoriesFailed) retryCategories();
-    }} />;
+    return <ErrorScreen
+      kind="OFF"
+      meta={null}
+      onRetry={() => {
+        retry();
+        if (categoriesFailed) retryCategories();
+      }}
+    />;
   }
 
   return (
     <div className={styles.home}>
       <h1 className={styles.srOnly}>{common.headline}</h1>
       {(featured.length > 0 || catalog.status === 'loading') && (
-        <Hero tests={featured} loading={catalog.status === 'loading'} />
+        <Hero
+          tests={featured}
+          loading={catalog.status === 'loading'}
+        />
       )}
 
-      <div
+      <div className={styles.filters}
         ref={filtersRef}
         id="categories"
         tabIndex={-1}
-        className={styles.filters}
         role="group"
         aria-label={common.filter}
         aria-busy={!filtersReady}
       >
         {categoriesFailed && (
-          <button type="button" className={styles.filter} onClick={retryCategories}>
+          <button className={styles.filter}
+            type="button"
+            onClick={retryCategories}
+          >
             {common.retry}
           </button>
         )}
         {categories?.length === 0 && <p>{common.noCategories}</p>}
         {categories?.map((item, i) => (
-          <button
+          <button className={styles.filter}
             key={item.id}
             type="button"
-            className={styles.filter}
             style={{ '--i': i } as CSSProperties}
             aria-pressed={item.id === category?.id}
             onClick={() => setCategory(item.id === category?.id ? null : item)}
@@ -135,15 +143,30 @@ export default function Home() {
         ))}
       </div>
 
-      <MotionConfig reducedMotion="user">
+      <MotionConfig
+        reducedMotion="user"
+      >
         {showSkeletons ? (
-          <div className={`${styles.grid} ${styles.loadingGrid}`} aria-busy="true">
-            {Array.from({ length: SKELETON_COUNT }, (_, i) => <CardSkeleton key={i} index={i} />)}
+          <div className={`${styles.grid} ${styles.loadingGrid}`}
+            aria-busy="true"
+          >
+            {Array.from({ length: SKELETON_COUNT }, (_, i) => <CardSkeleton
+              key={i}
+              index={i}
+            />)}
           </div>
         ) : (
-          <div ref={wrapRef} className={styles.gridWrap}>
-            <div ref={gridRef} className={styles.grid} aria-busy={!loaded}>
-              <AnimatePresence mode="popLayout" initial={false}>
+          <div className={styles.gridWrap}
+            ref={wrapRef}
+          >
+            <div className={styles.grid}
+              ref={gridRef}
+              aria-busy={!loaded}
+            >
+              <AnimatePresence
+                mode="popLayout"
+                initial={false}
+              >
                 {visible.map((test, i) => (
                   <motion.div
                     key={test.id}
@@ -158,7 +181,9 @@ export default function Home() {
                       layout: { type: 'spring', visualDuration: 0.7, bounce: 0 },
                     }}
                   >
-                    <Card test={test} />
+                    <Card
+                      test={test}
+                    />
                   </motion.div>
                 ))}
 

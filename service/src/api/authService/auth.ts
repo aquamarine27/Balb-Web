@@ -1,10 +1,9 @@
 import { isAxiosError } from 'axios';
 
 import api from '../axiosInstance';
-import { isRegionBlocked } from '../availability';
 import { AUTH } from '../endpoints';
 import { STORAGE_KEYS } from '../../constants';
-import { endSession, refreshSession, startSession } from './session';
+import { endSession, isSessionRejected, refreshSession, startSession } from './session';
 import type { ApiUser, TokenResponse, User } from '../../types';
 
 
@@ -42,7 +41,8 @@ export async function restoreSession() {
   try {
     return toUser((await refreshSession()).user);
   } catch (error) {
-    if (isAxiosError(error) && error.response && !isRegionBlocked(error)) endSession(false);
+    if (!isSessionRejected(error)) throw error;
+    endSession(false);
     return null;
   }
 }
