@@ -54,6 +54,16 @@
   font-weight: var(--fw-heading);
 }
 
+@media (width > 900px) {
+  .title {
+    font-size: max(0.875rem, 9cqi);
+  }
+
+  .duration {
+    font-size: max(0.6875rem, 6cqi);
+  }
+}
+
 .clockIcon {
   width: 1.1em;
   height: 1.1em;

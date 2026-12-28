@@ -152,6 +152,11 @@ export default {
     saveError: 'Не удалось сохранить результат.',
     save: 'Сохранить результат',
     cardTitle: 'Кстати',
+    insights: 'Пояснения к результату',
+    previousInsight: 'Предыдущее пояснение',
+    nextInsight: 'Следующее пояснение',
+    cardBack: 'Назад',
+    cardNext: 'Дальше',
   },
 
   // Error pages (ErrorScreen)

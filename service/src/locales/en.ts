@@ -151,6 +151,11 @@ export default {
     saveError: 'We couldn’t save your result.',
     save: 'Save result',
     cardTitle: 'By the way',
+    insights: 'Result insights',
+    previousInsight: 'Previous insight',
+    nextInsight: 'Next insight',
+    cardBack: 'Back',
+    cardNext: 'Continue',
   },
 
   // Error pages (ErrorScreen)

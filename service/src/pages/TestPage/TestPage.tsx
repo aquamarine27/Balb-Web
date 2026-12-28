@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { Link, useParams, useSearchParams } from 'react-router';
 
 import { EASE } from '../../constants';
@@ -25,6 +25,17 @@ import styles from './TestPage.module.css';
 // Special route (TestPage)
 const SPECIAL_TEST_ID = -2047;
 
+// Step transition (TestPage)
+const STEP_SHIFT = 24;
+const stepMotion = {
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: -direction * STEP_SHIFT,
+    scale: 0.985,
+    transition: { duration: 0.14, ease: 'easeOut' as const },
+  }),
+};
+
 export default function TestPage() {
   const { SEO } = useMessages();
   const { id } = useParams();
@@ -38,11 +49,35 @@ export default function TestPage() {
   return <TestRun key={testId} id={testId} />;
 }
 
+// Independent transitions (TestPage)
+function StepContent({ children }: { children: ReactNode }) {
+  const isPresent = useIsPresent();
+  const shouldReduceMotion = useReducedMotion();
+
+  return (
+    <motion.div className={styles.stepContent}
+      inert={!isPresent}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={shouldReduceMotion ? { duration: 0 } : {
+        duration: isPresent ? 0.22 : 0.12,
+        delay: isPresent ? 0.07 : 0,
+        ease: EASE,
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function TestRun({ id }: { id: number }) {
   const { SEO, LOAD_ERROR, TEST_TEXTS, TEST_INTRO, t } = useMessages();
   const run = useTestRun(id);
   const [, setParams] = useSearchParams();
   const [questionRef, questionSize] = useSize<HTMLDivElement>();
+  const shouldReduceMotion = useReducedMotion();
+  const [direction, setDirection] = useState(1);
 
   const { scale, card, isLast } = run;
   const isIntro = run.step === 0;
@@ -50,10 +85,7 @@ function TestRun({ id }: { id: number }) {
   const demo = useSliderDemo(run.load === 'ready' && isIntro && !isDiscrete);
 
   const hasSaveError = run.finish === 'error' || run.finish === 'offline' || run.finish === 'missing';
-  const questionExit =
-    run.test?.schema_version === 2
-      ? { opacity: 0, transition: { duration: 0 } }
-      : { opacity: 0, y: -12, filter: 'blur(4px)' };
+  const questionEntry = { opacity: 0, x: direction * STEP_SHIFT * (card ? 0.5 : 1), scale: 0.985 };
   const introTitle = isDiscrete ? TEST_INTRO.choose : TEST_INTRO.title;
   const introHint = isDiscrete ? TEST_INTRO.practice : scale ? TEST_INTRO.scale : TEST_INTRO.text;
   const heading = card ? card.title?.trim() || TEST_TEXTS.cardTitle : (run.question?.text ?? introTitle);
@@ -87,6 +119,16 @@ function TestRun({ id }: { id: number }) {
     run.setValue(value);
   }
 
+  function handlePrev() {
+    setDirection(-1);
+    run.prev();
+  }
+
+  function handleNext() {
+    setDirection(1);
+    return run.next();
+  }
+
   if (run.load === 'loading') return <Loader />;
   if (run.load === 'missing' || run.load === 'offline') {
     return (
@@ -110,6 +152,7 @@ function TestRun({ id }: { id: number }) {
   }
 
   const { test } = run;
+  const hasEducation = test.education?.some((item) => item.placement !== 'after_result' && item.text?.trim());
 
   if (!run.result && (run.finish === 'missing' || run.finish === 'offline')) {
     const isMissing = run.finish === 'missing';
@@ -162,61 +205,74 @@ function TestRun({ id }: { id: number }) {
 
   return (
     <div className={styles.page}
+      data-education={hasEducation || undefined}
       data-card={card ? true : undefined}
       data-choice={!card && isDiscrete ? true : undefined}
     >
-      <motion.div className={styles.questionBox}
-        animate={{ height: questionSize?.height ?? 'auto' }}
-        transition={{ duration: 0.5, ease: EASE }}
-      >
-        <div className={styles.questionInner}
-          ref={questionRef}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div className={card ? styles.card : styles.question}
-              key={run.step}
-              initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={questionExit}
-              transition={{ duration: 0.4, ease: EASE }}
+      <AnimatePresence initial={false}>
+        <StepContent key={card ? 'card-' + card.key : 'questions'}>
+          <motion.div className={styles.questionBox}
+            animate={{ height: card ? 'auto' : questionSize?.height ?? 'auto' }}
+            transition={{ duration: shouldReduceMotion || card ? 0 : 0.5, ease: EASE }}
+          >
+            <div className={styles.questionInner}
+              ref={card ? undefined : questionRef}
               aria-live="polite"
             >
-              {isIntro && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
-              <h1 className={styles.heading}>{heading}</h1>
-              {card && <CardText key={card.text} text={card.text} />}
-              {isIntro && <p className={styles.hint}>{introHint}</p>}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </motion.div>
+              <AnimatePresence
+                mode="popLayout"
+                initial={!isIntro}
+                custom={direction}
+              >
+                <motion.div className={card ? styles.card : styles.question}
+                  key={run.step}
+                  variants={stepMotion}
+                  initial={shouldReduceMotion ? false : questionEntry}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={shouldReduceMotion ? undefined : 'exit'}
+                  transition={shouldReduceMotion ? { duration: 0 } : {
+                    duration: card ? 0.38 : 0.32,
+                    delay: 0.07,
+                    ease: EASE,
+                  }}
+                >
+                  {isIntro && <span className={styles.eyebrow}>{TEST_TEXTS.intro}</span>}
+                  <h1 className={styles.heading}>{heading}</h1>
+                  {card && <CardText key={card.text} text={card.text} />}
+                  {isIntro && <p className={styles.hint}>{introHint}</p>}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.div>
 
-      {!card &&
-        (isDiscrete ? (
-          <AnswerOptions
-            key={run.step}
-            options={scale.options}
-            value={run.value}
-            onChange={run.setValue}
-          />
-        ) : (
-          <div className={styles.answer}>
-            {/* Reset demo (AnswerSlider) */}
-            <AnswerSlider
-              key={isIntro ? 'intro' : 'questions'}
-              demo={demo.active}
-              scale={scale}
-              value={run.value ?? 0}
-              onChange={handleSliderChange}
-            />
-          </div>
-        ))}
+          {!card &&
+            (isDiscrete ? (
+              <AnswerOptions
+                key={run.step}
+                options={scale.options}
+                value={run.value}
+                onChange={run.setValue}
+              />
+            ) : (
+              <div className={styles.answer}>
+                <AnswerSlider
+                  demo={demo.active}
+                  scale={scale}
+                  value={run.value ?? 0}
+                  onChange={handleSliderChange}
+                />
+              </div>
+            ))}
+        </StepContent>
+      </AnimatePresence>
 
       <TestNavigation
+        isCard={Boolean(card)}
         isIntro={isIntro}
         isLast={isLast}
         canAdvance={run.canAdvance}
-        onPrev={run.prev}
-        onNext={run.next}
+        onPrev={handlePrev}
+        onNext={handleNext}
       />
 
       <div className={styles.bottom}>
@@ -230,24 +286,12 @@ function TestRun({ id }: { id: number }) {
           />
           {TEST_TEXTS.exit}
         </Link>
-        {card ? (
-          <span className={styles.count}
-            role="progressbar"
-            aria-label={t('TEST_TEXTS.progress', { title: test.title })}
-            aria-valuemin={0}
-            aria-valuemax={run.total}
-            aria-valuenow={run.current}
-          >
-            {run.current}/{run.total}
-          </span>
-        ) : (
-          <TestProgress
-            title={test.title}
-            imageUrl={test.image_url}
-            current={run.current}
-            total={run.total}
-          />
-        )}
+        <TestProgress
+          title={test.title}
+          imageUrl={test.image_url}
+          current={run.current}
+          total={run.total}
+        />
       </div>
     </div>
   );

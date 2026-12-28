@@ -11,6 +11,8 @@ import type { TestRunResult } from '../../hooks/useTestRun';
 import type { ApiReviewAccess, ApiTestReview } from '../../types';
 import { useMessages } from '../../i18n';
 
+import EducationSlider from './parts/EducationSlider';
+
 import styles from './TestResult.module.css';
 
 interface Props {
@@ -285,6 +287,7 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
   const canReview = result.review_enabled !== false;
   const legacyOverall = !main && result.show_scales === undefined && scores.find((score) => score.key === 'overall');
   const scales = result.show_scales === false ? [] : scores.filter((score) => score !== legacyOverall);
+  const cards = result.education?.filter((card) => card.placement === 'after_result' && card.text?.trim());
   const showOutdatedReview = !canReview && saved && currentVersion !== result.test_version;
   // V2 scores can represent unbounded differences of means.
   const showRawScore = main?.type === 'numeric' && (schemaVersion === 2 || main.score < 0 || main.score > 100);
@@ -335,14 +338,7 @@ export default function TestResult({ result, currentVersion, schemaVersion, savi
           </ul>
         )}
 
-        {result.education?.map((card) => card.placement === 'after_result' && card.text?.trim() && (
-          <section className={styles.education}
-            key={card.key}
-          >
-            <h2>{card.title?.trim() || TEST_TEXTS.cardTitle}</h2>
-            <p>{card.text}</p>
-          </section>
-        ))}
+        {cards && cards.length > 0 && <EducationSlider key={result.completed_at} cards={cards} />}
 
         {canReview && <h2>{TEST_TEXTS.analysis}</h2>}
         {showOutdatedReview && <p>{TEST_TEXTS.outdatedReview}</p>}
