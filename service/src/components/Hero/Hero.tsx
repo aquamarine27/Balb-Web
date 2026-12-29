@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
-import { AnimatePresence, MotionConfig, motion, type PanInfo } from 'motion/react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Link } from 'react-router';
 
 import { useMessages } from '../../i18n';
-import { EASE } from '../../constants';
 import type { Test } from '../../types';
 import { onIntent } from '../../utils/lazyWithPreload';
 
@@ -16,79 +14,79 @@ interface Props {
   loading?: boolean;
 }
 
-// Slide timing (Hero)
-const AUTOPLAY_MS = 6000;
-const SLIDE_DURATION = 2;
-const SOFT_EASE = [0.45, 0, 0.55, 1] as const;
-
-// Swipe detection (Hero)
-const SWIPE_THRESHOLD = 60;
-const VELOCITY_WEIGHT = 0.2;
-
-// Cover fallback (Hero)
-const PLACEHOLDER_HUES = [300, 350, 250];
-
-const slideVariants = {
-  enter: (dir: number) => ({ opacity: 0, x: `${dir * 4}%`, scale: 1.06, zIndex: 1 }),
-  center: { opacity: 1, x: '0%', scale: 1, zIndex: 1 },
-  exit: (dir: number) => ({
-    x: `${dir * -2}%`,
-    scale: 1.06,
-    zIndex: 0,
-    transition: { duration: SLIDE_DURATION, ease: SOFT_EASE, zIndex: { duration: 0 } },
-  }),
-};
-
-const blur = (px: number) => (window.matchMedia('(pointer: coarse)').matches ? {} : { filter: `blur(${px}px)` });
-
-const wordVariants = {
-  enter: { opacity: 0, y: '35%', ...blur(10) },
-  center: (i: number) => ({
-    opacity: 1,
-    y: '0%',
-    ...blur(0),
-    transition: { duration: 1.7, ease: EASE, delay: 0.6 + i * 0.08 },
-  }),
-  exit: {
-    opacity: 0,
-    y: '-25%',
-    ...blur(10),
-    transition: { duration: 0.8, ease: SOFT_EASE },
-  },
-};
+// Swipe thresholds (px)
+const DRAG_DISTANCE = 8;
+const SWIPE_DISTANCE = 48;
+const FLICK_DISTANCE = 24;
+const FLICK_MS = 220;
 
 export default function Hero({ tests, loading = false }: Props) {
   const { common, t } = useMessages();
-  const [[index, direction], setSlide] = useState([0, 1]);
+  const [activeId, setActiveId] = useState<number>();
   const heroRef = useRef<HTMLElement>(null);
+  const gesture = useRef<{ id: number; x: number; y: number; time: number } | null>(null);
   const hasDragged = useRef(false);
 
+  const index = Math.max(0, tests.findIndex((item) => item.id === activeId));
   const test = tests[index];
-  const isReady = Boolean(test);
-  const hue = PLACEHOLDER_HUES[index % PLACEHOLDER_HUES.length];
+  const canRotate = tests.length > 1;
 
-  // Pause offscreen autoplay
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero) return;
-    const observer = new IntersectionObserver(([entry]) => hero.toggleAttribute('data-paused', !entry.isIntersecting));
+    if (!hero || !canRotate) return;
+
+    let isVisible = false;
+    const updatePause = () => hero.toggleAttribute('data-paused', !isVisible || document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      updatePause();
+    });
     observer.observe(hero);
-    return () => observer.disconnect();
-  }, [isReady]);
+    document.addEventListener('visibilitychange', updatePause);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', updatePause);
+    };
+  }, [canRotate]);
 
-  function goToSlide(next: number, dir = next > index ? 1 : -1) {
+  function goToSlide(next: number) {
     if (next === index) return;
-    setSlide([(next + tests.length) % tests.length, dir]);
+    const item = tests[(next + tests.length) % tests.length];
+    setActiveId(item.id);
   }
 
-  function handleDragEnd(_: PointerEvent | MouseEvent | TouchEvent, { offset, velocity }: PanInfo) {
-    const swipe = offset.x + velocity.x * VELOCITY_WEIGHT;
-    if (swipe < -SWIPE_THRESHOLD) goToSlide(index + 1, 1);
-    else if (swipe > SWIPE_THRESHOLD) goToSlide(index - 1, -1);
+  function handlePointerDown(event: PointerEvent<HTMLAnchorElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    hasDragged.current = false;
+    if (!canRotate) return;
+
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function handleTestClick(event: ReactMouseEvent) {
-    if (hasDragged.current) event.preventDefault();
+  function handlePointerMove(event: PointerEvent<HTMLAnchorElement>) {
+    const start = gesture.current;
+    if (start?.id === event.pointerId && Math.abs(event.clientX - start.x) >= DRAG_DISTANCE) {
+      hasDragged.current = true;
+    }
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLAnchorElement>) {
+    const start = gesture.current;
+    if (!start || start.id !== event.pointerId) return;
+    gesture.current = null;
+
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const threshold = event.timeStamp - start.time < FLICK_MS ? FLICK_DISTANCE : SWIPE_DISTANCE;
+    if (Math.abs(dx) < threshold || Math.abs(dx) <= Math.abs(dy)) return;
+
+    hasDragged.current = true;
+    goToSlide(index + (dx < 0 ? 1 : -1));
+  }
+
+  function handleTestClick(event: MouseEvent) {
+    if (event.detail && hasDragged.current) event.preventDefault();
   }
 
   if (!test) {
@@ -101,86 +99,70 @@ export default function Hero({ tests, loading = false }: Props) {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <section className={styles.hero}
-        ref={heroRef}
-        aria-roledescription={common.carousel}
-        aria-label={common.featured}
-        data-nav="var(--nav-on-accent)"
+    <section className={styles.hero}
+      ref={heroRef}
+      aria-roledescription={common.carousel}
+      aria-label={common.featured}
+      data-nav="var(--nav-on-accent)"
+    >
+      {tests.map((item, i) => (
+        <div className={styles.cover}
+          key={item.id}
+          data-active={i === index || undefined}
+          aria-hidden="true"
+        >
+          {item.imageUrl && (
+            <img className={styles.image}
+              src={item.imageUrl}
+              alt=""
+              fetchPriority={i === index ? 'high' : 'low'}
+            />
+          )}
+        </div>
+      ))}
+      <Link className={styles.link}
+        to={`/tests/${test.id}`}
+        draggable={false}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onLostPointerCapture={() => (gesture.current = null)}
+        onClick={handleTestClick}
+        {...onIntent(TestPage.preload)}
       >
-        <AnimatePresence initial={false} custom={direction}>
-          <motion.article className={`${styles.slide} ${test.imageUrl ? '' : styles.placeholder}`}
-            key={test.id}
-            style={{ '--hue': hue } as CSSProperties}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: SLIDE_DURATION, ease: SOFT_EASE }}
-            drag="x"
-            onPointerDown={() => (hasDragged.current = false)}
-            onDragStart={() => (hasDragged.current = true)}
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.2}
-            onDragEnd={handleDragEnd}
+        {tests.map((item, i) => (
+          <h2 className={styles.title}
+            key={item.id}
+            aria-hidden={i !== index}
           >
-            {test.imageUrl && (
-              <motion.img className={styles.image}
-                src={test.imageUrl}
-                alt=""
-                draggable={false}
-                {...onIntent(TestPage.preload)}
-                initial={{ scale: 1.15 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 2.4, ease: EASE }}
-              />
-            )}
-            <h2 className={styles.title}>
-              <Link className={styles.link}
-                to={`/tests/${test.id}`}
-                draggable={false}
-                onClick={handleTestClick}
-              >
-                {test.title.split(' ').map((text, i) => (
-                  <span key={i}>
-                    {i > 0 && ' '}
-                    <motion.span className={styles.word}
-                      custom={i}
-                      variants={wordVariants}
-                    >
-                      {text}
-                    </motion.span>
-                  </span>
-                ))}
-              </Link>
-            </h2>
-          </motion.article>
-        </AnimatePresence>
+            {item.title}
+          </h2>
+        ))}
+      </Link>
 
-        <div className={styles.dots}>
-          {tests.map((item, i) => {
-            const isActive = i === index;
-
-            return (
-              <button className={`${styles.dot} ${isActive ? styles.active : ''}`}
-                key={item.id}
-                type="button"
-                aria-label={t('common.slide', { index: i + 1 })}
-                aria-current={isActive}
-                onClick={() => goToSlide(i)}
+      {canRotate && (
+        <div className={styles.indicators}>
+          {tests.map((item, i) => (
+            <button className={styles.indicator}
+              key={item.id}
+              type="button"
+              aria-label={t('common.slide', { index: i + 1 })}
+              aria-current={i === index}
+              onClick={() => goToSlide(i)}
+            >
+              <span className={styles.track}
+                aria-hidden="true"
               >
-                {isActive && (
+                {i === index && (
                   <span className={styles.fill}
-                    style={{ animationDuration: `${AUTOPLAY_MS}ms` }}
-                    onAnimationEnd={() => goToSlide(index + 1, 1)}
+                    onAnimationEnd={() => goToSlide(index + 1)}
                   />
                 )}
-              </button>
-            );
-          })}
+              </span>
+            </button>
+          ))}
         </div>
-      </section>
-    </MotionConfig>
+      )}
+    </section>
   );
 }
