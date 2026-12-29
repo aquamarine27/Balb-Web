@@ -53,26 +53,32 @@ function toTest(raw: ApiTestSummary): Test {
 }
 
 // Test catalog
-export async function searchTests(query = '', limit = DEFAULT_PAGE_SIZE, signal?: AbortSignal, categoryId?: number) {
+export async function searchTests(
+  query = '',
+  limit = DEFAULT_PAGE_SIZE,
+  signal?: AbortSignal,
+  categoryId?: number,
+  locale = getLocale(),
+) {
   const { data } = await api.get<{ tests: ApiTestSummary[]; total: number }>(TESTS.list, {
     params: {
       max_schema_version: MAX_SCHEMA_VERSION,
       q: query || undefined,
       limit,
       categories: categoryId,
-      locale: getLocale(),
+      locale,
     },
     signal,
   });
   return { tests: data.tests.map(toTest), total: data.total };
 }
 
-export async function getCategories(signal?: AbortSignal) {
+export async function getCategories(signal?: AbortSignal, locale = getLocale()) {
   const categories: ApiCategory[] = [];
   let total = 0;
   do {
     const { data } = await api.get<{ categories: ApiCategory[]; total: number }>(TESTS.categories, {
-      params: { offset: categories.length, locale: getLocale() },
+      params: { offset: categories.length, locale },
       signal,
     });
     if (data.categories.length === 0) break;

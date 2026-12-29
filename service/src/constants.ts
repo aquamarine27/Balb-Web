@@ -9,6 +9,11 @@ export const LANGUAGES = [
 // Search delay (ms, SearchModal)
 export const SEARCH_DELAY = 300;
 
+// Cache freshness (ms)
+export const CATALOG_STALE_TIME = 5 * 60_000;
+export const CATEGORIES_STALE_TIME = 15 * 60_000;
+export const SEARCH_STALE_TIME = 60_000;
+
 // Email format (AuthModal)
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 

@@ -1,5 +1,5 @@
 import {
-  memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState,
+  memo, useEffect, useLayoutEffect, useRef, useState,
   type ChangeEvent, type KeyboardEvent, type SyntheticEvent,
 } from 'react';
 import { useLenis } from 'lenis/react';
@@ -163,30 +163,35 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   const { common, LOAD_ERROR } = useMessages();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
+  const [wasOpen, setWasOpen] = useState(open);
   const [query, setQuery] = useState(initialQuery);
-  const { tests: results, status, failed, retry, resetIfStale } = useTests(query, RESULT_LIMIT, {
-    enabled: open,
-    delay: query ? SEARCH_DELAY : 0,
-  });
-
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
+  const trimmedQuery = query.trim();
+  const { tests: results, status, retry } = useTests(debouncedQuery, RESULT_LIMIT, { enabled: open });
   const showPlaceholder = open && !query;
 
-  const syncDialog = useEffectEvent(() => {
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setQuery(initialQuery);
+      setDebouncedQuery(initialQuery.trim());
+    }
+  }
+
+  useEffect(() => {
+    if (!open || trimmedQuery === debouncedQuery) return;
+    const timer = window.setTimeout(() => setDebouncedQuery(trimmedQuery), SEARCH_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [open, trimmedQuery, debouncedQuery]);
+
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      resetIfStale(initialQuery);
-      setQuery(initialQuery);
       dialog.autofocus = window.matchMedia('(pointer: coarse)').matches;
       dialog.showModal();
     }
-    if (!open && dialog.open) {
-      dialog.close();
-    }
-  });
-
-  useLayoutEffect(() => {
-    syncDialog();
+    if (!open && dialog.open) dialog.close();
   }, [open]);
 
   useEffect(() => {
@@ -213,11 +218,12 @@ export default function SearchModal({ open, onClose, initialQuery = '', onQueryC
   function handleQueryChange(event: ChangeEvent<HTMLInputElement>) {
     const nextQuery = event.target.value;
     setQuery(nextQuery);
+    if (!nextQuery.trim()) setDebouncedQuery('');
     onQueryChange?.(nextQuery);
   }
 
   function renderPanel() {
-    if (failed) {
+    if (status === 'error') {
       return (
         <StatusMessage
           tone="error"

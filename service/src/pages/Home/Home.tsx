@@ -2,12 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useLocation } from 'react-router';
 
-import { getCategories } from '../../api/testService/tests';
 import { EASE, SKELETON_COUNT } from '../../constants';
 import { usePageMeta } from '../../hooks/usePageMeta';
-import { useTests } from '../../hooks/useTests';
+import { useCategories, useTests } from '../../hooks/useTests';
 import { useMessages } from '../../i18n';
-import type { ApiCategory } from '../../types';
 
 import Card from '../../components/Card/Card';
 import CardSkeleton from '../../components/CardSkeleton/CardSkeleton';
@@ -28,11 +26,10 @@ const MAX_STAGGER_INDEX = 8;
 const STAGGER_DELAY = 0.05;
 
 export default function Home() {
-  const { LOAD_ERROR, SEO, common, language, t } = useMessages();
-  const [category, setCategory] = useState<ApiCategory | null>(null);
-  const [categories, setCategories] = useState<ApiCategory[] | null>(null);
-  const [hasCategoryError, setHasCategoryError] = useState(false);
-  const [categoriesAttempt, setCategoriesAttempt] = useState(0);
+  const { LOAD_ERROR, SEO, common, t } = useMessages();
+  const [categoryId, setCategoryId] = useState<number>();
+  const { categories, hasCategoryError, retryCategories } = useCategories();
+  const category = categories?.find((item) => item.id === categoryId) ?? null;
   const catalog = useTests('', CATALOG_LIMIT);
   const filtered = useTests('', CATALOG_LIMIT, { enabled: category !== null, categoryId: category?.id });
   const location = useLocation();
@@ -51,24 +48,6 @@ export default function Home() {
   usePageMeta(SEO.home);
 
   useEffect(() => {
-    const controller = new AbortController();
-    getCategories(controller.signal)
-      .then((items) => {
-        if (controller.signal.aborted) return;
-        setCategories(items);
-        setHasCategoryError(false);
-        setCategory((current) => items.find((item) => item.id === current?.id) ?? null);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setCategories(null);
-        setCategory(null);
-        setHasCategoryError(true);
-      });
-    return () => controller.abort();
-  }, [categoriesAttempt, language]);
-
-  useEffect(() => {
     const wrap = wrapRef.current;
     const grid = gridRef.current;
     if (!wrap || !grid) return;
@@ -84,14 +63,9 @@ export default function Home() {
     return () => observer.disconnect();
   }, [showSkeletons, catalog.offline]);
 
-  const handleRetryCategories = () => {
-    setHasCategoryError(false);
-    setCategoriesAttempt((attempt) => attempt + 1);
-  };
-
   const handleRetry = () => {
     retry();
-    if (hasCategoryError) handleRetryCategories();
+    if (hasCategoryError) retryCategories();
   };
 
   if (showOffline) {
@@ -113,8 +87,8 @@ export default function Home() {
         categories={categories}
         category={category}
         hasError={hasCategoryError}
-        onRetry={handleRetryCategories}
-        onChange={setCategory}
+        onRetry={retryCategories}
+        onChange={(item) => setCategoryId(item?.id)}
       />
 
       <MotionConfig reducedMotion="user">
@@ -168,7 +142,7 @@ export default function Home() {
                     key="empty"
                     title={category ? t('common.empty', { title: category.title }) : common.noTests}
                     text={common.soon}
-                    action={category ? { label: common.all, onClick: () => setCategory(null) } : undefined}
+                    action={category ? { label: common.all, onClick: () => setCategoryId(undefined) } : undefined}
                   />
                 )}
               </AnimatePresence>
